@@ -597,7 +597,7 @@ body.nav-compact .appbar-in { padding: 0 12px; }
 .tabs [role=tab]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
 .tabs .tn, .pick .tn, .sheet .tn { display: inline-block; min-width: 18px; font-size: 11px; font-weight: 700; color: var(--surface); background: var(--sig); border-radius: 9px; padding: 0 6px; margin-left: 0; vertical-align: 1px; }
 .tabs .tn:empty, .pick .tn:empty, .sheet .tn:empty { display: none; }
-#tab-flips .tn, .tn.imp { background: var(--imp-line); }
+.tn.imp { background: var(--imp-line); }
 .sig-rule { font-size: 13px; color: var(--text-2); margin: 0 0 10px; }
 .sig-rule b { color: var(--text); }
 .sig-list .sig-row { display: grid; grid-template-columns: minmax(8em, 1.3fr) auto auto auto 1fr; gap: 4px 14px; align-items: center;
@@ -914,7 +914,7 @@ body { font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD 
 .tabs [role=tab][aria-selected="true"] { background: none; color: var(--text); font-weight: 700; border-bottom-color: var(--text); }
 .mi { color: currentColor; background: none; width: 18px; }
 .tabs .tn, .pick .tn, .sheet .tn { background: var(--text); color: var(--bg); }
-#tab-flips .tn, .tn.imp { background: var(--imp-line); color: #1b1300; }
+.tn.imp { background: var(--imp-line); color: #1b1300; }
 .tabs .tn.sell, .pick .tn.sell, .sheet .tn.sell { background: var(--sell); color: #fff; }
 /* 폰식 메뉴 — 탭이 한 줄에 안 들어가면 index.html 의 navFit() 이 body.nav-compact 를 붙인다(900px 이하는 항상) (사용자 요청 11-25) */
 
@@ -1793,3 +1793,8 @@ body.t3 .legend { column-gap: 12px; }
 .rd-day { position: fixed; left: 50%; top: 40px; transform: translate(-50%, -6px); padding: 8px 16px; border-radius: 999px;
   background: var(--text); color: var(--bg); font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 .rd-day.show { opacity: .92; transform: translate(-50%, 0); }
+
+/* 탭 숫자 색 (11-29): 기본 검정 · 상향/매수 빨강(.up) · 하향/매도 파랑(.dn) · 위험 노랑(.imp) */
+.tabs .tn.up, .pick .tn.up, .sheet .tn.up, .homem .tn.up { background: var(--up); color: #fff; }
+.tabs .tn.dn, .pick .tn.dn, .sheet .tn.dn, .homem .tn.dn { background: var(--down); color: #fff; }
+.tabs .tn.imp, .pick .tn.imp, .sheet .tn.imp, .homem .tn.imp { background: var(--imp-line); color: #1b1300; }

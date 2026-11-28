@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261127r">
+<link rel="stylesheet" href="assets/style.css?v=20261129a">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -32,14 +32,14 @@
   <a class="brand" href="./" aria-label="Company Log 처음으로"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5.5L11 3v18M11 21V9l7 2.2V21M2.5 21h19" stroke="currentColor" stroke-width="1.7"/><path d="M7 8v.1M7 11.5v.1M7 15v.1M14.5 14v.1M14.5 17.5v.1" stroke="currentColor" stroke-width="2"/><path d="M3 15.5l5-4 4 2.5 8.5-8M16.5 6h4v4" stroke="var(--up)" stroke-width="2.2"/></g></svg><span class="bt">Company Log</span></a>
   <nav class="tabs" role="tablist" aria-label="보기">
     <button type="button" role="tab" id="tab-list" aria-controls="pane-list" aria-selected="false" data-tab="list">종목 목록</button>
-    <button type="button" role="tab" id="tab-flips" aria-controls="pane-flips" aria-selected="false" data-tab="flips">의견 전환 <span class="tn" id="tnFlips"></span></button>
-    <button type="button" role="tab" id="tab-signals" aria-controls="pane-signals" aria-selected="false" data-tab="signals">거래량 신호 <span class="tn" id="tnSig" title="매수 우위"></span><span class="tn sell" id="tnSell" title="매도 우위"></span></button>
-    <button type="button" role="tab" id="tab-edge" aria-controls="pane-edge" aria-selected="false" data-tab="edge">에지 <span class="tn" id="tnEdge" title="오늘 새로 켜진 매수 에지"></span></button>
+    <button type="button" role="tab" id="tab-flips" aria-controls="pane-flips" aria-selected="false" data-tab="flips">의견 전환 <span class="tn up" id="tnFlips" title="최근 날 목표가 상향 전환"></span><span class="tn dn" id="tnFlipsDn" title="최근 날 목표가 하향 전환"></span></button>
+    <button type="button" role="tab" id="tab-signals" aria-controls="pane-signals" aria-selected="false" data-tab="signals">거래량 신호 <span class="tn up" id="tnSig" title="마지막 거래일 매수 우위"></span><span class="tn dn" id="tnSell" title="마지막 거래일 매도 우위"></span></button>
+    <button type="button" role="tab" id="tab-edge" aria-controls="pane-edge" aria-selected="false" data-tab="edge">에지 <span class="tn up" id="tnEdge" title="마지막 종가 기준 새로 켜진 매수 에지"></span></button>
     <button type="button" role="tab" id="tab-earn" aria-controls="pane-earn" aria-selected="false" data-tab="earn">실적 캘린더 <span class="tn" id="tnEarn" title="오늘 발표"></span></button>
-    <button type="button" role="tab" id="tab-scr" aria-controls="pane-scr" aria-selected="false" data-tab="scr">실적 스크리닝 <span class="tn" id="tnScr" title="오늘 새로 1차 통과"></span></button>
+    <button type="button" role="tab" id="tab-scr" aria-controls="pane-scr" aria-selected="false" data-tab="scr">실적 스크리닝</button>
     <button type="button" role="tab" id="tab-watch" aria-controls="pane-watch" aria-selected="false" data-tab="watch">관심 <span class="tn" id="tnWatch" title="관심 종목 수"></span></button>
-    <button type="button" role="tab" id="tab-risk" aria-controls="pane-risk" aria-selected="false" data-tab="risk">리스크 관리 <span class="tn" id="tnRisk" title="지금 켜진 경보 수"></span></button>
-    <button type="button" role="tab" id="tab-ai" aria-controls="pane-ai" aria-selected="false" data-tab="ai">AI 분석 <span class="tn" id="tnAi" title="기업분석 리포트 수"></span></button>
+    <button type="button" role="tab" id="tab-risk" aria-controls="pane-risk" aria-selected="false" data-tab="risk">리스크 관리 <span class="tn imp" id="tnRisk" title="지금 켜진 경보 수"></span></button>
+    <button type="button" role="tab" id="tab-ai" aria-controls="pane-ai" aria-selected="false" data-tab="ai">AI 분석 <span class="tn" id="tnAi" title="최근 7일 올라온 리포트 수"></span></button>
   </nav>
   <button type="button" class="pick" id="pick" aria-haspopup="true" aria-expanded="false" aria-controls="sheet"></button>
   <button type="button" class="theme-toggle" id="themeBtn" aria-label="다크/라이트 전환" title="다크/라이트 전환">
@@ -806,7 +806,9 @@ let AIR = null;
 // 목록 주소에 1분 단위 숫자를 붙여 GitHub 캐시(최대 10분)에 옛 목록이 남지 않게 (11-26)
 fetch('data/ai_reports.json?m=' + Math.floor(Date.now() / 60000), {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
   AIR = d; if (!d) return;
-  const tn = document.getElementById('tnAi'); if (tn) tn.textContent = d.items.length;
+  // 탭 숫자 = 최근 7일(오늘 포함) 올라온 리포트 수 (사용자 요청 11-29)
+  const wk = new Date(Date.now() - 6 * 864e5).toLocaleDateString('sv-SE', {timeZone: 'Asia/Seoul'});
+  const tn = document.getElementById('tnAi'); if (tn) tn.textContent = d.items.filter(x => (x.date || '').slice(0, 10) >= wk).length || '';
   renderAi();
 }).catch(() => {});
 let aiGroup = (() => { try { return localStorage.getItem('cl-ai-g') || 'all'; } catch (e) { return 'all'; } })();
@@ -1141,7 +1143,7 @@ addEventListener('resize', navFit);
 document.fonts?.ready.then(navFit);
 new MutationObserver(() => { if (!document.body.classList.contains('nav-compact') || innerWidth > 900) navFit(); })
   .observe(document.querySelector('.appbar .tabs'), {subtree: true, childList: true, characterData: true});   // 숫자 배지가 붙어 넓어질 때
-function tabBadges(b) { return [...b.querySelectorAll('.tn')].filter(t => t.textContent).map(t => `<span class="${t.className}${b.dataset.tab === 'flips' ? ' imp' : ''}">${t.textContent}</span>`).join(''); }
+function tabBadges(b) { return [...b.querySelectorAll('.tn')].filter(t => t.textContent).map(t => `<span class="${t.className}">${t.textContent}</span>`).join(''); }
 function tabName(b) { return [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(); }
 function menuSync() {
   const tabs = [...document.querySelectorAll('.tabs [role=tab]')], cur = tabs.find(b => b.getAttribute('aria-selected') === 'true');
@@ -1726,7 +1728,6 @@ fetch('data/screen.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null)
   const q0 = d.quarters[0];
   scrQi = q0.live && q0.reported < q0.universe / 2 && d.quarters[1] ? 1 : 0;
   const nNew = d.quarters.reduce((s, q) => s + q.items.filter(isNew).length, 0);
-  document.getElementById('tnScr').textContent = nNew ? nNew : '';
   renderScr();
 }).catch(() => {});
 
@@ -2075,8 +2076,10 @@ fetch('data/flips.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).
   flips = d?.flips || [];
   renderFeed(); renderTiles();
   const lastDay = flips[0]?.date.slice(0, 10);
-  const n = flips.filter(f => f.date.slice(0, 10) === lastDay).length;
-  document.getElementById('tnFlips').textContent = n ? n : '';
+  const day = flips.filter(f => f.date.slice(0, 10) === lastDay);           // 상향 빨강 · 하향 파랑 (11-29)
+  const nu = day.filter(f => f.dir === 'up').length, nd = day.filter(f => f.dir === 'down').length;
+  document.getElementById('tnFlips').textContent = nu || '';
+  document.getElementById('tnFlipsDn').textContent = nd || '';
 }).catch(() => {});
 
 fetch('data/caps.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {

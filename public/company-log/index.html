@@ -147,7 +147,8 @@
   <div role="tabpanel" id="pane-flips" aria-labelledby="tab-flips" hidden>
   <section class="feed" id="feedBox" aria-labelledby="feedHead">
     <div class="mk-hd"><p class="mk-eb" id="feedSub"></p><h2 class="mk-h1" id="feedHead">의견 전환</h2>
-      <p class="mk-lead">같은 증권사가 직전 리포트와 반대로 돌아선 리포트 · 최신순 · 같은 날은 시총 큰 순</p></div>
+      <p class="mk-lead">같은 증권사 직전 리포트 대비 · 한 단계라도 내려가면 하향(상향→유지 포함) · 상향으로 올라서야 상향 · 하향→유지는 넣지 않음 · 최신순 · 같은 날은 시총 큰 순</p></div>
+    <div class="seg flip-seg" role="group" aria-label="전환 방향" id="flipSeg"><button type="button" data-v="all" class="on" aria-pressed="true">전체 <span id="nFlipAll"></span></button><button type="button" data-v="up" aria-pressed="false">▲ 상향 <span id="nFlipUp"></span></button><button type="button" data-v="down" aria-pressed="false">▼ 하향 <span id="nFlipDn"></span></button></div>
     <div class="mk-tbl"><ol class="mk-list" id="feed"></ol><div class="feed-btns" id="feedBtns" hidden><button type="button" class="feed-more" id="feedMore">더 보기</button><button type="button" class="feed-more" id="feedLess" hidden>접기</button></div></div>
   </section>
 
@@ -1156,7 +1157,7 @@ fetch('data/theme/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : 
 }).catch(() => {});
 
 // 폰 메뉴: 탭 버튼을 그대로 옮겨 '현재 메뉴 ▾' 와 펼침 목록을 만든다 (숫자 배지는 탭 버튼 것을 복사)
-const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '소곤소곤 /추가 로 넣은 종목', flips: '같은 증권사 상향↔하향', signals: '강도·거래량 / 매도 우위 대량 거래',
+const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '소곤소곤 /추가 로 넣은 종목', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래',
   edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '분기봉 엔벨로프 경보 · 주도주 -30%', ai: '기업분석·입문 가이드·산업분석 리포트'};
 // 메뉴 아이콘 — 막연한 은유 말고 그 화면의 실물 모양: 리포트 문서 · 상향↔하향 화살표 · 거래량 막대 · 올라가는 이평선 · 달력 · 거르는 깔때기
 const MENU_ICON = {
@@ -2083,14 +2084,19 @@ fetch('data/edges.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).
   renderEdge(); renderWatch();
 }).catch(() => {});
 
-// 최근 의견 전환: 같은 증권사가 직전 리포트와 반대 방향(상향↔하향)으로 낸 리포트, 최신순
-const DIRK = {up: '상향', down: '하향'};
-let flips = [], feedWeeks = WEEKS_FIRST, feedPage = {};
+// 최근 의견 전환(11-29 기준): 같은 증권사 직전 리포트 대비 한 단계라도 내려가면 ▼하향, 상향으로 올라서면 ▲상향. f.dir = 전환 방향, f.now = 이번 리포트 방향
+const DIRK = {up: '상향', down: '하향', keep: '유지'};
+let flips = [], feedWeeks = WEEKS_FIRST, feedPage = {}, flipMode = 'all';
 function renderFeed() {
+  const rows = flipMode === 'all' ? flips : flips.filter(f => f.dir === flipMode);
+  const nu = flips.filter(f => f.dir === 'up').length;
+  document.getElementById('nFlipAll').textContent = flips.length;
+  document.getElementById('nFlipUp').textContent = nu;
+  document.getElementById('nFlipDn').textContent = flips.length - nu;
   document.getElementById('feedSub').textContent =
-    `최근 1개월 · ${flips.length}건 · ${new Set(flips.map(f => f.code)).size}종목`;
+    `최근 1개월 · ${rows.length}건 · ${new Set(rows.map(f => f.code)).size}종목`;
   const mk = {}; stocks.forEach(x => { mk[x.code] = x.market; });
-  feedPage = weekPage(byDayCap(flips, f => f.date.slice(0, 10)), feedWeeks);
+  feedPage = weekPage(byDayCap(rows, f => f.date.slice(0, 10)), feedWeeks);
   let html = '', day = '';
   feedPage.vis.forEach(f => {
     const d = f.date.slice(0, 10), nd = d !== day; day = d;
@@ -2099,16 +2105,22 @@ function renderFeed() {
       <span class="c-d">${nd ? `${d.slice(5).replace('-', '.')} <span class="wd">(${WD[new Date(d + 'T00:00:00').getDay()]})</span>` : ''}</span>
       <span class="c-n"><b>${esc(f.name)}</b>${mk[f.code] ? `<small>${MK[mk[f.code]] || ''}</small>` : ''}</span>
       <span class="c-b">${esc(f.broker)}</span>
-      <span class="c-x"><span class="${f.prev_dir === 'up' ? 'pos' : 'neg'}">${DIRK[f.prev_dir]}</span><span class="arrow">→</span><b class="${f.dir === 'up' ? 'pos' : 'neg'}">${tri(f.dir)} ${DIRK[f.dir]}</b></span>
+      <span class="c-x"><span class="${{up: 'pos', down: 'neg'}[f.prev_dir] || 'mut'}">${DIRK[f.prev_dir] || f.prev_dir}</span><span class="arrow">→</span><b class="${f.dir === 'up' ? 'pos' : 'neg'}">${tri(f.dir)} ${DIRK[f.now || f.dir]}</b></span>
       <span class="c-p">${f.from ? fmt(f.from) + '<span class="arrow">→</span>' : ''}<b>${fmt(f.to)}</b></span>
       <span class="c-go" aria-hidden="true">→</span></a></li>`;
   });
   document.getElementById('feed').innerHTML = html
     ? `<li class="mk-th" aria-hidden="true"><span class="c-d">날짜</span><span class="c-n">종목</span><span class="c-b">증권사</span><span class="c-x">전환</span><span class="c-p">목표가</span><span class="c-go"></span></li>` + html
-    : weekEmpty(flips.length, '의견 전환이');
+    : weekEmpty(rows.length, '의견 전환이');
   weekBtns('feed', feedPage, feedWeeks);
 }
 document.getElementById('feedMore').onclick = () => { feedWeeks = feedPage.next; renderFeed(); };
+document.getElementById('flipSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  flipMode = b.dataset.v; feedWeeks = WEEKS_FIRST;
+  document.querySelectorAll('#flipSeg button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  renderFeed();
+});
 document.getElementById('feedLess').onclick = () => {
   feedWeeks = WEEKS_FIRST; renderFeed();
   document.getElementById('feedBox').scrollIntoView({block: 'start'});
@@ -2180,7 +2192,7 @@ function renderTiles() {
   if (flips.length) {   // 가장 최근 날의 의견 전환 건수 = 메뉴 배지와 같은 수 (사용자 요청 11-23 — 1건 대신 건수)
     const fd = flips[0].date.slice(0, 10), fs = flips.filter(x => x.date.slice(0, 10) === fd), dn = fs.filter(x => x.dir === 'down').length;
     t2 = `<button type="button" class="st go" data-go="flips"><span class="k">${dd(fd)} 의견 전환</span><b class="v">${fs.length}</b>
-      <span class="s"><span class="pos">하향→상향 ${fs.length - dn}</span> · <span class="neg">상향→하향 ${dn}</span></span></button>`;
+      <span class="s"><span class="pos">▲ 상향 ${fs.length - dn}</span> · <span class="neg">▼ 하향 ${dn}</span></span></button>`;
   }
   if (EDGE_D) {
     const n = edges.filter(x => x.run === 1 && edgeBig(x)).length;

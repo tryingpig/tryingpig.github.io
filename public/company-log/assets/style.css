@@ -1817,3 +1817,7 @@ body.t3 .legend { column-gap: 12px; }
 
 /* 테마 탭이 늘어 한 줄에 안 들어가던 것 (11-29) — 탭 사이 16px → 8px */
 .tabs { column-gap: 8px; }
+/* 의견 전환 방향 필터 (11-29) */
+.flip-seg { margin: 14px 0 6px; }
+#feed .c-x .mut { color: var(--muted); }
+.flip-seg span { font-size: 12px; opacity: .8; margin-left: 2px; }

@@ -551,3 +551,89 @@ a.nm { color: inherit; text-decoration: none; } a.nm:hover { text-decoration: un
 .cands code { font-size: 12px; padding: 1px 4px; border-radius: 4px; background: var(--plane); }
 
 .badge[hidden] { display: none; }
+
+
+/* ═══ company-log 모양으로 맞춤 (2026-11-29 사용자 요청) — 색·글꼴·제목·밑줄 버튼·선으로 나눈 칸·접는 설명 ═══ */
+:root { --plane: #fffffc; --surface: #f7f7f1; --card: #fffffc; --ink: #0b0b0c; --ink-2: #4a4f58; --muted: #667085; --line: #e4e4da; --rule: #d3d3c8; --accent: #0b0b0c; --mkt-1: #b7b7ad; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --plane: #0e0e0d; --surface: #191918; --card: #0e0e0d; --ink: #f4f4ee; --ink-2: #c3c4bd; --muted: #9aa1ad; --line: #2b2b28; --rule: #3d3d39; --accent: #f4f4ee; } }
+:root[data-theme="dark"] { --plane: #0e0e0d; --surface: #191918; --card: #0e0e0d; --ink: #f4f4ee; --ink-2: #c3c4bd; --muted: #9aa1ad; --line: #2b2b28; --rule: #3d3d39; --accent: #f4f4ee; }
+:root[data-theme="light"] { --plane: #fffffc; --surface: #f7f7f1; --card: #fffffc; --ink: #0b0b0c; --ink-2: #4a4f58; --muted: #667085; --line: #e4e4da; --rule: #d3d3c8; --accent: #0b0b0c; --mkt-1: #b7b7ad; }
+body { background: var(--plane); color: var(--ink); font: 15.5px/1.6 "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+main, .top { max-width: 1120px; padding: 0 16px; }
+.top { padding-top: 28px; display: flex; flex-direction: column; }
+.embed main, .embed .top { max-width: none; padding-left: 0; padding-right: 0; }
+.embed .top { padding-top: 6px; }
+.embed body { background: transparent; }
+
+/* 제목: 회색 기준일 줄 → 큰 제목 → 점선 (company-log 탭 제목과 같음) */
+.meta { order: -1; margin: 0 0 4px; font-size: 12.5px; color: var(--muted); }
+.meta strong { color: var(--muted); font-weight: 400; }
+.tm-main .top-row { padding-bottom: 20px; border-bottom: 1px dashed var(--line); margin-bottom: 14px; }
+.tm-main h1 { font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -1.02px; }
+.tm-detail .top-row h1 { font-size: 14px; font-weight: 400; }
+.tm-detail .top-row h1 .home { color: var(--muted); text-decoration: none; }
+.tm-detail .top-row h1 .home:hover { color: var(--ink); }
+.tm-detail .meta { order: 0; margin: 4px 0 0; }
+
+/* 고르는 버튼 = 글자 + 밑줄 (company-log .seg) */
+.controls { gap: 0; align-items: center; margin: 10px 0 0; }
+.segs { border: 0; border-radius: 0; overflow: visible; gap: 18px; }
+.controls .segs + .segs { margin-left: 20px; padding-left: 20px; border-left: 1px solid var(--line); }
+.seg, .seg:last-child { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 0; font-size: 14px; color: var(--muted); font-weight: 400; }
+.seg:hover { color: var(--ink); }
+.seg.on { background: none; color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
+.head-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
+.head-controls .segs + .segs { margin-left: 20px; padding-left: 20px; border-left: 1px solid var(--line); }
+
+/* 테마 고르기 = 밑줄 탭 */
+.tabs { gap: 4px 18px; margin: 18px 0 0; border-bottom: 1px solid var(--line); }
+.tab, .tab:hover { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 0; margin-bottom: -1px; font-size: 14.5px; color: var(--muted); font-weight: 500; }
+.tab:hover { color: var(--ink); }
+.tab[aria-current="true"] { background: none; color: var(--ink); border-bottom-color: var(--ink); font-weight: 700; }
+.switch, .switch:hover { border: 0; background: none; padding: 4px 0; color: var(--muted); }
+.switch:hover { color: var(--ink); }
+.switch:has(input:checked) { background: none; color: var(--ink); font-weight: 700; border: 0; }
+.switch input { accent-color: var(--ink); }
+.filters { gap: 6px 18px; }
+
+/* 칸 = 테두리 없이 굵은 윗선 (company-log 목록 머리) */
+.card, .hero { background: none; border: 0; border-radius: 0; box-shadow: none; }
+.card { margin: 30px 0 0; padding: 12px 0 0; border-top: 1.5px solid var(--ink); }
+.card-head h2 { font-size: 16px; }
+.card-note { font-size: 12.5px; }
+.hero { margin: 22px 0 0; padding: 0; }
+.hero-head { padding-bottom: 18px; border-bottom: 1px dashed var(--line); }
+.hero-name { font-size: 34px; line-height: 1.2; letter-spacing: -1.02px; }
+.hero-stats { gap: 0; margin-top: 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.stat { border: 0; border-radius: 0; background: none; padding: 10px 14px; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat-k { font-size: 12px; }
+.stat-v { font-size: 20px; }
+
+/* 표: 안쪽 스크롤 없이 페이지가 내려가게 · 머리 줄은 굵은 글자 + 굵은 선 */
+.tablewrap, .card .tablewrap { background: none; border: 0; border-radius: 0; max-height: none !important; overflow-y: visible; }
+#rankCard .tablewrap { max-height: none !important; }
+thead th { background: var(--plane); color: var(--ink); font-weight: 700; font-size: 13px; border-bottom: 1.5px solid var(--ink); }
+thead th:hover { color: var(--ink-2); }
+.chip { background: none; border-color: var(--line); }
+.chip.on { border-color: var(--rule); }
+
+/* 설명 = ▸ 한 줄로 접힘 (company-log 탭 맨 위 설명과 같음) */
+.cl-rule { margin: 0 0 14px; font-size: 13px; color: var(--ink-2); }
+.cl-rule > summary { list-style: none; cursor: pointer; position: relative; padding: 2px 0 2px 14px; font-size: 13.5px; color: var(--muted); }
+.cl-rule > summary::-webkit-details-marker { display: none; }
+.cl-rule > summary::before { content: '▸'; position: absolute; left: 0; top: 2px; transition: transform .15s; }
+.cl-rule[open] > summary::before { transform: rotate(90deg); }
+.cl-rule > summary:hover { color: var(--ink); }
+.cl-rule-b { margin: 8px 0 0; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; line-height: 1.65; }
+.cl-rule-b h3 { margin: 4px 0 6px; font-size: 13.5px; color: var(--ink); }
+.cl-rule-b h3 + ul { margin-top: 0; }
+.cl-rule-b ul { padding-left: 18px; margin: 0 0 8px; }
+.cl-rule-b .fine, .cl-rule-b p { font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
+.tm-detail .cl-rule { margin: 18px 0 0; }
+.cl-rule.notes { margin: 30px 0 40px; }
+.notes { color: var(--ink-2); }
+
+/* 순위표·종목표 안쪽 스크롤 없앰 — 넓은 화면은 표가 다 들어감, 좁은 화면만 가로로 밀어 보기 */
+.tablewrap, .card .tablewrap, #rankCard .tablewrap { overflow: visible; }
+@media (max-width: 900px) { .tablewrap, .card .tablewrap, #rankCard .tablewrap { overflow-x: auto; overflow-y: hidden; } }

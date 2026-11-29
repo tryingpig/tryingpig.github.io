@@ -15,9 +15,9 @@
     if (window.parent !== window) document.documentElement.classList.add('embed');
   })();
 </script>
-<link rel="stylesheet" href="assets/tm/style.css?v=20261129a">
+<link rel="stylesheet" href="assets/tm/style.css?v=20261129c">
 </head>
-<body>
+<body class="tm-detail">
 <header class="top">
   <div class="top-row">
     <h1><a class="home" href="themes.html">테마 전체</a></h1>
@@ -47,6 +47,19 @@
 <main>
   <section id="hero" class="hero" aria-label="테마 전체 수익률"></section>
 
+  <details class="cl-rule">
+    <summary>◉ 우위 전환이 뜻하는 것 — 눌러서 보기</summary>
+    <div class="cl-rule-b">
+<h3>◉ 와 ‘우위 전환’이 뜻하는 것</h3>
+<ul>
+      <li><b>이 날부터 코스피보다 잘 갔다</b>는 표시입니다. <b>살 때라는 뜻이 아닙니다.</b></li>
+      <li>테마가 떨어져도 <b>코스피가 더 많이 떨어지면</b> 이 표시가 붙습니다.
+          실제로 오르고 있는지는 <b>절대 수익률</b> 버튼으로 보세요.</li>
+      <li><b>D+숫자</b>는 그 뒤로 며칠 지났는지입니다. 갓 붙은 표시(D+1~2)는 다음 날 사라지기도 합니다.</li>
+    </ul>
+    <p class="fine">계산: 테마 ÷ 코스피 값이 최근 20일 평균을 넘은 날.</p>
+    </div>
+  </details>
   <section class="card chart-card">
     <div class="card-head">
       <h2>시장 대비</h2>
@@ -59,18 +72,6 @@
     <div id="legend2" class="chips"></div>
     <p class="card-note" id="chartNote"></p>
   </section>
-
-  <section class="card explain">
-    <h2>◉ 와 ‘우위 전환’이 뜻하는 것</h2>
-    <ul>
-      <li><b>이 날부터 코스피보다 잘 갔다</b>는 표시입니다. <b>살 때라는 뜻이 아닙니다.</b></li>
-      <li>테마가 떨어져도 <b>코스피가 더 많이 떨어지면</b> 이 표시가 붙습니다.
-          실제로 오르고 있는지는 <b>절대 수익률</b> 버튼으로 보세요.</li>
-      <li><b>D+숫자</b>는 그 뒤로 며칠 지났는지입니다. 갓 붙은 표시(D+1~2)는 다음 날 사라지기도 합니다.</li>
-    </ul>
-    <p class="fine">계산: 테마 ÷ 코스피 값이 최근 20일 평균을 넘은 날.</p>
-  </section>
-
   <div class="tablewrap">
     <table id="grid">
       <thead>
@@ -86,11 +87,14 @@
 
   <section id="errors" class="errors" hidden></section>
 
-  <footer class="notes">
+  <details class="cl-rule notes">
+    <summary>읽는 법 · 계산 규칙</summary>
+    <div class="cl-rule-b">
     <p><strong>계산 규칙</strong> — %1일·%5일은 거래일 1일/5일 전 종가 대비, %1개월·%1년은 캘린더 1개월/1년 전 날짜 이하 마지막 거래일 대비. 고점대비는 해당 기간 <em>장중 최고가</em> 대비 현재 종가의 위치.</p>
     <p>가격은 액면분할이 반영된 종가이며 배당은 포함하지 않습니다(HTS 수익률과 같은 기준). 테마 행은 구성종목 <em>동일가중 지수</em>, 역할 행은 구성종목 <em>단순 평균</em>입니다.</p>
     <p>정보 제공용이며 투자 권유가 아닙니다.</p>
-  </footer>
+  </div>
+  </details>
 </main>
 
 <div id="tip" class="tip" role="tooltip" hidden></div>

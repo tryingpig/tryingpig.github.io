@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261129a">
+<link rel="stylesheet" href="assets/style.css?v=20261129b">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -62,7 +62,6 @@
     <section class="trend" id="trend" aria-labelledby="trendH" hidden>
       <div class="tr-hd"><h2 id="trendH">일자별 추세 <span class="sub" id="trendSub"></span></h2><p class="tr-read" id="trendRead" aria-live="polite"></p></div>
       <div class="tr-c" id="trIdx"></div>
-      <div class="tr-c" id="trIdq"></div>
       <div class="tr-c" id="trRep"></div>
       <div class="tr-c" id="trFlip"></div>
       <div class="tr-c" id="trEdge"></div>
@@ -2156,7 +2155,7 @@ document.getElementById('sumTiles').addEventListener('click', e => {
 // 처음 화면 일자별 추세 (사용자 요청 11-23) — data/trend.json. 세 차트가 같은 날짜 축, 누르거나 올리면 위 줄에 그날 숫자
 (() => {
   let T = [], cur = -1, KI = {}, KD = [], QI = {}, QD = [];   // 코스피·코스닥 종가 (코스닥 추가 11-29)
-  const L = 38;
+  const L = 38, R = 38;   // R = 오른쪽 눈금 자리 (코스닥, 11-29) — 모든 추세 차트가 같이 비워 날짜 칸을 맞춤
   const dd = d => `${d.slice(5, 7)}.${d.slice(8, 10)} (${WD[new Date(d + 'T00:00:00').getDay()]})`;
   const CH = [
     {id: 'trRep', t: '리포트 수', u: '건', note: '그날 나온 목표가 리포트 건수 · 한 종목에 증권사 3곳이면 3건',
@@ -2166,7 +2165,7 @@ document.getElementById('sumTiles').addEventListener('click', e => {
     {id: 'trEdge', t: '매수 에지 새로 켜진 종목 수', u: '종목', note: '그날 켜진 종목 · 시총 5,000억 초과', a: ['e', '그날 기록', 'var(--text)']}];
   function draw() {
     const el0 = document.getElementById('trRep'); if (!T.length || !el0.offsetWidth) return;
-    const W = el0.clientWidth, n = T.length, bw = (W - L) / n;
+    const W = el0.clientWidth, n = T.length, bw = (W - L - R) / n;
     CH.forEach(c => {
       const H = c.b ? 132 : 92, vals = T.map(r => r[c.a[0]] || 0), neg = c.b ? T.map(r => r[c.b[0]] || 0) : [];
       const top = Math.max(1, ...vals), bot = c.b ? Math.max(1, ...neg) : 0;
@@ -2186,33 +2185,41 @@ document.getElementById('sumTiles').addEventListener('click', e => {
       document.getElementById(c.id).innerHTML = `<div class="tr-t"><b>${c.t}</b> <span class="u">(${c.u})</span> <span class="nt">${c.note}</span></div>
         <div class="tr-lg">${leg}</div>
         <svg width="${W}" height="${H + (xl ? 18 : 2)}" role="img" aria-label="${c.t} 일자별 막대">
-          <line x1="${L}" x2="${W}" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" class="base"/>
+          <line x1="${L}" x2="${W - R}" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" class="base"/>
           ${lab(9, top)}${c.b ? lab(H, bot) : ''}${c.b ? lab(z + 4, 0) : ''}${bars}${xl}
           <rect class="hl" x="0" y="0" width="${Math.max(2, bw).toFixed(1)}" height="${H}" style="display:none"/>
         </svg>`;
     });
-    // 지수 비교용 코스피·코스닥 종가 선 (사용자 요청 11-23, 코스닥 11-29) — 같은 날짜 축, 지수마다 자기 눈금(두 지수를 한 축에 겹치지 않음)
-    [['trIdx', KI, '코스피'], ['trIdq', QI, '코스닥']].forEach(([eid, MI, nm]) => {
-    const ix = document.getElementById(eid), pts = T.map((r, i) => [i, MI[r.d]]).filter(p => p[1] != null);
-    if (pts.length > 1) {
-      const H = 96, lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), sp = hi - lo || 1;
-      const X = i => L + (i + .5) * bw, Y = v => 6 + (H - 12) * (1 - (v - lo) / sp);
+    // 지수 비교용 코스피·코스닥 종가 선 (사용자 요청 11-23, 코스닥 한 칸에 11-29) — 같은 날짜 축.
+    // 왼쪽 눈금 = 코스피(실선), 오른쪽 눈금 = 코스닥(점선). 두 지수 모두 기간 최저~최고를 칸 높이에 맞춰서, 두 선이 만나는 자리는 뜻이 없음
+    const ix = document.getElementById('trIdx');
+    const S = [[KI, '코스피', 'ixl'], [QI, '코스닥', 'ixl q']].map(([MI, nm, cls]) => {
+      const pts = T.map((r, i) => [i, MI[r.d]]).filter(p => p[1] != null);
+      return pts.length > 1 ? {nm, cls, pts, lo: Math.min(...pts.map(p => p[1])), hi: Math.max(...pts.map(p => p[1])),
+        chg: (pts[pts.length - 1][1] / pts[0][1] - 1) * 100} : null;
+    });
+    if (S[0] || S[1]) {
+      const H = 120, top = 6, bot = H - 6;
+      const X = i => L + (i + .5) * bw, Y = (s, v) => top + (bot - top) * (1 - (v - s.lo) / (s.hi - s.lo || 1));
       const f = v => v.toLocaleString('ko-KR', {maximumFractionDigits: 0});
-      const chg = (pts[pts.length - 1][1] / pts[0][1] - 1) * 100;
-      ix.innerHTML = `<div class="tr-t"><b>${nm}</b> <span class="u">(종가)</span> <span class="nt">같은 기간 ${chg >= 0 ? '+' : ''}${chg.toFixed(1)}% · 거래일만 잇는 선</span></div>
-        <svg width="${W}" height="${H + 2}" role="img" aria-label="${nm} 종가 선">
-          <line x1="${L}" x2="${W}" y1="${Y(hi).toFixed(1)}" y2="${Y(hi).toFixed(1)}" class="base"/><line x1="${L}" x2="${W}" y1="${Y(lo).toFixed(1)}" y2="${Y(lo).toFixed(1)}" class="base"/>
-          <text x="${L - 6}" y="${(Y(hi) + 4).toFixed(1)}" text-anchor="end" class="ax">${f(hi)}</text><text x="${L - 6}" y="${(Y(lo) + 4).toFixed(1)}" text-anchor="end" class="ax">${f(lo)}</text>
-          <polyline class="ixl" points="${pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>
+      const pc = v => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
+      const [k, q] = S;
+      const lab = (x, y, a, t) => `<text x="${x}" y="${y}" text-anchor="${a}" class="ax ixa">${t}</text>`;
+      ix.innerHTML = `<div class="tr-t"><b>코스피 · 코스닥</b> <span class="u">(종가)</span> <span class="nt">같은 기간 ${k ? `코스피 ${pc(k.chg)}` : ''}${k && q ? ' · ' : ''}${q ? `코스닥 ${pc(q.chg)}` : ''} · 거래일만 잇는 선</span></div>
+        <div class="tr-lg"><span class="lg"><i class="ixk"></i>코스피 (왼쪽 눈금)</span><span class="lg"><i class="ixq"></i>코스닥 (오른쪽 눈금)</span></div>
+        <svg width="${W}" height="${H + 2}" role="img" aria-label="코스피·코스닥 종가 선">
+          <line x1="${L}" x2="${W - R}" y1="${top}" y2="${top}" class="base"/><line x1="${L}" x2="${W - R}" y1="${bot}" y2="${bot}" class="base"/>
+          ${k ? lab(L - 6, top + 4, 'end', f(k.hi)) + lab(L - 6, bot + 4, 'end', f(k.lo)) : ''}
+          ${q ? lab(W - R + 6, top + 4, 'start', f(q.hi)) + lab(W - R + 6, bot + 4, 'start', f(q.lo)) : ''}
+          ${S.filter(Boolean).map(s => `<polyline class="${s.cls}" points="${s.pts.map(p => `${X(p[0]).toFixed(1)},${Y(s, p[1]).toFixed(1)}`).join(' ')}"/>`).join('')}
           <rect class="hl" x="0" y="0" width="${Math.max(2, bw).toFixed(1)}" height="${H}" style="display:none"/>
         </svg>`;
     } else ix.innerHTML = '';
-    });
     pick(cur < 0 ? n - 1 : cur);
   }
   function pick(i) {
     cur = i; const r = T[i]; if (!r) return;
-    const W = document.getElementById('trRep').clientWidth, bw = (W - L) / T.length;
+    const W = document.getElementById('trRep').clientWidth, bw = (W - L - R) / T.length;
     document.querySelectorAll('#trend .hl').forEach(h => { h.style.display = ''; h.setAttribute('x', (L + i * bw).toFixed(1)); });
     const ixTxt = (MI, MD, nm) => { const v = MI[r.d], p = MD.indexOf(r.d), c = p > 0 ? (v / MI[MD[p - 1]] - 1) * 100 : null;
       return v != null ? ` · ${nm} ${v.toLocaleString('ko-KR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}${c == null ? '' : ` <span class="${c >= 0 ? 'pos' : 'neg'}">${c >= 0 ? '+' : ''}${c.toFixed(2)}%</span>`}` : ` · ${nm} 휴장`; };
@@ -2223,7 +2230,7 @@ document.getElementById('sumTiles').addEventListener('click', e => {
   }
   const box = document.getElementById('trend');
   const at = e => { const s = e.target.closest('svg'); if (!s) return; const b = s.getBoundingClientRect();
-    const i = Math.floor((e.clientX - b.left - L) / ((b.width - L) / T.length)); if (i >= 0 && i < T.length && i !== cur) pick(i); };
+    const i = Math.floor((e.clientX - b.left - L) / ((b.width - L - R) / T.length)); if (i >= 0 && i < T.length && i !== cur) pick(i); };
   box.addEventListener('pointermove', at); box.addEventListener('pointerdown', at);
   Promise.all(['data/trend.json', 'data/market.json'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null))).then(([d, m]) => {
     (m?.KOSPI || []).forEach(x => { KI[x.d] = x.c; }); KD = Object.keys(KI).sort();
@@ -2236,6 +2243,8 @@ document.getElementById('sumTiles').addEventListener('click', e => {
   new MutationObserver(() => { if (!document.getElementById('pane-home').hidden) draw(); })
     .observe(document.getElementById('pane-home'), {attributes: true, attributeFilter: ['hidden']});
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 120); });
+  // 처음 그릴 때 스크롤바가 생기며 폭이 줄어드는 경우(좁은 화면에서 차트가 칸 밖으로 넘침) 다시 그림 (11-29)
+  let lw = 0; new ResizeObserver(() => { const w = document.getElementById('trRep').clientWidth; if (w && w !== lw) { lw = w; clearTimeout(rt); rt = setTimeout(draw, 60); } }).observe(document.getElementById('trRep'));
 })();
 
 // 거래량 신호 목록: 날짜 줄 + 그날 종목 줄을 에지 탭처럼 날짜별 상자 하나로 묶는다 (사용자 요청 11-24 — 화면 모양만, 줄 내용은 그대로)

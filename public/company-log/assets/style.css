@@ -1798,3 +1798,9 @@ body.t3 .legend { column-gap: 12px; }
 .tabs .tn.up, .pick .tn.up, .sheet .tn.up, .homem .tn.up { background: var(--up); color: #fff; }
 .tabs .tn.dn, .pick .tn.dn, .sheet .tn.dn, .homem .tn.dn { background: var(--down); color: #fff; }
 .tabs .tn.imp, .pick .tn.imp, .sheet .tn.imp, .homem .tn.imp { background: var(--imp-line); color: #1b1300; }
+
+/* 처음 화면 지수 칸: 코스피 실선(왼쪽 눈금) + 코스닥 점선(오른쪽 눈금) (11-29) */
+.tr-c .ixl.q { stroke: var(--text-2); stroke-width: 1.75; stroke-dasharray: 5 3; }
+.tr-c .ixa { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.tr-lg i.ixk, .tr-lg i.ixq { width: 18px; height: 0; border-radius: 0; border-top: 2px solid var(--text); }
+.tr-lg i.ixq { border-top: 2px dashed var(--text-2); }

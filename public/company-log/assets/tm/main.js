@@ -27,7 +27,7 @@ function tempChip(id, long) {
 
 
 const $ = (id) => document.getElementById(id);
-const state = { index: null, series: null, period: "1y", mode: "abs", view: "overlay", visible: null, markets: null };
+const state = { index: null, series: null, period: "2w", mode: "rel", view: "overlay", visible: null, markets: null };
 
 /* 보기 방식 — 같은 데이터를 두 가지로 본다.
    겹쳐보기는 테마끼리 직접 비교하는 화면이고, 조망은 "누가 시장을 이기나"를
@@ -193,8 +193,8 @@ function renderTable(rows) {
   $("rankBody").innerHTML = rows.map((r) => {
     if (r.kind === "market") {
       const base = r.id === "KOSPI";
-      return `<tr class="base${base ? "" : " kq"}" data-m="${r.id}">
-        <td class="name">${r.name}${base ? '<span class="tag">기준선</span>' : ""}</td>
+      return `<tr class="base" data-m="${r.id}">
+        <td class="name">${r.name}<span class="tag">기준선</span></td>
         <td class="num primary">${vtxt(r.ret)}</td>
         <td class="num">${base ? '<span class="base-hint">이 선 위 = 시장을 이김</span>' : fmtPct(r.excess)}</td>
         <td class="num">${fmtPct(r.r1d)}</td><td class="num">${fmtPct(r.r5d)}</td>
@@ -346,11 +346,15 @@ async function init() {
   // URL 파라미터는 저장된 설정보다 우선하되 저장하지는 않는다 — 텔레그램용 캡처(theme-map-alert)가
   // ?period=1w&all=1 로 열어 순위표를 찍는다. 사람이 그 링크를 열어도 자기 설정이 덮이지 않는다.
   const q = new URL(location.href).searchParams;
-  state.period = q.get("period") || store.get("theme-map:main:period", "1y");
-  state.mode = q.get("mode") || store.get("theme-map:main:mode", "abs");
+  // 기본 기간 = 2주 · 코스피 대비 (사용자 결정 11-29 — 튀는 테마를 조금 빨리). 예전에 저장된 1년 등은 한 번만 이 값으로 바꾼다
+  if (store.get("tm-default", "") !== "2w-rel") {
+    store.set("theme-map:main:period", "2w"); store.set("theme-map:main:mode", "rel"); store.set("tm-default", "2w-rel");
+  }
+  state.period = q.get("period") || store.get("theme-map:main:period", "2w");
+  state.mode = q.get("mode") || store.get("theme-map:main:mode", "rel");
   state.view = q.get("view") || store.get("theme-map:main:view", "overlay");
-  if (!PERIODS.some((p) => p.id === state.period)) state.period = "1y";
-  if (!["abs", "rel"].includes(state.mode)) state.mode = "abs";
+  if (!PERIODS.some((p) => p.id === state.period)) state.period = "2w";
+  if (!["abs", "rel"].includes(state.mode)) state.mode = "rel";
   if (!VIEWS.some((v) => v.id === state.view)) state.view = "overlay";
 
   const ids = series.themes.map((t) => t.id);

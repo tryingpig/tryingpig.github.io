@@ -182,8 +182,8 @@ function scales() {
 function marketRow(m, key) {
   const tr = document.createElement("tr");
   const base = m.id === "KOSPI";
-  tr.className = `base${base ? "" : " kq"}`;
-  let html = `<td class="name">${m.name}${base ? '<span class="tag">기준선</span>' : ""}</td><td></td>`;
+  tr.className = "base";   // 코스닥도 코스피처럼 기준선 (11-29)
+  let html = `<td class="name">${m.name}<span class="tag">기준선</span></td><td></td>`;
   COLS.forEach((c) => {
     const v = m[c.key];
     if (c.kind === "drop") html += `<td class="num">${fmtDrop(v)}</td>`;
@@ -328,7 +328,7 @@ function attachTip(tr, st) {
 /* ── 시장 대비 차트 ─────────────────────────────────────
    상세 화면에서도 "이 테마가 코스피를 이겼나"를 바로 볼 수 있어야 한다.
    테마 지수 시계열은 그 테마 JSON에, 코스피·코스닥은 data/series.json에 있다. */
-const chartState = { period: "1y", mode: "abs", market: null, markets: null };
+const chartState = { period: "2w", mode: "rel", market: null, markets: null };   // 기본 2주·코스피 대비 (11-29)
 const MARKET_STYLE = {
   KOSPI: { color: "var(--mkt-1)", dash: "", kind: "market" },
   KOSDAQ: { color: "var(--mkt-2)", dash: "5 4", kind: "market" },
@@ -520,7 +520,7 @@ async function init() {
     chartState.period = localStorage.getItem("theme-map:main:period") || chartState.period;
     chartState.mode = localStorage.getItem("theme-map:main:mode") || chartState.mode;
   } catch (e) { /* noop */ }
-  if (!Chart.PERIODS.some((p) => p.id === chartState.period)) chartState.period = "1y";
+  if (!Chart.PERIODS.some((p) => p.id === chartState.period)) chartState.period = "2w";
   try {
     const m = JSON.parse(localStorage.getItem("theme-map:markets") || "null");
     if (Array.isArray(m)) chartState.markets = m;      // 메인 화면에서 끈 것을 여기서도 따른다

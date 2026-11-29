@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261129e">
+<link rel="stylesheet" href="assets/style.css?v=20261129f">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -329,6 +329,10 @@
 
   <!-- 테마 (2026-11-29 tryingpig/theme-map 이사) — themes.html(전체)·theme.html(상세)을 이 칸 안에서. 주소 #theme · #theme:테마이름 -->
   <div role="tabpanel" id="pane-theme" aria-labelledby="tab-theme" hidden>
+    <!-- 테마 상세일 때만: 종목 칸과 같은 '← 테마 전체 · 이름 · 목차' 줄 (사용자 요청 11-29) -->
+    <div class="st-vbar" id="tmBar" hidden><button type="button" class="st-vback" id="tmBack">← 테마 전체</button><span class="st-vt" id="tmVt"></span>
+      <nav class="st-toc" id="tmToc" aria-label="테마 화면 목차"></nav>
+      <a class="st-vnew" id="tmVnew" target="_blank" rel="noopener" title="새 탭으로 열기">새 탭 ↗</a></div>
     <iframe id="tmFrame" title="테마" scrolling="no"></iframe>
   </div>
 
@@ -1137,11 +1141,40 @@ function tmOpen(id) {
   const fit = () => { try { const d = fr.contentDocument; if (!d?.documentElement) return;
     const h = Math.ceil(d.documentElement.getBoundingClientRect().height); if (h > 50) fr.style.height = h + 'px'; } catch (e) {} };
   fr.addEventListener('load', () => {
+    let detail = false; try { detail = /\/theme\.html$/.test(fr.contentWindow.location.pathname); } catch (e) {}
+    document.getElementById('tmBar').hidden = !detail;
     try { ro?.disconnect(); ro = new ResizeObserver(fit); ro.observe(fr.contentDocument.documentElement); } catch (e) {}
     fit(); setTimeout(fit, 300);
     if (!document.getElementById('pane-theme').hidden) scrollTo({top: 0});
   });
 })();
+// 테마 상세 '← 테마 전체' 줄 — theme.html 이 테마를 그릴 때마다 불러 이름·목차·새 탭 주소를 맞춘다 (11-29, 종목 칸 줄과 같은 모양)
+const TM_TOC = [['secChart', '시장 대비'], ['secTable', '구성종목'], ['cands', '추가 후보'], ['secNotes', '읽는 법']];
+window.tmBar = function (name) {
+  const fr = document.getElementById('tmFrame');
+  document.getElementById('tmBar').hidden = false;
+  document.getElementById('tmVt').textContent = name || '';
+  document.getElementById('tmVnew').href = 'theme.html?theme=' + encodeURIComponent(name || '');
+  let d = null; try { d = fr.contentDocument; } catch (e) {}
+  document.getElementById('tmToc').innerHTML = TM_TOC.filter(([id]) => { const el = d?.getElementById(id); return el && !el.hidden; })
+    .map(([id, t]) => `<a href="#${id}">${t}</a>`).join('');
+};
+document.getElementById('tmBack').addEventListener('click', () => {
+  document.getElementById('tmFrame').setAttribute('src', 'themes.html');
+  if (location.hash !== '#theme') history.replaceState(null, '', location.pathname + location.search + '#theme');
+});
+document.getElementById('tmToc').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a) return;
+  e.preventDefault();
+  try {
+    const fr = document.getElementById('tmFrame'), tg = fr.contentDocument.querySelector(a.getAttribute('href'));
+    if (!tg) return;
+    if (tg.tagName === 'DETAILS') tg.open = true;
+    const bar = document.getElementById('tmBar').getBoundingClientRect().bottom;
+    const y = scrollY + fr.getBoundingClientRect().top + tg.getBoundingClientRect().top - bar - 8;
+    scrollTo({top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  } catch (er) {}
+});
 // 온도·종목→테마 (data/theme/temp.json, tools/theme/temp.py) — 거래량 신호 줄의 테마 표시 · 탭 숫자
 let TH = null;
 const TH_IC = {hot: '🔴', warm: '🟡', calm: '🟢'};

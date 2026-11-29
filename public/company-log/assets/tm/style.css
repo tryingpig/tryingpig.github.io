@@ -637,3 +637,53 @@ thead th:hover { color: var(--ink-2); }
 /* 순위표·종목표 안쪽 스크롤 없앰 — 넓은 화면은 표가 다 들어감, 좁은 화면만 가로로 밀어 보기 */
 .tablewrap, .card .tablewrap, #rankCard .tablewrap { overflow: visible; }
 @media (max-width: 900px) { .tablewrap, .card .tablewrap, #rankCard .tablewrap { overflow-x: auto; overflow-y: hidden; } }
+
+/* ═══ 테마 상세 = 종목 화면과 같은 틀 (2026-11-29 사용자 요청) ═══
+   큰 이름 + 오른쪽 하루 등락 / 점선 / 굵은 선 / 상태 배지 줄 / 기간별 숫자 한 줄 · 필터는 '구성종목' 표 머리로 */
+.tm-detail .top { padding-top: 14px; }
+.tm-detail .top-row { padding: 0; border: 0; margin: 0 0 4px; }
+.tm-detail .top-row h1 { font-size: 14px; font-weight: 600; }
+.embed .tm-detail .top-row, .embed body.tm-detail .top-row { display: none; }
+.tm-detail .tabs { margin: 4px 0 0; gap: 2px 16px; }
+.tm-detail .tab, .tm-detail .tab:hover { font-size: 13.5px; padding: 6px 0; }
+.tm-detail .hero { margin: 26px 0 0; }
+.tm-detail .hero-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; padding-bottom: 18px; border-bottom: 1px dashed var(--line); }
+.tm-detail .hero-name { margin: 0; font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -1.02px; }
+.tm-detail .hero-sub { font-size: 14px; color: var(--muted); cursor: help; }
+.tm-detail .hero-px { margin-left: auto; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+.tm-detail .hero-pxk { font-size: 13px; color: var(--muted); }
+.tm-detail .hero-state { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-top: 22px; padding-top: 14px; border-top: 1.5px solid var(--ink); }
+.tm-detail .hero-state:empty { display: none; }
+.rs-pill { font-size: 14px; font-weight: 700; border: 1px solid; border-radius: 99px; padding: 1px 10px; white-space: nowrap; }
+.rs-pill.up { color: #c93a38; border-color: #c93a38; background: #fdeceb; }
+.rs-pill.dn { color: #256abf; border-color: #256abf; background: #e8f1fc; }
+.hs-t { font-size: 13px; color: var(--muted); }
+.tm-detail .hero-tmp { margin-left: 0; }
+.tm-detail .hero-tmp small b { color: var(--ink); }
+.tm-detail .hero-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: 10px; font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tm-detail .hero-line > b { color: var(--ink); }
+.hl-i { color: var(--muted); }
+.hl-i b { color: var(--ink); }
+.hl-up { margin-left: auto; font-size: 12px; color: var(--muted); }
+.tm-detail .hero-px.up, .hl-i b.up, .hs-t b.up { color: #c93a38; }
+.tm-detail .hero-px.dn, .hl-i b.dn, .hs-t b.dn { color: #256abf; }
+:root[data-theme="dark"] .tm-detail .hero-px.up, :root[data-theme="dark"] .hl-i b.up, :root[data-theme="dark"] .hs-t b.up, :root[data-theme="dark"] .rs-pill.up { color: #e66767; }
+:root[data-theme="dark"] .tm-detail .hero-px.dn, :root[data-theme="dark"] .hl-i b.dn, :root[data-theme="dark"] .hs-t b.dn, :root[data-theme="dark"] .rs-pill.dn { color: #6da7ec; }
+:root[data-theme="dark"] .rs-pill.up { background: #3a1e1d; border-color: #e66767; }
+:root[data-theme="dark"] .rs-pill.dn { background: #16283f; border-color: #6da7ec; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tm-detail .hero-px.up, :root:not([data-theme="light"]) .hl-i b.up, :root:not([data-theme="light"]) .hs-t b.up, :root:not([data-theme="light"]) .rs-pill.up { color: #e66767; }
+  :root:not([data-theme="light"]) .tm-detail .hero-px.dn, :root:not([data-theme="light"]) .hl-i b.dn, :root:not([data-theme="light"]) .hs-t b.dn, :root:not([data-theme="light"]) .rs-pill.dn { color: #6da7ec; }
+  :root:not([data-theme="light"]) .rs-pill.up { background: #3a1e1d; border-color: #e66767; }
+  :root:not([data-theme="light"]) .rs-pill.dn { background: #16283f; border-color: #6da7ec; }
+}
+.tm-detail #rsHelp { margin: 14px 0 0; }
+.grid-card .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin-bottom: 6px; }
+.grid-card .filters { margin: 0; font-size: 13.5px; }
+@media (max-width: 640px) {
+  .tm-detail .hero-name { font-size: 28px; }
+  .tm-detail .hero-px { font-size: 24px; }
+  .hl-up { margin-left: 0; flex-basis: 100%; }
+}
+.tm-detail .hero-tmp { flex-wrap: wrap; row-gap: 2px; }
+.tm-detail .hero-tmp .tmp { white-space: nowrap; }

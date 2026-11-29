@@ -15,39 +15,22 @@
     if (window.parent !== window) document.documentElement.classList.add('embed');
   })();
 </script>
-<link rel="stylesheet" href="assets/tm/style.css?v=20261129c">
+<link rel="stylesheet" href="assets/tm/style.css?v=20261129e">
 </head>
 <body class="tm-detail">
 <header class="top">
+  <!-- 종목 화면처럼 정리 (사용자 요청 11-29): 메뉴 칸 안에서는 '← 테마 전체 · 이름 · 목차' 줄이 바깥(index.html)에 붙고, 따로 열면 이 줄 -->
   <div class="top-row">
-    <h1><a class="home" href="themes.html">테마 전체</a></h1>
+    <h1><a class="home" href="themes.html">← 테마 전체</a></h1>
     <button id="themeToggle" class="ghost" type="button" aria-label="라이트·다크 전환">◐</button>
   </div>
-  <p class="meta">
-    모두 <strong>종가 기준</strong> ·
-    <span id="asOf">-</span> 종가 ·
-    갱신 <span id="updatedAt">-</span>
-    <span id="sourceBadge" class="badge" hidden></span>
-  </p>
   <nav id="themeTabs" class="tabs" aria-label="테마 선택"></nav>
-
-  <div class="filters">
-    <label class="switch">
-      <input type="checkbox" id="capOnly">
-      <span>시총 5,000억 이상만</span>
-    </label>
-    <label class="switch">
-      <input type="checkbox" id="byRole">
-      <span>역할별 묶기</span>
-    </label>
-    <span class="filter-note" id="capNote"></span>
-  </div>
 </header>
 
 <main>
   <section id="hero" class="hero" aria-label="테마 전체 수익률"></section>
 
-  <details class="cl-rule">
+  <details class="cl-rule" id="rsHelp">
     <summary>◉ 우위 전환이 뜻하는 것 — 눌러서 보기</summary>
     <div class="cl-rule-b">
 <h3>◉ 와 ‘우위 전환’이 뜻하는 것</h3>
@@ -60,7 +43,7 @@
     <p class="fine">계산: 테마 ÷ 코스피 값이 최근 20일 평균을 넘은 날.</p>
     </div>
   </details>
-  <section class="card chart-card">
+  <section class="card chart-card" id="secChart">
     <div class="card-head">
       <h2>시장 대비</h2>
       <div class="head-controls">
@@ -72,22 +55,32 @@
     <div id="legend2" class="chips"></div>
     <p class="card-note" id="chartNote"></p>
   </section>
-  <div class="tablewrap">
-    <table id="grid">
-      <thead>
-        <tr id="headRow"></tr>
-      </thead>
-      <tbody id="body"></tbody>
-    </table>
-  </div>
-
-  <div class="legend" id="legend"></div>
+  <section class="card grid-card" id="secTable">
+    <div class="card-head">
+      <h2>구성종목</h2>
+      <div class="filters">
+        <label class="switch"><input type="checkbox" id="capOnly"><span>시총 5,000억 이상만</span></label>
+        <label class="switch"><input type="checkbox" id="byRole"><span>역할별 묶기</span></label>
+        <span class="filter-note" id="capNote"></span>
+        <span id="sourceBadge" class="badge" hidden></span>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table id="grid">
+        <thead>
+          <tr id="headRow"></tr>
+        </thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
 
   <section class="card cands" id="cands" hidden></section>
 
   <section id="errors" class="errors" hidden></section>
 
-  <details class="cl-rule notes">
+  <details class="cl-rule notes" id="secNotes">
     <summary>읽는 법 · 계산 규칙</summary>
     <div class="cl-rule-b">
     <p><strong>계산 규칙</strong> — %1일·%5일은 거래일 1일/5일 전 종가 대비, %1개월·%1년은 캘린더 1개월/1년 전 날짜 이하 마지막 거래일 대비. 고점대비는 해당 기간 <em>장중 최고가</em> 대비 현재 종가의 위치.</p>
@@ -99,6 +92,6 @@
 
 <div id="tip" class="tip" role="tooltip" hidden></div>
 <script src="assets/tm/chart.js?v=20261129a"></script>
-<script src="assets/tm/app.js?v=20261129b"></script>
+<script src="assets/tm/app.js?v=20261129d"></script>
 </body>
 </html>

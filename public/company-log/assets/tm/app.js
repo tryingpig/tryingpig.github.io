@@ -121,7 +121,7 @@ function renderCands() {
 
 function tempLine() {
   const t = TEMP?.themes?.[state.theme]; if (!t) return "";
-  return `<span class="hero-tmp">${tempChip(state.theme, true)} <small>최근 ${TEMP.window}거래일 · 매수 신호 ${t.sg.length}종목 · 목표가 상향 ${t.up.length} · 하향 ${t.dn.length}</small></span>`;
+  return `<span class="hero-tmp">${tempChip(state.theme, true)} <small>최근 ${TEMP.window}거래일 · 매수 신호 <b>${t.sg.length}</b>종목 · 목표가 상향 <b>${t.up.length}</b> · 하향 <b>${t.dn.length}</b></small></span>`;
 }
 
 function renderHero() {
@@ -132,19 +132,32 @@ function renderHero() {
     ["%1일", ix.r1d], ["%5일", ix.r5d], ["%1개월", ix.r1m], ["%1년", ix.r1y],
     ["52주 고점대비", ix.from_52w_high],
   ];
+  // 종목 화면과 같은 틀 (사용자 요청 11-29): 큰 이름 + 오른쪽 하루 등락 → 굵은 선 → 상태 배지 줄 → 기간별 숫자 한 줄
+  const cls = (v) => (v > 0 ? "up" : v < 0 ? "dn" : "");
+  const pct = (v) => (v == null ? "-" : `${fmtPct(v, 2)}%`);
+  const rs = ((state.index.themes || []).find((t) => t.id === state.theme) || {}).rs;
+  const wd = "일월화수목금토"[new Date(d.as_of + "T00:00:00").getDay()];
+  const rsPill = rs
+    ? `<span class="rs-pill ${rs.state === "above" ? "up" : "dn"}" title="코스피 대비 ${rs.state === "above" ? "우위" : "열위"} ${rs.days}거래일째">${rs.state === "above" ? "◉ 코스피 대비 우위" : "코스피 대비 열위"} D+${rs.days}</span>`
+      + (rs.cross_date ? `<span class="hs-t">${rs.cross_date.slice(5)} 전환 뒤 <b class="${cls(rs.excess_since)}">${fmtPct(rs.excess_since, 2)}%p</b></span>` : "")
+    : "";
   $("hero").innerHTML = `
     <div class="hero-head">
-      <span class="hero-name">${d.theme.name}</span>
-      <span class="hero-sub">구성종목 ${ix.count}개 · ${ix.basis}</span>
-      ${tempLine()}
+      <h1 class="hero-name">${d.theme.name}</h1>
+      <span class="hero-sub" title="${ix.basis}">구성종목 ${ix.count}개${state.capOnly && d.index_large ? " · 시총 5,000억↑" : ""}</span>
+      <span class="hero-px ${cls(ix.r1d)}">${pct(ix.r1d)}</span><span class="hero-pxk">하루</span>
     </div>
-    <div class="hero-stats">
-      ${stats.map(([k, v]) => `
-        <div class="stat">
-          <div class="stat-k">${k}</div>
-          <div class="stat-v ${v > 0 ? "up" : v < 0 ? "dn" : ""}">${k.includes("고점") ? fmtDrop(v) : fmtPct(v, 2)}</div>
-        </div>`).join("")}
+    <div class="hero-state">${rsPill}${tempLine()}</div>
+    <div class="hero-line"><b>${d.as_of.slice(2)} (${wd})</b> 종가
+      ${stats.slice(1).map(([k, v]) => `<span class="hl-i">${k.replace("%", "")} <b class="${k.includes("고점") ? "" : cls(v)}">${k.includes("고점") ? fmtDrop(v) + "%" : pct(v)}</b></span>`).join("")}
+      <span class="hl-up">갱신 ${d.updated_at}</span>
     </div>`;
+}
+
+/* 메뉴 '테마' 칸 안이면 바깥 줄(← 테마 전체 · 이름 · 목차)을 채워 달라고 알린다 */
+function tellParent() {
+  if (window.parent === window) return;
+  try { window.parent.tmBar?.(state.data.theme.name); } catch (e) { /* 다른 출처 */ }
 }
 
 function renderHead() {
@@ -451,8 +464,6 @@ async function selectTheme(id) {
 
   state.data = await fetch(`data/theme/themes/${encodeURIComponent(id)}.json`).then((r) => r.json());
   if (!TEMP) TEMP = await loadTemp();
-  $("asOf").textContent = state.data.as_of;
-  $("updatedAt").textContent = state.data.updated_at;
   renderTabs();
   renderHero();
   renderHead();
@@ -461,6 +472,7 @@ async function selectTheme(id) {
   renderCapNote();
   renderErrors();
   renderCands();
+  tellParent();   // 추가 후보 칸이 있는지 정해진 뒤에 목차를 만든다
   await marketSeries().catch(() => null);
   renderChart();
 }

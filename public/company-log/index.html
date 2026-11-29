@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261129b">
+<link rel="stylesheet" href="assets/style.css?v=20261129e">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -35,6 +35,7 @@
     <button type="button" role="tab" id="tab-flips" aria-controls="pane-flips" aria-selected="false" data-tab="flips">의견 전환 <span class="tn up" id="tnFlips" title="최근 날 목표가 상향 전환"></span><span class="tn dn" id="tnFlipsDn" title="최근 날 목표가 하향 전환"></span></button>
     <button type="button" role="tab" id="tab-signals" aria-controls="pane-signals" aria-selected="false" data-tab="signals">거래량 신호 <span class="tn up" id="tnSig" title="마지막 거래일 매수 우위"></span><span class="tn dn" id="tnSell" title="마지막 거래일 매도 우위"></span></button>
     <button type="button" role="tab" id="tab-edge" aria-controls="pane-edge" aria-selected="false" data-tab="edge">에지 <span class="tn up" id="tnEdge" title="마지막 종가 기준 새로 켜진 매수 에지"></span></button>
+    <button type="button" role="tab" id="tab-theme" aria-controls="pane-theme" aria-selected="false" data-tab="theme">테마 <span class="tn up" id="tnTheme" title="마지막 종가에 코스피를 이기기 시작한(우위 전환) 테마"></span></button>
     <button type="button" role="tab" id="tab-earn" aria-controls="pane-earn" aria-selected="false" data-tab="earn">실적 캘린더 <span class="tn" id="tnEarn" title="오늘 발표"></span></button>
     <button type="button" role="tab" id="tab-scr" aria-controls="pane-scr" aria-selected="false" data-tab="scr">실적 스크리닝</button>
     <button type="button" role="tab" id="tab-watch" aria-controls="pane-watch" aria-selected="false" data-tab="watch">관심 <span class="tn" id="tnWatch" title="관심 종목 수"></span></button>
@@ -323,6 +324,11 @@
         <a class="ai-vnew" id="aiVnew" target="_blank" rel="noopener" title="새 탭으로 열기">새 탭 ↗</a></div>
       <iframe id="aiFrame" title="AI 분석 리포트" scrolling="no"></iframe>
     </div>
+  </div>
+
+  <!-- 테마 (2026-11-29 tryingpig/theme-map 이사) — themes.html(전체)·theme.html(상세)을 이 칸 안에서. 주소 #theme · #theme:테마이름 -->
+  <div role="tabpanel" id="pane-theme" aria-labelledby="tab-theme" hidden>
+    <iframe id="tmFrame" title="테마" scrolling="no"></iframe>
   </div>
 
   <!-- 종목 페이지를 메뉴 아래 칸에서 (사용자 요청 11-26: 메뉴는 항상 위에) — 주소 #stock:코드, 돌아가기 = 보던 탭 -->
@@ -1083,7 +1089,7 @@ document.getElementById('stToc')?.addEventListener('click', e => {
 });
 
 // 탭: 종목 목록 / 의견 전환 / 강도·거래량 신호 / 실적 캘린더 (주소 끝 #flips · #signals · #earn 으로 바로 열기)
-const TABS = ['home', 'list', 'flips', 'signals', 'edge', 'earn', 'scr', 'watch', 'risk', 'ai', 'stock'];
+const TABS = ['home', 'list', 'flips', 'signals', 'edge', 'theme', 'earn', 'scr', 'watch', 'risk', 'ai', 'stock'];
 var UPDATED = '';   // 데이터 갱신 시각 — 종목 목록 개수 옆에 표시
 let stOrigin = 'list', stInApp = false;            // 종목 칸을 열기 전 보던 탭 · 앱 안에서 눌러 연 것인지(돌아가기 = 뒤로)
 function showTab(t) {
@@ -1091,6 +1097,8 @@ function showTab(t) {
   if (stSub) t = 'stock';
   const sub = (t || '').startsWith('ai:') ? decodeURIComponent(t.slice(3)) : null;   // AI 분석 안에서 보는 리포트
   if (sub) t = 'ai';
+  const tmSub = (t || '').startsWith('theme:') ? decodeURIComponent(t.slice(6)) : null;   // 테마 칸에서 바로 열 테마 (종목 화면 배지에서)
+  if (tmSub) t = 'theme';
   if (t === 'stock' && !stSub) t = stOrigin;
   if (t !== 'stock' && t !== 'home') stOrigin = t;
   if (!TABS.includes(t)) t = 'home';
@@ -1099,8 +1107,9 @@ function showTab(t) {
   if (t === 'stock') stOpen(stSub);
   TABS.forEach(k => { document.getElementById('pane-' + k).hidden = k !== t; });
   if (t === 'risk') renderRisk();
+  if (t === 'theme') tmOpen(tmSub);
   if (t !== 'stock') { try { sessionStorage.setItem('cl-tab', t); } catch (e) {} }     // 종목 페이지 '← 종목 목록'이 이 탭으로 돌아오게
-  const h = t === 'home' ? '' : '#' + t + (sub ? ':' + encodeURIComponent(sub) : '') + (stSub ? ':' + encodeURIComponent(stSub) : '');
+  const h = t === 'home' ? '' : '#' + t + (sub ? ':' + encodeURIComponent(sub) : '') + (stSub ? ':' + encodeURIComponent(stSub) : '');   // 테마 칸 안 이동은 칸 안에서만(주소는 #theme)
   if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h);
 }
 document.querySelector('.tabs').addEventListener('click', e => {
@@ -1115,9 +1124,40 @@ document.querySelector('.tabs').addEventListener('keydown', e => {
 });
 addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 
+// 테마 칸 (2026-11-29 theme-map 이사): 처음 열 때 themes.html 을 싣고, 칸 안 문서 높이에 맞춰 늘린다(칸 안 스크롤 없음).
+// 칸 안에서 테마를 눌러 상세로 가면 브라우저 '뒤로' = 테마 전체. 종목 이름을 누르면 칸 안 문서가 이 창의 #stock:코드 로 보낸다.
+function tmOpen(id) {
+  const fr = document.getElementById('tmFrame');
+  const want = id ? 'theme.html?theme=' + encodeURIComponent(id) : 'themes.html';
+  if (id || !fr.getAttribute('src')) fr.setAttribute('src', want);
+}
+(() => {
+  const fr = document.getElementById('tmFrame'); let ro = null;
+  const fit = () => { try { const d = fr.contentDocument; if (!d?.documentElement) return;
+    const h = Math.ceil(d.documentElement.getBoundingClientRect().height); if (h > 50) fr.style.height = h + 'px'; } catch (e) {} };
+  fr.addEventListener('load', () => {
+    try { ro?.disconnect(); ro = new ResizeObserver(fit); ro.observe(fr.contentDocument.documentElement); } catch (e) {}
+    fit(); setTimeout(fit, 300);
+    if (!document.getElementById('pane-theme').hidden) scrollTo({top: 0});
+  });
+})();
+// 온도·종목→테마 (data/theme/temp.json, tools/theme/temp.py) — 거래량 신호 줄의 테마 표시 · 탭 숫자
+let TH = null;
+const TH_IC = {hot: '🔴', warm: '🟡', calm: '🟢'};
+function thTag(code) {
+  const a = TH?.stocks?.[code]; if (!a?.length) return '';
+  const t = a[0].t, lv = TH.themes?.[t]?.level || 'calm';
+  return `<small class="th-tag" title="테마 ${a.map(x => x.t + (x.role ? ' · ' + x.role : '')).join(' / ')} — 최근 ${TH.window}거래일 온도 ${TH_IC[lv]}">${esc(t)}${a.length > 1 ? ` +${a.length - 1}` : ''} ${TH_IC[lv]}</small>`;
+}
+fetch('data/theme/temp.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => { TH = d; if (d && sigs.length) renderSig(); }).catch(() => {});
+fetch('data/theme/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+  const n = (d?.themes || []).filter(t => t.rs && t.rs.state === 'above' && t.rs.days === 0).length;
+  document.getElementById('tnTheme').textContent = n || '';
+}).catch(() => {});
+
 // 폰 메뉴: 탭 버튼을 그대로 옮겨 '현재 메뉴 ▾' 와 펼침 목록을 만든다 (숫자 배지는 탭 버튼 것을 복사)
 const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '소곤소곤 /추가 로 넣은 종목', flips: '같은 증권사 상향↔하향', signals: '강도·거래량 / 매도 우위 대량 거래',
-  edge: '전 상장사 · 이평선 정배열 + 상승', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '분기봉 엔벨로프 경보 · 주도주 -30%', ai: '기업분석·입문 가이드·산업분석 리포트'};
+  edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '분기봉 엔벨로프 경보 · 주도주 -30%', ai: '기업분석·입문 가이드·산업분석 리포트'};
 // 메뉴 아이콘 — 막연한 은유 말고 그 화면의 실물 모양: 리포트 문서 · 상향↔하향 화살표 · 거래량 막대 · 올라가는 이평선 · 달력 · 거르는 깔때기
 const MENU_ICON = {
   list: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/>',
@@ -1125,6 +1165,7 @@ const MENU_ICON = {
   flips: '<path d="M8 20V5M4 9l4-4 4 4"/><path d="M16 4v15M12 15l4 4 4-4"/>',
   signals: '<path d="M3 21h18"/><path d="M6 18v-3M10 18v-6M14 18V5M18 18v-4"/>',
   edge: '<path d="M3 19l5-5 4 2 9-9"/><path d="M15 7h6v6"/>',
+  theme: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5"/>',   // 테마: 칸으로 나뉜 지도(테마 맵)
   earn: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   scr: '<path d="M4 5h16l-6 7.5V18l-4 2v-7.5z"/>',
   home: '<path d="M4 21V9l8-5 8 5v12z"/><path d="M9 21v-6h6v6"/>',
@@ -1187,7 +1228,7 @@ function renderSig() {
   sigPage.vis.forEach(f => {
     if (f.date !== day) { day = f.date; html += `<li class="feed-day">${day.slice(5).replace('-', '.')} (${WD[new Date(day + 'T00:00:00').getDay()]})</li>`; }
     html += `<li><a class="sig-row" href="stock.html?code=${f.code}">
-      <span class="fn">${esc(f.name)}<small class="mk">${MK[f.market]}</small></span>
+      <span class="fn">${esc(f.name)}<small class="mk">${MK[f.market]}</small>${thTag(f.code)}</span>
       <span class="sv"><span class="k">거래량</span><b>${f.volx.toFixed(1)}배</b></span>
       <span class="sv"><span class="k">그날</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
       ${afterCell(f)}

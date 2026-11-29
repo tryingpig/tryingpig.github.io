@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>테마 상세 — Company Log</title>
+<meta name="description" content="테마별 구성종목의 종가 기준 수익률과 고점대비 위치를 한 표에서 본다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23c93a38'/%3E%3Crect x='3' y='9' width='3' height='4' fill='%23fff'/%3E%3Crect x='7' y='6' width='3' height='7' fill='%23fff'/%3E%3Crect x='11' y='3' width='2' height='10' fill='%23fff'/%3E%3C/svg%3E">
+<script src="assets/cl-data.js"></script>
+<script>
+  // company-log 안 테마 (2026-11-29 theme-map 이사): 다크 모드는 company-log 설정('theme')을 같이 쓴다.
+  // 메뉴 '테마' 칸 안(iframe)에서 열리면 embed — 자기 머리 줄(제목·다크 버튼)을 숨긴다.
+  (function () {
+    try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    if (window.parent !== window) document.documentElement.classList.add('embed');
+  })();
+</script>
+<link rel="stylesheet" href="assets/tm/style.css?v=20261129a">
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <h1><a class="home" href="themes.html">테마 전체</a></h1>
+    <button id="themeToggle" class="ghost" type="button" aria-label="라이트·다크 전환">◐</button>
+  </div>
+  <p class="meta">
+    모두 <strong>종가 기준</strong> ·
+    <span id="asOf">-</span> 종가 ·
+    갱신 <span id="updatedAt">-</span>
+    <span id="sourceBadge" class="badge" hidden></span>
+  </p>
+  <nav id="themeTabs" class="tabs" aria-label="테마 선택"></nav>
+
+  <div class="filters">
+    <label class="switch">
+      <input type="checkbox" id="capOnly">
+      <span>시총 5,000억 이상만</span>
+    </label>
+    <label class="switch">
+      <input type="checkbox" id="byRole">
+      <span>역할별 묶기</span>
+    </label>
+    <span class="filter-note" id="capNote"></span>
+  </div>
+</header>
+
+<main>
+  <section id="hero" class="hero" aria-label="테마 전체 수익률"></section>
+
+  <section class="card chart-card">
+    <div class="card-head">
+      <h2>시장 대비</h2>
+      <div class="head-controls">
+        <div class="segs" id="periods" role="group" aria-label="기간 선택"></div>
+        <div class="segs" id="modes" role="group" aria-label="표시 방식"></div>
+      </div>
+    </div>
+    <div id="chart" class="chart-host"></div>
+    <div id="legend2" class="chips"></div>
+    <p class="card-note" id="chartNote"></p>
+  </section>
+
+  <section class="card explain">
+    <h2>◉ 와 ‘우위 전환’이 뜻하는 것</h2>
+    <ul>
+      <li><b>이 날부터 코스피보다 잘 갔다</b>는 표시입니다. <b>살 때라는 뜻이 아닙니다.</b></li>
+      <li>테마가 떨어져도 <b>코스피가 더 많이 떨어지면</b> 이 표시가 붙습니다.
+          실제로 오르고 있는지는 <b>절대 수익률</b> 버튼으로 보세요.</li>
+      <li><b>D+숫자</b>는 그 뒤로 며칠 지났는지입니다. 갓 붙은 표시(D+1~2)는 다음 날 사라지기도 합니다.</li>
+    </ul>
+    <p class="fine">계산: 테마 ÷ 코스피 값이 최근 20일 평균을 넘은 날.</p>
+  </section>
+
+  <div class="tablewrap">
+    <table id="grid">
+      <thead>
+        <tr id="headRow"></tr>
+      </thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <section class="card cands" id="cands" hidden></section>
+
+  <section id="errors" class="errors" hidden></section>
+
+  <footer class="notes">
+    <p><strong>계산 규칙</strong> — %1일·%5일은 거래일 1일/5일 전 종가 대비, %1개월·%1년은 캘린더 1개월/1년 전 날짜 이하 마지막 거래일 대비. 고점대비는 해당 기간 <em>장중 최고가</em> 대비 현재 종가의 위치.</p>
+    <p>가격은 액면분할이 반영된 종가이며 배당은 포함하지 않습니다(HTS 수익률과 같은 기준). 테마 행은 구성종목 <em>동일가중 지수</em>, 역할 행은 구성종목 <em>단순 평균</em>입니다.</p>
+    <p>정보 제공용이며 투자 권유가 아닙니다.</p>
+  </footer>
+</main>
+
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="assets/tm/chart.js?v=20261129a"></script>
+<script src="assets/tm/app.js?v=20261129a"></script>
+</body>
+</html>

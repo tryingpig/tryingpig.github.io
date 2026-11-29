@@ -24,7 +24,7 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261129b">
+<link rel="stylesheet" href="assets/style.css?v=20261129e">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -41,7 +41,7 @@
 <div class="wrap">
 
   <div class="head">
-    <h1 id="name">…</h1><span class="code" id="code"></span>
+    <h1 id="name">…</h1><span class="code" id="code"></span><span class="st-thm" id="stThm"></span>
     <span class="lk-br" aria-hidden="true"></span>
     <a class="nv-link" id="nvLink" target="_blank" rel="noopener" hidden><img src="assets/ico/naver.png" alt="">네이버 증권 ↗</a>
     <a class="nv-link" id="btLink" target="_blank" rel="noopener" hidden><img src="assets/ico/butler.png" alt="">버틀러 ↗</a>
@@ -181,6 +181,16 @@ const fmt = n => n == null ? '-' : n.toLocaleString('ko-KR');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const code = new URLSearchParams(location.search).get('code');
+// 이 종목이 든 테마 + 온도 (2026-11-29 theme-map 이사, data/theme/temp.json) — 누르면 메뉴 '테마' 칸의 그 테마
+fetch('data/theme/temp.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+  const a = d?.stocks?.[code]; const box = document.getElementById('stThm'); if (!a?.length || !box) return;
+  const ic = {hot: '🔴', warm: '🟡', calm: '🟢'}, lab = {hot: '과열', warm: '들썩임', calm: '조용함'};
+  box.innerHTML = a.map(x => { const lv = d.themes?.[x.t]?.level || 'calm';
+    return `<a class="thm" href="index.html#theme:${encodeURIComponent(x.t)}" target="_top" data-t="${x.t}" title="테마 ${x.t}${x.role ? ' · ' + x.role : ''} — 최근 ${d.window}거래일 ${lab[lv]}">${x.t}${x.role ? `<small>${x.role}</small>` : ''} ${ic[lv]}</a>`; }).join('');
+  // 메뉴 아래 칸(iframe) 안이면 바깥 화면을 새로 싣지 않고 주소 #theme:… 만 바꾼다
+  box.addEventListener('click', e => { const a = e.target.closest('a.thm'); if (!a || window.top === window || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); window.top.location.hash = 'theme:' + encodeURIComponent(a.dataset.t); });
+}).catch(() => {});
 const MAS = [[5, '--ma5'], [10, '--ma10'], [20, '--ma20'], [60, '--ma60']];
 let data, analysis = null, chart, candle, maSeries = [], bbSeries = [], dir = 'all';
 let bbW = 0, bbOn = false, volOn = true, ebgOn = true, volSeries = null, volAvgSeries = null;

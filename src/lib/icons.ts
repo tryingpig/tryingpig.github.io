@@ -83,6 +83,7 @@ export const TOPIC_ICONS: [RegExp, string][] = [
   [/셀트리온제약|068760/i, 'pillbottle'],
   [/케이엠더블유|KMW|032500/i, 'cavityfilter'],
   [/에이피알|메디큐브|에이지알|AGE-?R/i, 'beautydevice'],
+  [/KH바텍|폴더블|힌지/i, 'foldhinge'],
 ];
 
 /* 매칭되는 주제가 없을 때 — 파일명 해시로 색과 무늬가 정해지는 픽셀 타일.

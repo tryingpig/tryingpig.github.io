@@ -1839,3 +1839,13 @@ body.t3 .legend { column-gap: 12px; }
 }
 #pane-theme .st-vnew { flex: none; font-size: 12.5px; color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
 #pane-theme .st-toc:not(:empty) ~ .st-vnew { margin-left: 4px; }
+/* 종목 이름 줄: 금액+등락률을 한 묶음으로 — 자리가 모자라면 등락률이 금액 바로 밑으로 (사용자 요청 11-30, 혼자 다음 줄로 떨어지던 것)
+   flex-basis 0 + 늘어남 → 금액 폭만 있으면 같은 줄에 남고, 남는 자리만큼 넓어져 등락률이 옆 또는 밑에 */
+.head .pxbox { flex: 1 1 0; margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 10px; row-gap: 2px; }
+.head .pxbox .px { margin-left: 0; white-space: nowrap; }
+.head .pxbox .chg { white-space: nowrap; text-align: right; }
+.head .pxbox:has(.chg:empty) .chg { display: none; }
+@media (max-width: 520px) {
+  .head .pxbox { flex-basis: 100%; justify-content: flex-start; }
+  .head .pxbox .px { width: auto; }
+}

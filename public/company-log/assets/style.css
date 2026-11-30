@@ -1861,3 +1861,7 @@ body.t3 .head .hl { row-gap: 10px; }
   .head { flex-wrap: wrap; row-gap: 10px; }
   .head .pxbox { flex-basis: 100%; flex-direction: row; align-items: baseline; justify-content: flex-start; column-gap: 10px; }
 }
+/* 화살표 밑 날짜 (사용자 요청 11-30): 날짜별 목록에서 열었을 때 누르면 갈 종목의 날짜 — 넓은 화면만(좁은 화면 동그란 버튼은 화살표만) */
+.st-nav.has-day:not(.narrow) { height: auto; min-height: 72px; padding: 14px 0 10px; gap: 6px; }
+.st-nav.has-day:not(.narrow) .st-nn { display: block; white-space: pre-line; font-size: 11px; line-height: 1.25; color: var(--muted); font-variant-numeric: tabular-nums; max-height: none; }
+.st-nav.off .st-nn { display: none !important; }

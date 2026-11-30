@@ -24,7 +24,7 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261130d">
+<link rel="stylesheet" href="assets/style.css?v=20261130e">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -221,6 +221,10 @@ bbOn = true;                                         // 볼린저 기본 켬 (�
 try { bbOn = localStorage.getItem('cl-bb2') !== '0'; } catch (e) {}
 try { ebgOn = localStorage.getItem('cl-ebg') !== '0'; } catch (e) {}     // 에지 배경: 기본 켬, 끈 사람만 끔 (사용자 요청 11-16)
 try { volOn = localStorage.getItem('cl-vol') !== '0'; } catch (e) {}
+// 가격 눈금: 로그가 기본 (사용자 결정 11-30 — 많이 빠졌다 오른 종목도 같은 % = 같은 높이). 끈 사람만 일반 눈금 유지
+let logOn = true, pxFloor = 0;
+try { logOn = localStorage.getItem('cl-log') !== '0'; } catch (e) {}
+const scaleMode = () => logOn ? LightweightCharts.PriceScaleMode.Logarithmic : LightweightCharts.PriceScaleMode.Normal;
 const VOL_N = 20;            // 평소 거래량 = 직전 20거래일 평균(당일 제외)
 const VOL_HI = 1.5, VOL_LO = 0.7, VOL_SPIKE = 2;
 
@@ -445,14 +449,17 @@ function drawChart() {
   if (fchart) { fchart.remove(); fchart = null; }
   linked.length = 0;
 
+  pxFloor = Math.min(...vis.map(b => b.l).filter(v => v > 0)) * 0.9;
   chart = LightweightCharts.createChart(el, {
     autoSize: true,
     layout: {background: {color: 'transparent'}, textColor: css('--text-2'), fontSize: 12},
     grid: {vertLines: {visible: false}, horzLines: {color: css('--line')}},
-    rightPriceScale: {borderVisible: false, minimumWidth: 78},
+    rightPriceScale: {borderVisible: false, minimumWidth: 78, mode: scaleMode()},
     timeScale: {borderVisible: false, fixLeftEdge: true, fixRightEdge: true},
     crosshair: {mode: LightweightCharts.CrosshairMode.Normal},
-    localization: {priceFormatter: p => Math.round(p).toLocaleString('ko-KR')},
+    // 0 밑 눈금(거래량 자리 때문에 생기는 가짜 숫자)은 비움 (11-30)
+    // 거래량 자리(차트 아래) 눈금 = 가격이 간 적 없는 가짜 숫자 → 6개월 최저가의 90% 밑은 비움 (11-30)
+    localization: {priceFormatter: p => p < pxFloor ? '' : Math.round(p).toLocaleString('ko-KR')},
   });
   candleTop = false;
   candle = chart.addCandlestickSeries({
@@ -915,6 +922,7 @@ function updateLegend(p) {
     `<span class="lg-br" aria-hidden="true"></span>` +
     `<button type="button" class="bb-tog${bbOn ? ' on' : ''}" id="bbTog" aria-pressed="${bbOn}"><span class="sw dash"></span>볼린저 ${bbOn ? `${fmt(bb[0])} / ${fmt(bb[1])}` : '끔'}</button>` +
     `<button type="button" class="bb-tog vol-tog${volOn ? ' on' : ''}" id="volTog" aria-pressed="${volOn}" title="평소 = 그날을 뺀 직전 20거래일 평균 거래량. 1.5배 이상 많음 · 2배 이상 급증 · 0.7배 미만 적음"><span class="sw bar"></span>거래량 ${volTxt}</button>` +
+    `<button type="button" class="bb-tog log-tog${logOn ? ' on' : ''}" id="logTog" aria-pressed="${logOn}" title="로그 눈금 = 같은 % 움직임이 같은 높이(1만→2만과 5만→10만이 같은 높이). 끄면 일반 눈금(같은 원 = 같은 높이)"><span class="sw log"></span>로그 눈금 ${logOn ? '켬' : '끔'}</button>` +
     (data.edges ? `<button type="button" class="bb-tog ebg-tog${ebgOn ? ' on' : ''}" id="ebgTog" aria-pressed="${ebgOn}" title="매수 에지였던 날 옅은 빨강 · 매도 에지였던 날 옅은 파랑 배경"><span class="sw ebg"></span>에지 배경 ${ebgOn ? '켬' : '끔'}</button>` : '') +
     (idxMap[bar.d] ? `<span>${MKT_NAME[data.market]} ${idxMap[bar.d].toLocaleString('ko-KR', {maximumFractionDigits: 2})}</span>` : '') +
     (rsMap[bar.d] != null ? `<span><span class="sw rs-sw"></span>상대강도 <b class="${rsMap[bar.d] >= 100 ? 'pos' : 'neg'}">${rsMap[bar.d].toFixed(1)}</b></span>` : '');
@@ -931,6 +939,13 @@ function updateLegend(p) {
     ebgOn = !ebgOn;
     try { localStorage.setItem('cl-ebg', ebgOn ? '1' : '0'); } catch (e) {}
     const bg = document.getElementById('edgeBg'); if (bg) bg.hidden = !ebgOn;
+    updateLegend(null);
+  };
+  document.getElementById('logTog').onclick = () => {
+    logOn = !logOn;
+    try { localStorage.setItem('cl-log', logOn ? '1' : '0'); } catch (e) {}
+    chart.priceScale('right').applyOptions({mode: scaleMode()});
+    requestAnimationFrame(() => mkPaint && mkPaint());
     updateLegend(null);
   };
   document.getElementById('volTog').onclick = () => {

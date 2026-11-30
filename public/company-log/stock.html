@@ -24,7 +24,7 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261130f">
+<link rel="stylesheet" href="assets/style.css?v=20261201a">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -76,8 +76,8 @@
           <span><span class="sw" style="background:var(--ma20)"></span>20일</span>
           <span><span class="sw ma60" style="background:var(--ma60)"></span>60일 이동평균</span>
           <span><span class="sw dash"></span>볼린저</span>
-          <span><span class="sw ext1"></span>극단선 (60일선 기준 이 종목 1년 위·아래 5%)</span>
-          <span><span class="sw ext2"></span>과열선 (20일선 +20%)</span>
+          <span><span class="sw ext1"></span>극단선</span>
+          <span><span class="sw ext2"></span>과열선 (아래 「극단선」 칸)</span>
           <span class="rs-only" hidden><span class="sw rs-sw"></span>상대강도 (100 위 = 6개월 동안 시장보다 강함)</span>
         </div></div>
         <div class="key-grp"><b>리포트</b><div class="keyrow">
@@ -108,9 +108,26 @@
         <div class="key-grp"><b>에지</b><div class="keyrow">
           <span><span class="eb up"></span>매수 에지 <span class="eb dn"></span>매도 에지 (차트 아래 띠 · 배경)</span>
         </div></div>
+        <!-- 극단선·과열선 (그랜빌 매수4·매도4, 사용자 결정 11-30 · 12-01 모양 맞바꿈·검정) -->
+        <div class="key-grp"><b>극단선</b><div>
+          <div class="keyrow">
+            <span><span class="sw ext1"></span>극단선 — 60일선 기준, 이 종목 1년 위·아래 5% (위·아래 두 줄)</span>
+            <span><span class="sw ext2"></span>과열선 — 20일선 +20% (위 한 줄)</span>
+          </div>
+          <ul class="key-ul">
+            <li><b>극단선</b> = 종가가 60일선에서 몇 % 벌어졌는지를 직전 1년(250거래일) 동안 날마다 적어, 그 종목의 위쪽 5%·아래쪽 5% 자리를 60일선에 곱한 선이에요. 종목마다 폭이 달라요 (예: KB금융 -8%~+16%, 쎄트렉아이 -41%~+95%). 저녁 갱신 때 하루씩 다시 계산해요.</li>
+            <li><b>과열선</b> = 20일선 +20%. 모든 종목 같은 기준이에요. 그래서 조용한 종목은 과열선이 극단선보다 바깥에, 크게 움직이는 종목은 안쪽에 있어요.</li>
+            <li><b>검증</b> (11-30, 전 보통주 2년, 같은 날 같은 시장 종목 중앙값 대비 20일 뒤, 평소 = 이김 50% · -15% 넘게 빠짐 8%):
+              과열선 위 → 이김 41%, -15% 넘게 빠짐 <b>24%</b>(가장 강함) ·
+              60일선 상승 중 위 극단선 위 → 46%, 15% ·
+              60일선 하락 중 아래 극단선 밑 → <b>54%</b>, 6% (짧은 반등 자리, 바닥 신호는 아님).</li>
+            <li>과열선 위는 크게 더 오른 경우도 18%(평소 11%)라 "반드시 떨어진다"가 아니라 <b>흔들림이 아주 커지는 자리</b> — 새로 사기엔 위험, 일부 놓아줄 자리예요.</li>
+            <li>20일선 -20% 아래쪽 과열선은 검증에서 효과가 없어(47%) 그리지 않아요. 상장 1년 미만이거나 감자 등이 의심되는 종목은 극단선을 안 그려요. 선이 멀리 있으면 차트 범위 밖이라 안 보여요(캔들이 납작해지지 않게).</li>
+            <li>선 밖으로 나가면 차트 위에 「▲ 과열」「위 극단선 위」「▼ 하락 중 극단 이격」 표시가 떠요. 범례의 「극단선」 버튼으로 두 선을 같이 켜고 꺼요.</li>
+          </ul>
+        </div></div>
         <div class="key-grp"><b>자세히</b><ul class="key-ul">
           <li>최근 6개월 일봉이에요. 볼린저 밴드는 20일 ±2σ예요.</li>
-          <li>· · 극단선 = 종가가 60일선에서 몇 % 벌어졌는지를 직전 1년(250거래일) 동안 날마다 적어, 그 종목의 위쪽 5%·아래쪽 5% 자리를 60일선에 곱한 선이에요(종목마다 폭이 달라요). ━ ━ 과열선 = 20일선 +20%. 검증(11-30, 전 보통주 2년, 같은 날 같은 시장 종목 중앙값 대비 20일 뒤): 60일선 하락 중 아래 극단선 밑 → 54% 이김(짧은 반등 자리, 바닥 신호 아님) · 상승 중 위 극단선 위 → 46%, -15% 넘게 빠진 경우 15%(평소 8%) · 과열선 위 → 41%, -15% 넘게 빠진 경우 24%(평소의 3배). 상장 1년 미만이거나 감자 등이 의심되는 종목은 안 그려요.</li>
           <li>평소 거래량 = 그날을 뺀 직전 20거래일 평균이에요. 장 마감 전 갱신분은 "장중 집계"로 표시돼요.</li>
           <li>상대강도 = 종목 주가 ÷ 시장 지수(코스피 종목은 코스피, 코스닥 종목은 코스닥)를 차트 첫날 = 100으로 맞춘 값이에요. 선이 오르면 그동안 시장보다 강한 거예요.</li>
           <li>■ 강도·거래량 신호(주황 네모) = 그날 상대강도가 직전 20거래일 최고치를 넘고, 거래량이 평소의 2배 이상이고, 종가가 20일선 위이고, 양봉이면서 전일보다 오른 날이에요(음봉 대량 거래는 제외). ★은 직전 20거래일 동안 신호가 없던 첫 신호예요. 남색 네모(매도 우위)와 짝이에요. 네모 ■는 거래량 신호, 마름모 ◆는 에지 중 거래량 급증, 화살표는 리포트로 모양이 나뉘어요.</li>
@@ -513,20 +530,22 @@ function drawChart() {
     return s;
   });
 
-  // 극단선(점 · ·) 위 빨강·아래 파랑 + 과열선(굵은 긴 점선 ━ ━, 20일선 +20%). 눈금 범위엔 안 넣음 — 멀리 있는 선 때문에 캔들이 납작해지지 않게 (11-30)
+  // 극단선(굵은 긴 점선 ━ ━, 위·아래) + 과열선(점 · · ·, 20일선 +20%, 위만) — 둘 다 검정 (사용자 결정 12-01: 모양 맞바꿈·색 검정).
+  // 눈금 범위엔 안 넣음 — 멀리 있는 선 때문에 캔들이 납작해지지 않게 (11-30)
   extSeries = [];
   {
     const noScale = {autoscaleInfoProvider: () => null, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, visible: extOn};
+    const ink = alpha(css('--text'), 0.8);
     const m60 = Object.fromEntries(sma(bars, 60).map(p => [p.time, p.value])), m20 = sma(bars, 20).filter(p => p.time >= from);
     if (EXT?.d?.length) {
       const at = EXT.d.map((d, i) => [d, i]).filter(([d]) => d >= from && m60[d]);
-      [['hi', '--up'], ['lo', '--down']].forEach(([k, v]) => {
-        const s = chart.addLineSeries({...noScale, color: alpha(css(v), 0.75), lineWidth: 2, lineStyle: LightweightCharts.LineStyle.SparseDotted});
+      ['hi', 'lo'].forEach(k => {
+        const s = chart.addLineSeries({...noScale, color: ink, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.LargeDashed});
         s.setData(at.map(([d, i]) => ({time: d, value: m60[d] * (1 + EXT[k][i] / 100)})));
         extSeries.push(s);
       });
     }
-    const s2 = chart.addLineSeries({...noScale, color: alpha(css('--up'), 0.9), lineWidth: 2, lineStyle: LightweightCharts.LineStyle.LargeDashed});
+    const s2 = chart.addLineSeries({...noScale, color: ink, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.SparseDotted});
     s2.setData(m20.map(p => ({time: p.time, value: p.value * 1.2})));
     extSeries.push(s2);
   }
@@ -967,14 +986,16 @@ function updateLegend(p) {
   document.getElementById('legend').innerHTML =
     `<span class="date">${bar.d.slice(2)} (${'일월화수목금토'[new Date(bar.d + 'T00:00:00').getDay()]})</span><span>종가 ${fmt(bar.c)}${dchg != null ? ` <b class="${dchg > 0 ? 'pos' : dchg < 0 ? 'neg' : ''}">${dchg > 0 ? '+' : ''}${dchg.toFixed(2)}%</b>` : ''}</span>` +
     maRelHtml(bars, vi, mas) +
+    // 둘째 줄 = 시장 지수·상대강도(보는 숫자), 셋째 줄 = 켜고 끄는 버튼 (사용자 요청 12-01)
     `<span class="lg-br" aria-hidden="true"></span>` +
+    (idxMap[bar.d] ? `<span>${MKT_NAME[data.market]} ${idxMap[bar.d].toLocaleString('ko-KR', {maximumFractionDigits: 2})}</span>` : '') +
+    (rsMap[bar.d] != null ? `<span><span class="sw rs-sw"></span>상대강도 <b class="${rsMap[bar.d] >= 100 ? 'pos' : 'neg'}">${rsMap[bar.d].toFixed(1)}</b></span>` : '') +
+    (idxMap[bar.d] || rsMap[bar.d] != null ? `<span class="lg-br" aria-hidden="true"></span>` : '') +
     `<button type="button" class="bb-tog${bbOn ? ' on' : ''}" id="bbTog" aria-pressed="${bbOn}"><span class="sw dash"></span>볼린저 ${bbOn ? `${fmt(bb[0])} / ${fmt(bb[1])}` : '끔'}</button>` +
     `<button type="button" class="bb-tog vol-tog${volOn ? ' on' : ''}" id="volTog" aria-pressed="${volOn}" title="평소 = 그날을 뺀 직전 20거래일 평균 거래량. 1.5배 이상 많음 · 2배 이상 급증 · 0.7배 미만 적음"><span class="sw bar"></span>거래량 ${volTxt}</button>` +
     `<button type="button" class="bb-tog log-tog${logOn ? ' on' : ''}" id="logTog" aria-pressed="${logOn}" title="로그 눈금 = 같은 % 움직임이 같은 높이(1만→2만과 5만→10만이 같은 높이). 끄면 일반 눈금(같은 원 = 같은 높이)"><span class="sw log"></span>로그 눈금 ${logOn ? '켬' : '끔'}</button>` +
-    `<button type="button" class="bb-tog ext-tog${extOn ? ' on' : ''}" id="extTog" aria-pressed="${extOn}" title="· · 극단선 = 60일선에서 이 종목이 1년 동안 벌어졌던 위·아래 5% 자리 · ━ ━ 과열선 = 20일선 +20%"><span class="sw ext1"></span><span class="sw ext2"></span>극단선 ${extOn ? '켬' : '끔'}</button>` +
-    (data.edges ? `<button type="button" class="bb-tog ebg-tog${ebgOn ? ' on' : ''}" id="ebgTog" aria-pressed="${ebgOn}" title="매수 에지였던 날 옅은 빨강 · 매도 에지였던 날 옅은 파랑 배경"><span class="sw ebg"></span>에지 배경 ${ebgOn ? '켬' : '끔'}</button>` : '') +
-    (idxMap[bar.d] ? `<span>${MKT_NAME[data.market]} ${idxMap[bar.d].toLocaleString('ko-KR', {maximumFractionDigits: 2})}</span>` : '') +
-    (rsMap[bar.d] != null ? `<span><span class="sw rs-sw"></span>상대강도 <b class="${rsMap[bar.d] >= 100 ? 'pos' : 'neg'}">${rsMap[bar.d].toFixed(1)}</b></span>` : '');
+    `<button type="button" class="bb-tog ext-tog${extOn ? ' on' : ''}" id="extTog" aria-pressed="${extOn}" title="━ ━ 극단선 = 60일선에서 이 종목이 1년 동안 벌어졌던 위·아래 5% 자리 · · · · 과열선 = 20일선 +20%"><span class="sw ext1"></span><span class="sw ext2"></span>극단선 ${extOn ? '켬' : '끔'}</button>` +
+    (data.edges ? `<button type="button" class="bb-tog ebg-tog${ebgOn ? ' on' : ''}" id="ebgTog" aria-pressed="${ebgOn}" title="매수 에지였던 날 옅은 빨강 · 매도 에지였던 날 옅은 파랑 배경"><span class="sw ebg"></span>에지 배경 ${ebgOn ? '켬' : '끔'}</button>` : '');
   { const t = document.getElementById('bbTog'); if (bbOn) bbW = Math.max(bbW, t.offsetWidth); if (bbW) t.style.minWidth = bbW + 'px'; }
   document.getElementById('extTog').onclick = () => {
     extOn = !extOn;

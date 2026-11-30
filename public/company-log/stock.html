@@ -24,7 +24,7 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261130a">
+<link rel="stylesheet" href="assets/style.css?v=20261130b">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -41,11 +41,15 @@
 <div class="wrap">
 
   <div class="head">
+    <!-- 왼쪽 = 이름·코드·배지·링크 + 밑에 시총 / 오른쪽 = 금액 + 밑에 등락률 (사용자 요청 11-30, 전체 종목 같은 모양) -->
+    <div class="hl">
     <h1 id="name">…</h1><span class="code" id="code"></span><span class="st-thm" id="stThm"></span>
     <span class="lk-br" aria-hidden="true"></span>
     <a class="nv-link" id="nvLink" target="_blank" rel="noopener" hidden><img src="assets/ico/naver.png" alt="">네이버 증권 ↗</a>
     <a class="nv-link" id="btLink" target="_blank" rel="noopener" hidden><img src="assets/ico/butler.png" alt="">버틀러 ↗</a>
     <a class="nv-link" id="vlLink" target="_blank" rel="noopener" hidden><img src="assets/ico/valley.png" alt="">Valley ↗</a>
+    <span class="hcap" id="hCap" hidden></span>
+    </div>
     <span class="pxbox"><span class="px" id="px"></span><span class="chg" id="chg"></span></span>
   </div>
   <p class="chart-only" id="chartOnly" hidden></p>
@@ -1348,6 +1352,12 @@ function renderHead() {
       el.className = 'chg ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : '');
     }
   }
+  // 이름 밑 시총 (data/caps.json, 억 단위 — 에지 줄 시총과 같은 값) (사용자 요청 11-30)
+  fetch('data/caps.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
+    const v = j?.caps?.[data.code], el = document.getElementById('hCap'); if (!v || !el) return;
+    const t = v >= 10000 ? `${Math.floor(v / 10000)}조${Math.round(v % 10000) ? ' ' + fmt(Math.round(v % 10000)) + '억' : ''}` : `${fmt(Math.round(v))}억`;
+    el.innerHTML = `시총 <b>${t}</b>`; el.hidden = false;
+  }).catch(() => {});
   const cnt = k => data.reports.filter(r => r.dir === k).length, kp = data.reports.length - cnt('up') - cnt('down');
   document.getElementById('repCount').textContent = `${data.reports.length}건 · 상향 ${cnt('up')} · 하향 ${cnt('down')}${kp ? ` · 유지·기타 ${kp}` : ''}`;
 }

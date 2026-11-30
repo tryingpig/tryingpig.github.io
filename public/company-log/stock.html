@@ -479,6 +479,19 @@ function renderGx(bars) {
     out.push(`<span class="edgec up gx-soft" title="60일선 상승 중 + 이 종목 1년 이격 위쪽 5% 밖. 검증 11-30: 20일 뒤 46%, -15% 넘게 빠진 경우 15%(평소 8%)">위 극단선 위 · 60일선 +${g60.toFixed(1)}%${rk != null ? ` (이 종목 1년 상위 ${Math.max(0.1, 100 - rk).toFixed(rk > 99 ? 1 : 0)}%)` : ''}</span>`);
   if (g60 != null && lo != null && g60 < lo && slope < -1)
     out.push(`<span class="edgec dn gx-soft" title="60일선 하락 중 + 이 종목 1년 이격 아래쪽 5% 밖. 검증 11-30: 20일 뒤 54% 이김, -15% 넘게 더 빠진 경우 6%(평소 8%)">▼ 하락 중 극단 이격 · 60일선 ${g60.toFixed(1)}%${rk != null ? ` (이 종목 1년 하위 ${Math.max(0.1, rk).toFixed(rk < 1 ? 1 : 0)}%)` : ''}</span><span class="es-t">짧은 반등 노릴 자리 — 바닥 신호는 아님</span>`);
+  // 에지 칸이 떠 있으면 그 안 첫 줄(「매수 에지 D+n · 켜진 뒤 …」) 바로 아래 줄로 (사용자 요청 12-01), 없으면 따로 한 줄
+  const eb = document.getElementById('edgeState');
+  eb?.querySelectorAll('.gx-in').forEach(x => x.remove());
+  if (out.length && eb && !eb.hidden && eb.innerHTML.trim()) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = '<span class="es-br"></span>' + out.join('');
+    const nodes = [...tmp.childNodes];
+    nodes.forEach(x => x.classList?.add('gx-in'));
+    const br = eb.querySelector('.es-br:not(.gx-in)');
+    if (br) nodes.forEach(x => eb.insertBefore(x, br)); else nodes.forEach(x => eb.appendChild(x));
+    box.innerHTML = ''; box.hidden = true;
+    return;
+  }
   box.innerHTML = out.join('');
   box.hidden = !out.length;
 }
@@ -549,7 +562,6 @@ function drawChart() {
     s2.setData(m20.map(p => ({time: p.time, value: p.value * 1.2})));
     extSeries.push(s2);
   }
-  renderGx(bars);
 
   // 거래량: 아래 20% 전용 눈금. 평소(직전 20일 평균)의 2배 이상인 날은 진하게
   const avg = volAvg(bars);
@@ -582,6 +594,7 @@ function drawChart() {
   drawFlow(vis, hasRS);
   if (hasRS) drawRS(rsVis);
   drawEdge(vis);
+  renderGx(bars);          // 에지 칸 다음에 — 극단선 표시를 에지 첫 줄 바로 아래로 넣기 위해 (12-01)
 
   chart.subscribeCrosshairMove(p => {
     const hv = p.time || null;

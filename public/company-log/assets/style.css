@@ -1876,3 +1876,8 @@ body.t3 .head .hl { row-gap: 10px; }
 /* 12-01: 극단선 = 굵은 긴 점선, 과열선 = 점 — 둘 다 검정(글자색) */
 .legend .sw.ext1, .keyrow .sw.ext1 { width: 16px; height: 2px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--text) 0 6px, transparent 6px 9px); }
 .legend .sw.ext2, .keyrow .sw.ext2 { width: 14px; height: 3px; border-radius: 0; background: radial-gradient(circle, var(--text) 1.3px, transparent 1.5px) 0 0 / 5px 3px repeat-x; }
+/* 12-01(2): 과열선 = 굵은 긴 점선(ext2), 극단선 = 점(ext1) — 버튼 「━ ━ 과열선 · · · 극단선 켬」 */
+.legend .sw.ext1, .keyrow .sw.ext1 { width: 14px; height: 3px; border-radius: 0; background: radial-gradient(circle, var(--text) 1.3px, transparent 1.5px) 0 0 / 5px 3px repeat-x; }
+.legend .sw.ext2, .keyrow .sw.ext2 { width: 16px; height: 2px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--text) 0 6px, transparent 6px 9px); }
+.legend .ext-tog .sw.ext2 { margin-left: 0; }
+.legend .ext-tog .sw.ext1 { margin-left: 6px; }

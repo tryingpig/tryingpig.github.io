@@ -24,7 +24,7 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261201a">
+<link rel="stylesheet" href="assets/style.css?v=20261201b">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -543,7 +543,7 @@ function drawChart() {
     return s;
   });
 
-  // 극단선(굵은 긴 점선 ━ ━, 위·아래) + 과열선(점 · · ·, 20일선 +20%, 위만) — 둘 다 검정 (사용자 결정 12-01: 모양 맞바꿈·색 검정).
+  // 과열선(굵은 긴 점선 ━ ━, 20일선 +20%, 위만) + 극단선(점 · · ·, 위·아래) — 둘 다 검정 (사용자 결정 12-01: 버튼 「━ ━ 과열선 · · · 극단선」에 맞춤).
   // 눈금 범위엔 안 넣음 — 멀리 있는 선 때문에 캔들이 납작해지지 않게 (11-30)
   extSeries = [];
   {
@@ -553,12 +553,12 @@ function drawChart() {
     if (EXT?.d?.length) {
       const at = EXT.d.map((d, i) => [d, i]).filter(([d]) => d >= from && m60[d]);
       ['hi', 'lo'].forEach(k => {
-        const s = chart.addLineSeries({...noScale, color: ink, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.LargeDashed});
+        const s = chart.addLineSeries({...noScale, color: ink, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.SparseDotted});
         s.setData(at.map(([d, i]) => ({time: d, value: m60[d] * (1 + EXT[k][i] / 100)})));
         extSeries.push(s);
       });
     }
-    const s2 = chart.addLineSeries({...noScale, color: ink, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.SparseDotted});
+    const s2 = chart.addLineSeries({...noScale, color: ink, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.LargeDashed});
     s2.setData(m20.map(p => ({time: p.time, value: p.value * 1.2})));
     extSeries.push(s2);
   }
@@ -1007,7 +1007,7 @@ function updateLegend(p) {
     `<button type="button" class="bb-tog${bbOn ? ' on' : ''}" id="bbTog" aria-pressed="${bbOn}"><span class="sw dash"></span>볼린저 ${bbOn ? `${fmt(bb[0])} / ${fmt(bb[1])}` : '끔'}</button>` +
     `<button type="button" class="bb-tog vol-tog${volOn ? ' on' : ''}" id="volTog" aria-pressed="${volOn}" title="평소 = 그날을 뺀 직전 20거래일 평균 거래량. 1.5배 이상 많음 · 2배 이상 급증 · 0.7배 미만 적음"><span class="sw bar"></span>거래량 ${volTxt}</button>` +
     `<button type="button" class="bb-tog log-tog${logOn ? ' on' : ''}" id="logTog" aria-pressed="${logOn}" title="로그 눈금 = 같은 % 움직임이 같은 높이(1만→2만과 5만→10만이 같은 높이). 끄면 일반 눈금(같은 원 = 같은 높이)"><span class="sw log"></span>로그 눈금 ${logOn ? '켬' : '끔'}</button>` +
-    `<button type="button" class="bb-tog ext-tog${extOn ? ' on' : ''}" id="extTog" aria-pressed="${extOn}" title="━ ━ 극단선 = 60일선에서 이 종목이 1년 동안 벌어졌던 위·아래 5% 자리 · · · · 과열선 = 20일선 +20%"><span class="sw ext1"></span><span class="sw ext2"></span>극단선 ${extOn ? '켬' : '끔'}</button>` +
+    `<button type="button" class="bb-tog ext-tog${extOn ? ' on' : ''}" id="extTog" aria-pressed="${extOn}" title="━ ━ 과열선 = 20일선 +20% · · · · 극단선 = 60일선에서 이 종목이 1년 동안 벌어졌던 위·아래 5% 자리 (버튼 하나로 둘 다 켜고 끔)"><span class="sw ext2"></span>과열선 <span class="sw ext1"></span>극단선 ${extOn ? '켬' : '끔'}</button>` +
     (data.edges ? `<button type="button" class="bb-tog ebg-tog${ebgOn ? ' on' : ''}" id="ebgTog" aria-pressed="${ebgOn}" title="매수 에지였던 날 옅은 빨강 · 매도 에지였던 날 옅은 파랑 배경"><span class="sw ebg"></span>에지 배경 ${ebgOn ? '켬' : '끔'}</button>` : '');
   { const t = document.getElementById('bbTog'); if (bbOn) bbW = Math.max(bbW, t.offsetWidth); if (bbW) t.style.minWidth = bbW + 'px'; }
   document.getElementById('extTog').onclick = () => {

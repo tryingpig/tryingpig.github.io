@@ -24,7 +24,7 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261130e">
+<link rel="stylesheet" href="assets/style.css?v=20261130f">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -56,6 +56,7 @@
 
   <div class="panel chart-box" id="secChart">
     <div class="edge-state" id="edgeState" hidden></div>
+    <div class="edge-state gx-state" id="gxState" hidden></div>
     <div class="legend" id="legend"></div>
     <div id="chart"></div>
     <div class="edge-strip" id="edgeStripBox" hidden>
@@ -75,6 +76,8 @@
           <span><span class="sw" style="background:var(--ma20)"></span>20일</span>
           <span><span class="sw ma60" style="background:var(--ma60)"></span>60일 이동평균</span>
           <span><span class="sw dash"></span>볼린저</span>
+          <span><span class="sw ext1"></span>극단선 (60일선 기준 이 종목 1년 위·아래 5%)</span>
+          <span><span class="sw ext2"></span>과열선 (20일선 +20%)</span>
           <span class="rs-only" hidden><span class="sw rs-sw"></span>상대강도 (100 위 = 6개월 동안 시장보다 강함)</span>
         </div></div>
         <div class="key-grp"><b>리포트</b><div class="keyrow">
@@ -107,6 +110,7 @@
         </div></div>
         <div class="key-grp"><b>자세히</b><ul class="key-ul">
           <li>최근 6개월 일봉이에요. 볼린저 밴드는 20일 ±2σ예요.</li>
+          <li>· · 극단선 = 종가가 60일선에서 몇 % 벌어졌는지를 직전 1년(250거래일) 동안 날마다 적어, 그 종목의 위쪽 5%·아래쪽 5% 자리를 60일선에 곱한 선이에요(종목마다 폭이 달라요). ━ ━ 과열선 = 20일선 +20%. 검증(11-30, 전 보통주 2년, 같은 날 같은 시장 종목 중앙값 대비 20일 뒤): 60일선 하락 중 아래 극단선 밑 → 54% 이김(짧은 반등 자리, 바닥 신호 아님) · 상승 중 위 극단선 위 → 46%, -15% 넘게 빠진 경우 15%(평소 8%) · 과열선 위 → 41%, -15% 넘게 빠진 경우 24%(평소의 3배). 상장 1년 미만이거나 감자 등이 의심되는 종목은 안 그려요.</li>
           <li>평소 거래량 = 그날을 뺀 직전 20거래일 평균이에요. 장 마감 전 갱신분은 "장중 집계"로 표시돼요.</li>
           <li>상대강도 = 종목 주가 ÷ 시장 지수(코스피 종목은 코스피, 코스닥 종목은 코스닥)를 차트 첫날 = 100으로 맞춘 값이에요. 선이 오르면 그동안 시장보다 강한 거예요.</li>
           <li>■ 강도·거래량 신호(주황 네모) = 그날 상대강도가 직전 20거래일 최고치를 넘고, 거래량이 평소의 2배 이상이고, 종가가 20일선 위이고, 양봉이면서 전일보다 오른 날이에요(음봉 대량 거래는 제외). ★은 직전 20거래일 동안 신호가 없던 첫 신호예요. 남색 네모(매도 우위)와 짝이에요. 네모 ■는 거래량 신호, 마름모 ◆는 에지 중 거래량 급증, 화살표는 리포트로 모양이 나뉘어요.</li>
@@ -223,6 +227,9 @@ try { ebgOn = localStorage.getItem('cl-ebg') !== '0'; } catch (e) {}     // 에�
 try { volOn = localStorage.getItem('cl-vol') !== '0'; } catch (e) {}
 // 가격 눈금: 로그가 기본 (사용자 결정 11-30 — 많이 빠졌다 오른 종목도 같은 % = 같은 높이). 끈 사람만 일반 눈금 유지
 let logOn = true, pxFloor = 0;
+// 그랜빌 매수4·매도4 극단선 (사용자 결정 11-30): 기본 켬, 끈 사람만 끔. 1년치 계산은 PC(tools/extband.py → data/ext/{code}.json)
+let EXT = null, extOn = true, extSeries = [];
+try { extOn = localStorage.getItem('cl-ext') !== '0'; } catch (e) {}
 try { logOn = localStorage.getItem('cl-log') !== '0'; } catch (e) {}
 const scaleMode = () => logOn ? LightweightCharts.PriceScaleMode.Logarithmic : LightweightCharts.PriceScaleMode.Normal;
 const VOL_N = 20;            // 평소 거래량 = 직전 20거래일 평균(당일 제외)
@@ -437,6 +444,28 @@ function candleFront(on) {
 }
 
 /* ── 차트 ── */
+// 극단선 상태 줄 (사용자 결정 11-30, 그랜빌 매도4·매수4 — 검증된 것만)
+function renderGx(bars) {
+  const box = document.getElementById('gxState'); if (!box) return;
+  const n = bars.length, c = bars[n - 1].c;
+  const avgN = k => n >= k ? bars.slice(n - k).reduce((s, b) => s + b.c, 0) / k : null;
+  const m20 = avgN(20), m60 = avgN(60), m60p = n >= 70 ? bars.slice(n - 70, n - 10).reduce((s, b) => s + b.c, 0) / 60 : null;
+  const g20 = m20 ? (c / m20 - 1) * 100 : null, g60 = m60 ? (c / m60 - 1) * 100 : null;
+  const slope = m60 && m60p ? (m60 / m60p - 1) * 100 : null;            // 60일선 10일 기울기, ±1% = 상승/하락
+  const hi = EXT?.hi?.at(-1), lo = EXT?.lo?.at(-1);
+  const same = EXT?.now?.d === bars[n - 1].d;
+  const rk = same ? EXT.now.rank : null;
+  const out = [];
+  if (g20 != null && g20 >= 20)
+    out.push(`<span class="edgec up" title="검증 11-30: 20일 뒤 같은 시장 종목 중앙값을 이긴 비율 41%, -15% 넘게 빠진 경우 24%(평소의 3배). 크게 오른 경우도 18%(평소 11%) — 흔들림이 아주 커지는 자리">▲ 과열 · 20일선 +${g20.toFixed(1)}%</span><span class="es-t">새로 사기엔 위험, 일부 놓아줄 자리</span>`);
+  if (g60 != null && hi != null && g60 > hi && slope > 1)
+    out.push(`<span class="edgec up gx-soft" title="60일선 상승 중 + 이 종목 1년 이격 위쪽 5% 밖. 검증 11-30: 20일 뒤 46%, -15% 넘게 빠진 경우 15%(평소 8%)">위 극단선 위 · 60일선 +${g60.toFixed(1)}%${rk != null ? ` (이 종목 1년 상위 ${Math.max(0.1, 100 - rk).toFixed(rk > 99 ? 1 : 0)}%)` : ''}</span>`);
+  if (g60 != null && lo != null && g60 < lo && slope < -1)
+    out.push(`<span class="edgec dn gx-soft" title="60일선 하락 중 + 이 종목 1년 이격 아래쪽 5% 밖. 검증 11-30: 20일 뒤 54% 이김, -15% 넘게 더 빠진 경우 6%(평소 8%)">▼ 하락 중 극단 이격 · 60일선 ${g60.toFixed(1)}%${rk != null ? ` (이 종목 1년 하위 ${Math.max(0.1, rk).toFixed(rk < 1 ? 1 : 0)}%)` : ''}</span><span class="es-t">짧은 반등 노릴 자리 — 바닥 신호는 아님</span>`);
+  box.innerHTML = out.join('');
+  box.hidden = !out.length;
+}
+
 function drawChart() {
   const el = document.getElementById('chart');
   const bars = data.prices;
@@ -483,6 +512,25 @@ function drawChart() {
     s.setData(arr.filter(p => p.time >= from));
     return s;
   });
+
+  // 극단선(점 · ·) 위 빨강·아래 파랑 + 과열선(굵은 긴 점선 ━ ━, 20일선 +20%). 눈금 범위엔 안 넣음 — 멀리 있는 선 때문에 캔들이 납작해지지 않게 (11-30)
+  extSeries = [];
+  {
+    const noScale = {autoscaleInfoProvider: () => null, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, visible: extOn};
+    const m60 = Object.fromEntries(sma(bars, 60).map(p => [p.time, p.value])), m20 = sma(bars, 20).filter(p => p.time >= from);
+    if (EXT?.d?.length) {
+      const at = EXT.d.map((d, i) => [d, i]).filter(([d]) => d >= from && m60[d]);
+      [['hi', '--up'], ['lo', '--down']].forEach(([k, v]) => {
+        const s = chart.addLineSeries({...noScale, color: alpha(css(v), 0.75), lineWidth: 2, lineStyle: LightweightCharts.LineStyle.SparseDotted});
+        s.setData(at.map(([d, i]) => ({time: d, value: m60[d] * (1 + EXT[k][i] / 100)})));
+        extSeries.push(s);
+      });
+    }
+    const s2 = chart.addLineSeries({...noScale, color: alpha(css('--up'), 0.9), lineWidth: 2, lineStyle: LightweightCharts.LineStyle.LargeDashed});
+    s2.setData(m20.map(p => ({time: p.time, value: p.value * 1.2})));
+    extSeries.push(s2);
+  }
+  renderGx(bars);
 
   // 거래량: 아래 20% 전용 눈금. 평소(직전 20일 평균)의 2배 이상인 날은 진하게
   const avg = volAvg(bars);
@@ -923,10 +971,17 @@ function updateLegend(p) {
     `<button type="button" class="bb-tog${bbOn ? ' on' : ''}" id="bbTog" aria-pressed="${bbOn}"><span class="sw dash"></span>볼린저 ${bbOn ? `${fmt(bb[0])} / ${fmt(bb[1])}` : '끔'}</button>` +
     `<button type="button" class="bb-tog vol-tog${volOn ? ' on' : ''}" id="volTog" aria-pressed="${volOn}" title="평소 = 그날을 뺀 직전 20거래일 평균 거래량. 1.5배 이상 많음 · 2배 이상 급증 · 0.7배 미만 적음"><span class="sw bar"></span>거래량 ${volTxt}</button>` +
     `<button type="button" class="bb-tog log-tog${logOn ? ' on' : ''}" id="logTog" aria-pressed="${logOn}" title="로그 눈금 = 같은 % 움직임이 같은 높이(1만→2만과 5만→10만이 같은 높이). 끄면 일반 눈금(같은 원 = 같은 높이)"><span class="sw log"></span>로그 눈금 ${logOn ? '켬' : '끔'}</button>` +
+    `<button type="button" class="bb-tog ext-tog${extOn ? ' on' : ''}" id="extTog" aria-pressed="${extOn}" title="· · 극단선 = 60일선에서 이 종목이 1년 동안 벌어졌던 위·아래 5% 자리 · ━ ━ 과열선 = 20일선 +20%"><span class="sw ext1"></span><span class="sw ext2"></span>극단선 ${extOn ? '켬' : '끔'}</button>` +
     (data.edges ? `<button type="button" class="bb-tog ebg-tog${ebgOn ? ' on' : ''}" id="ebgTog" aria-pressed="${ebgOn}" title="매수 에지였던 날 옅은 빨강 · 매도 에지였던 날 옅은 파랑 배경"><span class="sw ebg"></span>에지 배경 ${ebgOn ? '켬' : '끔'}</button>` : '') +
     (idxMap[bar.d] ? `<span>${MKT_NAME[data.market]} ${idxMap[bar.d].toLocaleString('ko-KR', {maximumFractionDigits: 2})}</span>` : '') +
     (rsMap[bar.d] != null ? `<span><span class="sw rs-sw"></span>상대강도 <b class="${rsMap[bar.d] >= 100 ? 'pos' : 'neg'}">${rsMap[bar.d].toFixed(1)}</b></span>` : '');
   { const t = document.getElementById('bbTog'); if (bbOn) bbW = Math.max(bbW, t.offsetWidth); if (bbW) t.style.minWidth = bbW + 'px'; }
+  document.getElementById('extTog').onclick = () => {
+    extOn = !extOn;
+    try { localStorage.setItem('cl-ext', extOn ? '1' : '0'); } catch (e) {}
+    extSeries.forEach(s => s.applyOptions({visible: extOn}));
+    updateLegend(null);
+  };
   document.getElementById('bbTog').onclick = () => {
     bbOn = !bbOn;
     try { localStorage.setItem('cl-bb2', bbOn ? '1' : '0'); } catch (e) {}
@@ -1508,9 +1563,10 @@ Promise.all([
   fetch(`data/biz/${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch(`data/flow/${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch('data/edge_excl.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+  fetch(`data/ext/${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
 ])
-  .then(([d, a, m, fin, biz, fl, ex]) => {
-    data = d; analysis = a; market = m; flow = fl; EDGE_EXCL = ex || {};
+  .then(([d, a, m, fin, biz, fl, ex, gx]) => {
+    data = d; analysis = a; market = m; flow = fl; EDGE_EXCL = ex || {}; EXT = gx;
     idxMap = {};
     (m && d.market && m[d.market] || []).forEach(x => { idxMap[x.d] = x.c; });
     renderHead(); drawChart(); renderRelPerf(); renderCompany(fin, biz);

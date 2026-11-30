@@ -1867,3 +1867,9 @@ body.t3 .head .hl { row-gap: 10px; }
 .st-nav.off .st-nn { display: none !important; }
 /* 로그 눈금 버튼 표시: 점점 촘촘해지는 가로줄 3개 (로그 눈금 모양) (11-30) */
 .legend .sw.log { width: 10px; height: 10px; border-radius: 0; background: linear-gradient(var(--text-2), var(--text-2)) 0 1px / 100% 1px no-repeat, linear-gradient(var(--text-2), var(--text-2)) 0 6px / 100% 1px no-repeat, linear-gradient(var(--text-2), var(--text-2)) 0 9px / 100% 1px no-repeat; }
+/* 극단선 표시 (11-30): · · 극단선(위 빨강·아래 파랑 점) · ━ ━ 과열선(굵은 긴 점선) — 볼린저(회색 - - -)와 다른 모양 */
+.legend .sw.ext1, .keyrow .sw.ext1 { width: 12px; height: 4px; border-radius: 0; background: radial-gradient(circle, color-mix(in srgb, var(--up) 75%, transparent) 1.4px, transparent 1.6px) 0 0 / 6px 4px repeat-x; }
+.legend .sw.ext2, .keyrow .sw.ext2 { width: 14px; height: 3px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--up) 0 5px, transparent 5px 8px); }
+.legend .ext-tog .sw.ext2 { margin-left: 2px; }
+.gx-state { margin-top: -2px; }
+.edgec.gx-soft { font-weight: 600; border-style: dashed; }

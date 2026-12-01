@@ -87,6 +87,7 @@ export const TOPIC_ICONS: [RegExp, string][] = [
   [/리브스메드|livsmed|artisential|아티센셜/i, 'artisential'],
   [/원정도박|도박규제/, 'dicepair'],
   [/이수스페셜티|황화리튬|Li2S/i, 'chemdrum'],
+  [/삼성중공업|드릴십|drillship/i, 'drillship'],
 ];
 
 /* 매칭되는 주제가 없을 때 — 파일명 해시로 색과 무늬가 정해지는 픽셀 타일.

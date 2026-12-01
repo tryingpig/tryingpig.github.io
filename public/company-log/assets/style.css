@@ -1887,3 +1887,13 @@ body.t3 .head .hl { row-gap: 10px; }
 .flip-val .fv-k { font-weight: 700; color: var(--imp); font-size: .9em; }
 .flip-val .fv-l { color: var(--text); font-variant-numeric: tabular-nums; }
 .flip-val .fv-l::before { content: "· "; color: var(--imp); }
+/* 산정 근거 직전 vs 이번 비교 (12-01) */
+.flip-val .fv-cs { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 2px 0 4px; }
+.flip-val .fv-c { border: 1px solid color-mix(in srgb, var(--imp) 40%, transparent); border-radius: 999px; padding: 1px 8px; font-size: .92em; background: var(--surface, #fff); }
+.flip-val .fv-c.same { color: var(--muted); border-style: dashed; }
+.flip-val .fv-r { display: grid; grid-template-columns: 5.2em 1fr; gap: 6px; align-items: baseline; }
+.flip-val .fv-h { color: var(--muted); font-size: .9em; white-space: nowrap; }
+.flip-val .fv-b { display: flex; flex-direction: column; gap: 2px; }
+.flip-val .fv-r + .fv-r .fv-h { color: var(--imp); font-weight: 700; }
+.flip-val .fv-l.none { color: var(--muted); }
+.flip-val .fv-l.none::before { content: ""; }

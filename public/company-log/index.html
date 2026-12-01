@@ -22,7 +22,8 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261201c">
+<link rel="stylesheet" href="assets/style.css?v=20261201d">
+<script src="assets/valcmp.js?v=20261201b"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -2356,19 +2357,10 @@ function dayBoxes(ol) {
 (() => {
   const dlg = document.getElementById('repDlg'), body = document.getElementById('repDlgB');
   const dn = d => ({up: '상향', down: '하향', keep: '유지', nr: '목표가 없음'})[d] || d;
-  // 의견 전환 상자 '산정 근거' — stock.html valLines 와 같은 규칙 (사용자 요청 12-01)
-  const valLines = s => {
-    const M = /(SOTP|DCF|RIM|NAV|WACC|NOPLAT|PER|P\/E|PBR|P\/B|PSR|P\/S|EV\/EBITDA|EV\/EBIT|멀티플|multiple|배수)/i;
-    const N = /\d[\d,.]*\s*(배|x|%)|SOTP|DCF|RIM/i, V = /(적용|기준|산정|합산|방식|사용|valuation|밸류에이션)/i;
-    const seen = new Set();
-    return (s || '').split('\n').map(l => l.replace(/^\s*[-·•]\s*/, '').trim())
-      .filter(l => l && M.test(l) && N.test(l) && V.test(l) && !seen.has(l) && seen.add(l)).slice(0, 3);
-  };
-  const valBox = r => { const v = valLines(r.summary); return v.length ? `<div class="flip-val"><span class="fv-k">산정 근거</span>${v.map(l => `<span class="fv-l">${esc(l)}</span>`).join('')}</div>` : ''; };
-  const card = (r, an) => {
+  const card = (r, an, reps) => {
     const up = r.dir === 'up';
     const flip = r.flip ? `<div class="flip in-card"><span class="imp">⚠ 의견 전환</span> ${esc(r.broker)} 직전${r.prev_date ? `(${r.prev_date.slice(5)})` : ''} ${dn(r.prev_dir)} → 이번 ${dn(r.dir)}
-      ${an?.flips?.[r.id] ? `<div class="flip-note">${esc(an.flips[r.id])}</div>` : ''}${valBox(r)}</div>` : '';
+      ${an?.flips?.[r.id] ? `<div class="flip-note">${esc(an.flips[r.id])}</div>` : ''}${valBox(r, reps)}</div>` : '';
     const pct = r.diff != null && r.from ? ` (${r.diff > 0 ? '+' : ''}${(r.diff / r.from * 100).toFixed(1)}%)` : '';
     const target = r.to == null ? '<span style="color:var(--muted)">없음</span>' : r.dir === 'keep' ? `<b>${fmt(r.to)}</b>원 <span class="muted">유지</span>` : r.from != null
       ? `${fmt(r.from)} → <b>${fmt(r.to)}</b>원 <span class="${up ? 'pos' : 'neg'}">${r.diff > 0 ? '▲' : r.diff < 0 ? '▼' : ''}${fmt(Math.abs(r.diff))}${pct}</span>`
@@ -2391,7 +2383,7 @@ function dayBoxes(ol) {
       .map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null)));
     if (my !== seq) return;
     const r = d?.reports?.find(x => String(x.id) === String(id));
-    body.innerHTML = r ? card(r, an) : '<p class="mut">리포트를 찾지 못했어요 — 아래 「전체 보기」로 종목 페이지에서 확인해 주세요</p>';
+    body.innerHTML = r ? card(r, an, d.reports) : '<p class="mut">리포트를 찾지 못했어요 — 아래 「전체 보기」로 종목 페이지에서 확인해 주세요</p>';
   }
   // 이전·다음 의견 전환으로 넘기기 (사용자 요청 11-27) — 지금 보이는 의견 전환 목록 순서(위=이전, 아래=다음), 키보드 ← →,
   // 끝은 옅게, 날짜가 바뀌면 잠깐 알림. 넓은 화면은 창 양옆, 좁은 화면은 창 아래 줄 왼쪽

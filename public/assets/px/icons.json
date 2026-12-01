@@ -2492,6 +2492,36 @@
         "................",
         "................"
       ]
+    },
+    "chemdrum": {
+      "bg": [
+        "#1a2740",
+        "#0f1a2c"
+      ],
+      "palette": {
+        "a": "#4FA3E8",
+        "b": "#A9D8FF",
+        "c": "#1F5FA0",
+        "d": "#F6D55C"
+      },
+      "grid": [
+        "................",
+        "....bbbbbbbb....",
+        "...bbbbbbbbbbc..",
+        "...baaaaaaaaac..",
+        "...ccccccccccc..",
+        "...baaaaaaaaac..",
+        "...baaaddaaaac..",
+        "...baaddddaaac..",
+        "...baaddddaaac..",
+        "...baaaddaaaac..",
+        "...ccccccccccc..",
+        "...baaaaaaaaac..",
+        "...baaaaaaaaac..",
+        "...ccaaaaaaacc..",
+        "....cccccccc....",
+        "................"
+      ]
     }
   }
 }

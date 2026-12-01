@@ -57,6 +57,21 @@
     return out;
   }
 
+  // 의견 전환 상자 본문 (사용자 요청 12-01): data/flipcmp 의 '직전 → 이번' 비교가 있으면 그것만,
+  // 아직 없으면(오래된 전환·만들기 전) 옛 사유 한 문장 + 요약에서 고른 산정 근거
+  const fmtW = v => v == null ? '없음' : `${Number(v).toLocaleString('ko-KR')}원`;
+  const dk = d => ({up: '상향', down: '하향', keep: '유지', nr: '목표가 없음'})[d] || d || '';
+  window.flipBody = function (r, reports, cmp, note) {
+    const c = cmp && cmp[String(r.id)];
+    if (!c) return (note ? `<div class="flip-note">${esc(note)}</div>` : '') + window.valBox(r, reports);
+    const pr = (reports || []).find(x => x !== r && x.broker === r.broker && String(x.date).slice(0, 10) === String(r.prev_date || '').slice(0, 10));
+    const row = (k, sub, t, cls) => t ? `<div class="fc-r${cls ? ' ' + cls : ''}"><span class="fc-h">${k}${sub ? `<small>${sub}</small>` : ''}</span><span class="fc-t">${esc(t)}</span></div>` : '';
+    return `<div class="flip-cmp">`
+      + row(`직전 ${String(r.prev_date || '').slice(5, 10).replace('-', '.')}`, pr ? `${fmtW(pr.to)} ${dk(pr.dir)}` : '', c.was, 'was')
+      + row(`이번 ${String(r.date).slice(5, 10).replace('-', '.')}`, `${fmtW(r.to)} ${dk(r.dir)}`, c.now, 'now')
+      + row('산정 근거', '', c.val, 'val') + `</div>`;
+  };
+
   // r = 이번 리포트, reports = 같은 종목 리포트 목록 (직전 같은 증권사 리포트를 여기서 찾음)
   window.valBox = function (r, reports) {
     const now = lines(r);

@@ -1897,3 +1897,15 @@ body.t3 .head .hl { row-gap: 10px; }
 .flip-val .fv-r + .fv-r .fv-h { color: var(--imp); font-weight: 700; }
 .flip-val .fv-l.none { color: var(--muted); }
 .flip-val .fv-l.none::before { content: ""; }
+/* 의견 전환 '직전 → 이번' 비교 (사용자 요청 12-01) */
+.flip-cmp { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.flip-cmp .fc-r { display: grid; grid-template-columns: 6.6em 1fr; gap: 8px; align-items: baseline; }
+.flip-cmp .fc-h { font-size: .88em; color: var(--muted); white-space: nowrap; display: flex; flex-direction: column; line-height: 1.3; }
+.flip-cmp .fc-h small { font-size: .92em; font-variant-numeric: tabular-nums; }
+.flip-cmp .fc-r.now .fc-h { color: var(--imp); font-weight: 700; }
+.flip-cmp .fc-r.now .fc-h small { font-weight: 400; }
+.flip-cmp .fc-r.was .fc-t { color: var(--text-2); }
+.flip-cmp .fc-r.now .fc-t { color: var(--text); }
+.flip-cmp .fc-r.val { padding-top: 6px; border-top: 1px dashed color-mix(in srgb, var(--imp) 35%, transparent); }
+.flip-cmp .fc-r.val .fc-t { font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .flip-cmp .fc-r { grid-template-columns: 1fr; gap: 1px; } .flip-cmp .fc-h { flex-direction: row; gap: 6px; } }

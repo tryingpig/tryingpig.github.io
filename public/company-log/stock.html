@@ -24,8 +24,8 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261201d">
-<script src="assets/valcmp.js?v=20261201b"></script>
+<link rel="stylesheet" href="assets/style.css?v=20261201e">
+<script src="assets/valcmp.js?v=20261201c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -247,6 +247,7 @@ try { volOn = localStorage.getItem('cl-vol') !== '0'; } catch (e) {}
 let logOn = true, pxFloor = 0;
 // 그랜빌 매수4·매도4 극단선 (사용자 결정 11-30): 기본 켬, 끈 사람만 끔. 1년치 계산은 PC(tools/extband.py → data/ext/{code}.json)
 let EXT = null, extOn = true, extSeries = [];
+let FLIPCMP = null;   // 의견 전환 '직전 → 이번' 비교 (tools/flipcmp.py → data/flipcmp/{code}.json, 12-01)
 try { extOn = localStorage.getItem('cl-ext') !== '0'; } catch (e) {}
 try { logOn = localStorage.getItem('cl-log') !== '0'; } catch (e) {}
 const scaleMode = () => logOn ? LightweightCharts.PriceScaleMode.Logarithmic : LightweightCharts.PriceScaleMode.Normal;
@@ -1388,7 +1389,7 @@ document.addEventListener('click', e => {
 function card(r) {
   const up = r.dir === 'up';
   const flip = r.flip ? `<div class="flip in-card"><span class="imp">⚠ 의견 전환</span> ${esc(r.broker)} 직전${r.prev_date ? `(${r.prev_date.slice(5)})` : ""} ${dirName(r.prev_dir)} → 이번 ${dirName(r.dir)}
-      ${analysis?.flips?.[r.id] ? `<div class="flip-note">${esc(analysis.flips[r.id])}</div>` : ''}${valBox(r, data.reports)}</div>` : '';
+      ${flipBody(r, data.reports, FLIPCMP, analysis?.flips?.[r.id])}</div>` : '';
   const pct = r.diff != null && r.from ? ` (${r.diff > 0 ? '+' : ''}${(r.diff / r.from * 100).toFixed(1)}%)` : '';
   const target = r.to == null ? '<span style="color:var(--muted)">없음</span>' : r.dir === 'keep' ? `<b>${fmt(r.to)}</b>원 <span class="muted">유지</span>` : r.from != null
     ? `${fmt(r.from)} → <b>${fmt(r.to)}</b>원 <span class="${up ? 'pos' : 'neg'}">${r.diff > 0 ? '▲' : r.diff < 0 ? '▼' : ''}${fmt(Math.abs(r.diff))}${pct}</span>`
@@ -1599,9 +1600,10 @@ Promise.all([
   fetch(`data/flow/${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch('data/edge_excl.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})),
   fetch(`data/ext/${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
+  fetch(`data/flipcmp/${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
 ])
-  .then(([d, a, m, fin, biz, fl, ex, gx]) => {
-    data = d; analysis = a; market = m; flow = fl; EDGE_EXCL = ex || {}; EXT = gx;
+  .then(([d, a, m, fin, biz, fl, ex, gx, fc]) => {
+    data = d; analysis = a; market = m; flow = fl; EDGE_EXCL = ex || {}; EXT = gx; FLIPCMP = fc;
     idxMap = {};
     (m && d.market && m[d.market] || []).forEach(x => { idxMap[x.d] = x.c; });
     renderHead(); drawChart(); renderRelPerf(); renderCompany(fin, biz);

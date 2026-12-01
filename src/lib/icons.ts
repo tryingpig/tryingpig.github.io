@@ -85,6 +85,7 @@ export const TOPIC_ICONS: [RegExp, string][] = [
   [/에이피알|메디큐브|에이지알|AGE-?R/i, 'beautydevice'],
   [/KH바텍|폴더블|힌지/i, 'foldhinge'],
   [/리브스메드|livsmed|artisential|아티센셜/i, 'artisential'],
+  [/원정도박|도박규제/, 'dicepair'],
 ];
 
 /* 매칭되는 주제가 없을 때 — 파일명 해시로 색과 무늬가 정해지는 픽셀 타일.

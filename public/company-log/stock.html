@@ -24,7 +24,7 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261201b">
+<link rel="stylesheet" href="assets/style.css?v=20261201c">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -1384,10 +1384,19 @@ document.addEventListener('click', e => {
 });
 
 /* ── 로그 ── */
+// 의견 전환 상자에 '산정 근거'(멀티플·SOTP 등) 줄을 요약에서 골라 같이 (사용자 요청 12-01). 요약 본문은 그대로 둔다
+function valLines(s) {
+  const M = /(SOTP|DCF|RIM|NAV|WACC|NOPLAT|PER|P\/E|PBR|P\/B|PSR|P\/S|EV\/EBITDA|EV\/EBIT|멀티플|multiple|배수)/i;
+  const N = /\d[\d,.]*\s*(배|x|%)|SOTP|DCF|RIM/i, V = /(적용|기준|산정|합산|방식|사용|valuation|밸류에이션)/i;
+  const seen = new Set();
+  return (s || '').split('\n').map(l => l.replace(/^\s*[-·•]\s*/, '').trim())
+    .filter(l => l && M.test(l) && N.test(l) && V.test(l) && !seen.has(l) && seen.add(l)).slice(0, 3);
+}
+const valBox = r => { const v = valLines(r.summary); return v.length ? `<div class="flip-val"><span class="fv-k">산정 근거</span>${v.map(l => `<span class="fv-l">${esc(l)}</span>`).join('')}</div>` : ''; };
 function card(r) {
   const up = r.dir === 'up';
   const flip = r.flip ? `<div class="flip in-card"><span class="imp">⚠ 의견 전환</span> ${esc(r.broker)} 직전${r.prev_date ? `(${r.prev_date.slice(5)})` : ""} ${dirName(r.prev_dir)} → 이번 ${dirName(r.dir)}
-      ${analysis?.flips?.[r.id] ? `<div class="flip-note">${esc(analysis.flips[r.id])}</div>` : ''}</div>` : '';
+      ${analysis?.flips?.[r.id] ? `<div class="flip-note">${esc(analysis.flips[r.id])}</div>` : ''}${valBox(r)}</div>` : '';
   const pct = r.diff != null && r.from ? ` (${r.diff > 0 ? '+' : ''}${(r.diff / r.from * 100).toFixed(1)}%)` : '';
   const target = r.to == null ? '<span style="color:var(--muted)">없음</span>' : r.dir === 'keep' ? `<b>${fmt(r.to)}</b>원 <span class="muted">유지</span>` : r.from != null
     ? `${fmt(r.from)} → <b>${fmt(r.to)}</b>원 <span class="${up ? 'pos' : 'neg'}">${r.diff > 0 ? '▲' : r.diff < 0 ? '▼' : ''}${fmt(Math.abs(r.diff))}${pct}</span>`

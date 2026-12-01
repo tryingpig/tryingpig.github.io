@@ -1881,3 +1881,9 @@ body.t3 .head .hl { row-gap: 10px; }
 .legend .sw.ext2, .keyrow .sw.ext2 { width: 16px; height: 2px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--text) 0 6px, transparent 6px 9px); }
 .legend .ext-tog .sw.ext2 { margin-left: 0; }
 .legend .ext-tog .sw.ext1 { margin-left: 6px; }
+
+/* 의견 전환 상자 '산정 근거' — 요약에서 멀티플·SOTP 등 줄만 골라 (사용자 요청 12-01) */
+.flip-val { margin-top: 8px; padding-top: 7px; border-top: 1px dashed color-mix(in srgb, var(--imp) 35%, transparent); display: flex; flex-direction: column; gap: 3px; font-size: .92em; }
+.flip-val .fv-k { font-weight: 700; color: var(--imp); font-size: .9em; }
+.flip-val .fv-l { color: var(--text); font-variant-numeric: tabular-nums; }
+.flip-val .fv-l::before { content: "· "; color: var(--imp); }

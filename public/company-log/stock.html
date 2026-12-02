@@ -26,7 +26,7 @@
 </script>
 <link rel="stylesheet" href="assets/style.css?v=20261202i">
 <script src="assets/valcmp.js?v=20261201c"></script>
-<script src="assets/cycle.js?v=20261202b"></script>
+<script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -148,7 +148,7 @@
             <li><b>순행</b> = ① → ② → ③ → ④ → ⑤ → ⑥ → ① 순서로 도는 것(→), <b>역행</b> = 거꾸로 가는 것(↩, 예: ② → ① 눌림 뒤 상승 재개, ⑥ → ⑤ 상승 시도 실패), 하루에 두 칸 이상 바뀌면 건너뜀(⇢).</li>
             <li>①·④는 오래 이어지고(보통 2~3주), ②③⑤⑥은 이행기라 금방 지나가요(보통 1주). 이행기가 10거래일 넘게 이어지거나, 최근 60일 중 이행기가 6할을 넘으면 <b>박스권·추세 약화</b> 가능성으로 표시해요.</li>
             <li>①·④에서는 10일선과 60일선 간격이 벌어지면 추세가 강해지는 중, 좁아지면 다음 스테이지가 가까운 거예요.</li>
-            <li>「최근 흐름」의 숫자는 그 스테이지에 머문 날이에요. 이행기를 2일 이하로 지나간 칸은 진하게, 차트 아래 띠 위에도 ▼번호로 표시해요.</li>
+            <li>「최근 흐름」의 숫자는 그 스테이지에 머문 날이에요. 급통과(아래)로 지나간 ⑤⑥ 칸만 진하게, 차트 아래 띠 위에도 ▼번호로 표시해요 — 지난 6개월 안의 예전 급통과도 같이요.</li>
             <li><b>⚡ 급통과</b> = ④에서 ⑤⑥을 합쳐 5일 안에 지나 ①로 올라온 경우예요. 검증(12-02, 전 보통주 2년)에서 이렇게 빨리 넘어온 경우 60일 뒤 같은 시장 종목 중앙값을 이긴 비율이 39~41%(평소 46%)로 약했어요 — 거래량이 터지며 하루이틀 만에 순서가 뒤집히는 급반등은 되돌림이 잦았어요. ⑤⑥에서 11일 넘게 다진 뒤 올라온 경우는 평소와 비슷했어요(45~47%).</li>
             <li><b>검증</b> (12-02, 전 보통주 2년): 머무는 기간은 위 설명대로였지만, 스테이지나 전환이 20·60일 뒤 성과를 가르지는 못했어요(같은 시장 종목 중앙값을 이긴 비율 45~50%). ⑥ → ① 진입도 오히려 약간 약했고, ①은 위아래로 크게 흔들리는 구간이에요. 그래서 <b>매수·매도 신호가 아니라 지금 흐름이 어디쯤인지 보는 지도</b>로 써요.</li>
           </ul>
@@ -542,11 +542,11 @@ function renderCycle(vis, bars) {
   const rr = S.runs.slice(-7);
   if (rr.length > 1) {
     const last = S.runs[S.runs.length - 1];
-    const isFast = r => r.n <= C.SHORT && C.TRANSIT.has(r.s) && r !== last;
+    const isFast = r => S.fastRuns.has(r);   // 12-02 사용자 결정: 검증된 급통과(④→⑤⑥→① 5일 안)의 ⑤⑥ 칸만 진하게
     // 진한 칸이 있을 때만 뜻을 옆에 (사용자 지적 12-02 — 무슨 뜻인지 화면에 없었음), 글자·칸 사이 띄움
     h += `<span class="es-br"></span><span class="es-t cy-path cy-runs"><span class="cy-lbl">최근 흐름</span>${rr.map((r, i) => (i ? arrow(rr[i - 1].s, r.s) : '')
-      + `<span class="cy-rn${isFast(r) ? ' fast' : ''}" style="--c:var(--cy${r.s})" title="${md(r.d)}부터 ${r.n}일 · ${C.NAME[r.s]}${isFast(r) ? ' — 이행기를 2일 안에 지나감' : ''}">${C.MARK[r.s]}<small>${r.n}일${r === last ? (S.open ? '+째' : '째') : ''}</small></span>`).join('')}`
-      + (rr.some(isFast) ? `<span class="cy-note">진한 칸 = 이행기(②③⑤⑥)를 2일 안에 지나감</span>` : '') + `</span>`;
+      + `<span class="cy-rn${isFast(r) ? ' fast' : ''}" style="--c:var(--cy${r.s})" title="${md(r.d)}부터 ${r.n}일 · ${C.NAME[r.s]}${isFast(r) ? ' — 급통과(④→① 5일 안)로 지나간 칸' : ''}">${C.MARK[r.s]}<small>${r.n}일${r === last ? (S.open ? '+째' : '째') : ''}</small></span>`).join('')}`
+      + (rr.some(isFast) ? `<span class="cy-note" title="검증 12-02 (전 보통주 2년): ④→①을 ⑤⑥ 합쳐 5일 안에 지나간 경우 60일 뒤 같은 시장 종목 중앙값을 이긴 비율 39~41% (평소 46%)">진한 칸 = 급통과(④→① 5일 안) — 검증상 이후 약했음</span>` : '') + `</span>`;
   }
   if (S.fast) h += `<span class="es-br"></span><span class="edgec cy-fast" title="검증 12-02 (전 보통주 2년): ④ → ①을 ⑤⑥ 합쳐 5일 안에 지나간 경우 60일 뒤 같은 시장 종목 중앙값을 이긴 비율 39~41% (평소 46%), 중앙값 −4~−5%p — 급반등 뒤 되돌림이 잦았음">⚡ ④→① 급통과 · ${S.fast}일</span>`
     + `<span class="es-t">⑤⑥을 ${S.fast}일 만에 지나 ①로 — 이렇게 빨리 넘어온 경우 60일 뒤 이김 <b>39~41%</b>(평소 46%), 급반등 뒤 되돌림이 잦았어요</span>`;
@@ -586,7 +586,7 @@ function renderCycle(vis, bars) {
     sb.querySelectorAll('.cy-pin').forEach(x => x.remove());
     const x0 = vis[0].d, lastRun = S.runs[S.runs.length - 1], grp = [];
     S.runs.forEach(r => {
-      if (r === lastRun || r.n > C.SHORT || !C.TRANSIT.has(r.s) || bars[r.b].d < x0) return;
+      if (!S.fastRuns.has(r) || bars[r.b].d < x0) return;          // 급통과 칸만 (12-02 사용자 결정)
       const g0 = grp[grp.length - 1];
       if (g0 && g0[g0.length - 1].e + 1 === r.b) g0.push(r); else grp.push([r]);
     });

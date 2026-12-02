@@ -68,7 +68,15 @@
       while (k >= 0 && (runs[k].s === 5 || runs[k].s === 6)) { days += runs[k].n; k--; }
       if (k >= 0 && runs[k].s === 4 && days >= 1 && days <= FAST && k < runs.length - 2) fast = days;
     }
-    return {st, cur, run, open, prev, since: dates[i], dir: prev ? dirOf(prev, cur) : null, path, transitShare, rev60, runs, fast,
+    // 지난 급통과까지: ④ → ⑤⑥(합쳐 FAST일 안) → ① 이었던 ⑤⑥ 칸들 — 흐름 줄·띠에서 이 칸만 진하게 (사용자 결정 12-02, 검증된 경우만)
+    const fastRuns = new Set();
+    for (let k = 1; k < runs.length; k++) {
+      if (runs[k].s !== 1 || runs[k - 1].s !== 6) continue;
+      let j = k - 1, days = 0; const mid = [];
+      while (j >= 0 && (runs[j].s === 5 || runs[j].s === 6)) { days += runs[j].n; mid.push(runs[j]); j--; }
+      if (j >= 0 && runs[j].s === 4 && days <= FAST) mid.forEach(r => fastRuns.add(r));
+    }
+    return {st, cur, run, open, prev, since: dates[i], dir: prev ? dirOf(prev, cur) : null, path, transitShare, rev60, runs, fast, fastRuns,
             gap, widen: gap != null ? Math.abs(gap) > Math.abs(gap5) + 0.3 ? 1 : Math.abs(gap) < Math.abs(gap5) - 0.3 ? -1 : 0 : null,
             long: TRANSIT.has(cur) && run > LONG};
   }

@@ -1909,3 +1909,17 @@ body.t3 .head .hl { row-gap: 10px; }
 .flip-cmp .fc-r.val { padding-top: 6px; border-top: 1px dashed color-mix(in srgb, var(--imp) 35%, transparent); }
 .flip-cmp .fc-r.val .fc-t { font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { .flip-cmp .fc-r { grid-template-columns: 1fr; gap: 1px; } .flip-cmp .fc-h { flex-direction: row; gap: 6px; } }
+
+/* ── 이동평균선 대순환 (사용자 결정 12-02) — 6색은 dataviz 검증기 통과(밝은 화면 색약 ΔE 8.2, 어두운 화면 6.7 + 띠에 번호 직접 표기) ── */
+:root { --cy1: #d03b3a; --cy2: #d0b030; --cy3: #a03aa0; --cy4: #1f6bc4; --cy5: #2a8a5a; --cy6: #eb8f2a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cy1: #d03b3a; --cy2: #a88e1c; --cy3: #a840a8; --cy4: #2a78d6; --cy5: #2a8a5a; --cy6: #d07a20; } }
+:root[data-theme="dark"] { --cy1: #d03b3a; --cy2: #a88e1c; --cy3: #a840a8; --cy4: #2a78d6; --cy5: #2a8a5a; --cy6: #d07a20; }
+.edgec.cy { background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--text); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); box-shadow: inset 3px 0 0 var(--c); }
+.cy-state .cyb { display: inline-block; min-width: 1.35em; text-align: center; border-radius: 4px; padding: 0 2px; background: color-mix(in srgb, var(--c) 18%, transparent); box-shadow: inset 0 -2px 0 var(--c); font-weight: 600; }
+.cy-state .cy-ar { margin: 0 3px; color: var(--muted); }
+.cy-state .cy-ar.rev { color: var(--imp); font-weight: 700; }
+.cy-state .cy-rev { color: var(--imp); }
+.cy-strip canvas { height: 14px; cursor: crosshair; }
+.cy-strip .cyk { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; }
+.cy-strip .cyk i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.sw.cy { width: 14px; height: 10px; border-radius: 2px; }

@@ -24,8 +24,9 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261201e">
+<link rel="stylesheet" href="assets/style.css?v=20261202a">
 <script src="assets/valcmp.js?v=20261201c"></script>
+<script src="assets/cycle.js?v=20261202a"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -58,10 +59,15 @@
   <div class="panel chart-box" id="secChart">
     <div class="edge-state" id="edgeState" hidden></div>
     <div class="edge-state gx-state" id="gxState" hidden></div>
+    <div class="edge-state cy-state" id="cyState" hidden></div>
     <div class="legend" id="legend"></div>
     <div id="chart"></div>
     <div class="edge-strip" id="edgeStripBox" hidden>
       <canvas id="edgeStrip" height="10" aria-label="날짜별 매수·매도 에지 상태"></canvas><span class="es-lab">에지 상태 · 빨강 매수 에지 · 파랑 매도 에지 · 회색 둘 다 아님</span>
+    </div>
+    <!-- 이동평균선 대순환 스테이지 띠 (사용자 결정 12-02) -->
+    <div class="edge-strip cy-strip" id="cyStripBox" hidden>
+      <canvas id="cyStrip" height="14" aria-label="날짜별 대순환 스테이지"></canvas><span class="es-lab" id="cyLab"></span>
     </div>
     <div class="fl-head" id="flHead" hidden></div>
     <div id="flchart" hidden></div>
@@ -125,6 +131,24 @@
             <li>과열선 위는 크게 더 오른 경우도 18%(평소 11%)라 "반드시 떨어진다"가 아니라 <b>흔들림이 아주 커지는 자리</b> — 새로 사기엔 위험, 일부 놓아줄 자리예요.</li>
             <li>20일선 -20% 아래쪽 과열선은 검증에서 효과가 없어(47%) 그리지 않아요. 상장 1년 미만이거나 감자 등이 의심되는 종목은 극단선을 안 그려요. 선이 멀리 있으면 차트 범위 밖이라 안 보여요(캔들이 납작해지지 않게).</li>
             <li>선 밖으로 나가면 차트 위에 「▲ 과열」「위 극단선 위」「▼ 하락 중 극단 이격」 표시가 떠요. 범례의 「극단선」 버튼으로 두 선을 같이 켜고 꺼요.</li>
+          </ul>
+        </div></div>
+        <!-- 이동평균선 대순환 (사용자 결정 12-02) -->
+        <div class="key-grp"><b>대순환</b><div>
+          <div class="keyrow cy-key">
+            <span><span class="sw cy" style="background:var(--cy1)"></span>① 안정 상승 10&gt;20&gt;60</span>
+            <span><span class="sw cy" style="background:var(--cy2)"></span>② 상승의 끝 20&gt;10&gt;60</span>
+            <span><span class="sw cy" style="background:var(--cy3)"></span>③ 하락의 시작 20&gt;60&gt;10</span>
+            <span><span class="sw cy" style="background:var(--cy4)"></span>④ 안정 하락 60&gt;20&gt;10</span>
+            <span><span class="sw cy" style="background:var(--cy5)"></span>⑤ 하락의 끝 60&gt;10&gt;20</span>
+            <span><span class="sw cy" style="background:var(--cy6)"></span>⑥ 상승의 시작 10&gt;60&gt;20</span>
+          </div>
+          <ul class="key-ul">
+            <li><b>스테이지</b> = 10·20·60일 이동평균선이 위에서부터 어떤 순서로 놓였는지예요. 차트 아래 띠에 날마다의 스테이지를 칠해요(마우스를 올리면 그날).</li>
+            <li><b>순행</b> = ① → ② → ③ → ④ → ⑤ → ⑥ → ① 순서로 도는 것(→), <b>역행</b> = 거꾸로 가는 것(↩, 예: ② → ① 눌림 뒤 상승 재개, ⑥ → ⑤ 상승 시도 실패), 하루에 두 칸 이상 바뀌면 건너뜀(⇢).</li>
+            <li>①·④는 오래 이어지고(보통 2~3주), ②③⑤⑥은 이행기라 금방 지나가요(보통 1주). 이행기가 10거래일 넘게 이어지거나, 최근 60일 중 이행기가 6할을 넘으면 <b>박스권·추세 약화</b> 가능성으로 표시해요.</li>
+            <li>①·④에서는 10일선과 60일선 간격이 벌어지면 추세가 강해지는 중, 좁아지면 다음 스테이지가 가까운 거예요.</li>
+            <li><b>검증</b> (12-02, 전 보통주 2년): 머무는 기간은 위 설명대로였지만, 스테이지나 전환이 20·60일 뒤 성과를 가르지는 못했어요(같은 시장 종목 중앙값을 이긴 비율 45~50%). ⑥ → ① 진입도 오히려 약간 약했고, ①은 위아래로 크게 흔들리는 구간이에요. 그래서 <b>매수·매도 신호가 아니라 지금 흐름이 어디쯤인지 보는 지도</b>로 써요.</li>
           </ul>
         </div></div>
         <div class="key-grp"><b>자세히</b><ul class="key-ul">
@@ -498,6 +522,69 @@ function renderGx(bars) {
   box.hidden = !out.length;
 }
 
+// 이동평균선 대순환 (사용자 결정 12-02): 상태 줄 + 차트 아래 스테이지 띠. 계산은 assets/cycle.js
+function renderCycle(vis, bars) {
+  const box = document.getElementById('cyState'), sb = document.getElementById('cyStripBox');
+  if (!box || !window.CYCLE) return;
+  const C = CYCLE, S = C.summary(bars.map(b => b.d), bars.map(b => b.c));
+  if (!S) { box.hidden = true; sb.hidden = true; return; }
+  const md = d => d.slice(5).replace('-', '.');
+  const badge = s => `<span class="cyb" style="--c:var(--cy${s})">${C.MARK[s]}</span>`;
+  const arrow = (a, b) => { const d = C.dirOf(a, b); return `<span class="cy-ar${d === '역행' ? ' rev' : d === '건너뜀' ? ' skip' : ''}" title="${d}">${d === '역행' ? '↩' : d === '건너뜀' ? '⇢' : '→'}</span>`; };
+  let h = `<span class="edgec cy" style="--c:var(--cy${S.cur})" title="10·20·60일선 순서 ${C.LINE[S.cur]}">${C.MARK[S.cur]} ${C.NAME[S.cur]}</span>`
+    + `<span class="es-t">${C.LINE[S.cur]} · <b>${S.run}일${S.open ? ' 이상' : ''}째</b>${S.open ? '' : ` (${md(S.since)}부터)`}`
+    + (S.prev ? ` · 직전 ${C.MARK[S.prev]} ${C.NAME[S.prev]}에서 <b class="${S.dir === '역행' ? 'cy-rev' : ''}">${S.dir}</b>` : '') + `</span>`;
+  if ((S.cur === 1 || S.cur === 4) && S.widen)
+    h += `<span class="es-t">· 10일선·60일선 간격 ${S.widen > 0 ? '벌어지는 중' : '좁아지는 중'} (${S.gap > 0 ? '+' : ''}${S.gap.toFixed(1)}%)</span>`;
+  if (S.path.length > 1) {
+    const p = S.path;
+    h += `<span class="es-br"></span><span class="es-t cy-path">최근 흐름 ${badge(p[0].from)}${p.map(x => arrow(x.from, x.to) + badge(x.to)).join('')}`
+      + `<span class="muted"> (${md(p[0].d)}~)</span></span>`;
+  }
+  if (S.long) h += `<span class="es-br"></span><span class="edgec mut">이행기 길어짐</span><span class="es-t">보통 1주 안에 지나가는데 ${S.run}일째 — 박스권·추세 약화 가능성</span>`;
+  else if (S.transitShare != null && S.transitShare >= 0.6)
+    h += `<span class="es-br"></span><span class="edgec mut">박스권 가능성</span><span class="es-t">최근 60거래일 중 이행기(②③⑤⑥)가 ${Math.round(S.transitShare * 100)}% (보통 4할)${S.rev60 ? ` · 역행 ${S.rev60}번` : ''}</span>`;
+  box.innerHTML = h; box.hidden = false;
+
+  // 띠: 날마다 스테이지 색, 같은 스테이지가 이어진 칸이 넓으면 번호를 직접 적는다(색만으로 구분하지 않게)
+  const byDay = Object.fromEntries(bars.map((b, i) => [b.d, S.st[i]]));
+  const cv = document.getElementById('cyStrip');
+  sb.hidden = false;
+  document.getElementById('cyLab').innerHTML = `대순환 스테이지 · 10·20·60일선 순서 ${[1, 2, 3, 4, 5, 6].map(s => `<span class="cyk"><i style="background:var(--cy${s})"></i>${C.MARK[s]}</span>`).join('')} · 회색 = 계산 전(상장 60일 전)`;
+  let xsNow = [];
+  const paint = () => {
+    const w = cv.clientWidth, dpr = devicePixelRatio || 1, H = 14;
+    if (!w) return;
+    cv.width = w * dpr; cv.height = H * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const ts = chart.timeScale();
+    const xs = vis.map(b => ts.timeToCoordinate(b.d));
+    xsNow = xs;
+    const col = {0: css('--line')};
+    for (let s = 1; s <= 6; s++) col[s] = css(`--cy${s}`);
+    const seg = [];
+    vis.forEach((b, j) => {
+      const x = xs[j]; if (x == null) return;
+      const l = j ? (xs[j - 1] + x) / 2 : x - 3, r = j < vis.length - 1 && xs[j + 1] != null ? (x + xs[j + 1]) / 2 : x + 3;
+      const s = byDay[b.d] || 0;
+      g.fillStyle = col[s]; g.fillRect(l, 0, Math.max(1, r - l), H);
+      const last = seg[seg.length - 1];
+      if (last && last.s === s) last.r = r; else seg.push({s, l, r});
+    });
+    g.font = '600 10px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+    seg.forEach(x => { if (x.s && x.r - x.l >= 13) g.fillText(String(x.s), (x.l + x.r) / 2, H / 2 + 0.5); });
+  };
+  cv.onmousemove = e => {
+    const x = e.offsetX; let best = -1, bd = 1e9;
+    xsNow.forEach((v, j) => { if (v != null && Math.abs(v - x) < bd) { bd = Math.abs(v - x); best = j; } });
+    const b = vis[best], s = b && byDay[b.d];
+    cv.title = b ? `${b.d} · ${s ? `${C.MARK[s]} ${C.NAME[s]} (${C.LINE[s]})` : '계산 전'}` : '';
+  };
+  chart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(paint));
+  addEventListener('resize', () => requestAnimationFrame(paint));
+  requestAnimationFrame(paint);
+}
+
 function drawChart() {
   const el = document.getElementById('chart');
   const bars = data.prices;
@@ -596,6 +683,7 @@ function drawChart() {
   drawFlow(vis, hasRS);
   if (hasRS) drawRS(rsVis);
   drawEdge(vis);
+  renderCycle(vis, bars);  // 대순환 스테이지 줄 + 띠 (12-02)
   renderGx(bars);          // 에지 칸 다음에 — 극단선 표시를 에지 첫 줄 바로 아래로 넣기 위해 (12-01)
 
   chart.subscribeCrosshairMove(p => {

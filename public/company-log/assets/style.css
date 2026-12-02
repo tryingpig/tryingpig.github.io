@@ -1974,3 +1974,31 @@ body.t3 .head .hl { row-gap: 10px; }
 .cyp-lab { font-size: 12px; color: var(--muted); min-width: 2.4em; }
 #pane-cycle .cyp-ctl .seg { margin: 0; }
 .cyp-ix .cyp-strip { width: 100%; }
+
+/* ── 대메뉴 → 소메뉴 (사용자 요청 12-02) ── */
+body.nav-compact .pick .pg { color: var(--muted); font-weight: 500; }
+.sheet .sg-h { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sheet .sg-h .mi { width: 34px; height: 34px; border-radius: 10px; flex: none; }
+.sheet .sg-h .mx { flex: 1; min-width: 0; }
+.sheet .sg-car { color: var(--muted); font-size: 12px; transition: transform .15s; }
+.sheet .sg.open > .sg-h, .sheet .sg-h:hover { background: var(--accent-soft, var(--line)); }
+.sheet .sg.cur > .sg-h .nm { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.sheet .sg-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--up); display: inline-block; margin-left: 4px; }
+.sheet .sg-tt { display: none; }
+/* 좁은 화면: 아래로 펼침 */
+.sheet .sg-pop { display: none; }
+.sheet .sg.open .sg-pop { display: block; padding: 2px 0 6px 22px; }
+.sheet .sg.open .sg-car { transform: rotate(90deg); }
+.sheet a.sub .mi { width: 28px !important; height: 28px !important; }
+.sheet a.sub .mt { font-size: 14px !important; }
+/* 넓은 화면: 시트 왼쪽으로 펼침 (시트가 화면 오른쪽에 붙어 있어서) */
+@media (min-width: 901px) {
+  body.nav-compact .sheet:not([hidden]) { overflow: visible; max-height: none; }
+  .sheet .sg { position: relative; }
+  .sheet .sg.open .sg-pop { position: absolute; top: -8px; right: 100%; padding: 0 10px 0 0; width: 22rem; z-index: 31; }
+  .sheet .sg-box { background: var(--surface, var(--bg)); border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .sheet .sg-tt { display: block; font-size: 12px; color: var(--muted); padding: 4px 12px 6px; }
+  .sheet .sg.open .sg-car { transform: none; }
+  .sheet a.sub .mi { width: 34px !important; height: 34px !important; }
+  .sheet a.sub .mt { font-size: 15px !important; }
+}

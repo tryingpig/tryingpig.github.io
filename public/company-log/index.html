@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261202c">
+<link rel="stylesheet" href="assets/style.css?v=20261202d">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202a"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -1250,7 +1250,7 @@ fetch('data/theme/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : 
 
 // 폰 메뉴: 탭 버튼을 그대로 옮겨 '현재 메뉴 ▾' 와 펼침 목록을 만든다 (숫자 배지는 탭 버튼 것을 복사)
 const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '소곤소곤 /추가 로 넣은 종목', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래',
-  edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '분기봉 엔벨로프 경보 · 주도주 -30%', ai: '기업분석·입문 가이드·산업분석 리포트'};
+  edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '분기봉 엔벨로프 경보 · 주도주 -30%', ai: '기업분석·입문 가이드·산업분석 리포트', cycle: '10·20·60일선 순서로 본 스테이지 ①~⑥'};
 // 메뉴 아이콘 — 막연한 은유 말고 그 화면의 실물 모양: 리포트 문서 · 상향↔하향 화살표 · 거래량 막대 · 올라가는 이평선 · 달력 · 거르는 깔때기
 const MENU_ICON = {
   list: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/>',
@@ -1262,6 +1262,8 @@ const MENU_ICON = {
   earn: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   scr: '<path d="M4 5h16l-6 7.5V18l-4 2v-7.5z"/>',
   home: '<path d="M4 21V9l8-5 8 5v12z"/><path d="M9 21v-6h6v6"/>',
+  cycle: '<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M19.8 3.8v3.6h-3.6"/><circle cx="12" cy="12" r="1.6"/>',   // 대순환: 한 바퀴 도는 화살표
+  'g-chart': '<path d="M7 3v18M17 3v18"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="5" width="5" height="10" rx="1"/>',   // 차트 묶음: 캔들 두 개
   risk: '<path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5"/><path d="M12 17.3v.1"/>',
   ai: '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M8.5 17.5v-3M12 17.5v-6M15.5 17.5v-4.5"/>'};   // AI 분석: 분석 리포트 한 장(막대 그림이 든 문서)   // 리스크: 삼각 경고 표지판 (사용자 결정 11-25 B안)
 const micon = t => `<span class="mi mi-${t}" aria-hidden="true"><svg viewBox="0 0 24 24">${MENU_ICON[t] || ''}</svg></span>`;
@@ -1270,7 +1272,7 @@ document.querySelectorAll('.tabs [role=tab]').forEach(b => b.insertAdjacentHTML(
 function navFit() {
   const b = document.body, t = document.querySelector('.appbar .tabs');
   b.classList.remove('nav-compact');
-  if (innerWidth <= 900 || t.scrollWidth > t.clientWidth + 1) b.classList.add('nav-compact');
+  b.classList.add('nav-compact');   // 12-02 대메뉴·소메뉴로 바꾸며 넓은 화면도 늘 이 모양 (탭 줄은 숨김)
 }
 navFit();
 addEventListener('resize', navFit);
@@ -1279,20 +1281,60 @@ new MutationObserver(() => { if (!document.body.classList.contains('nav-compact'
   .observe(document.querySelector('.appbar .tabs'), {subtree: true, childList: true, characterData: true});   // 숫자 배지가 붙어 넓어질 때
 function tabBadges(b) { return [...b.querySelectorAll('.tn')].filter(t => t.textContent).map(t => `<span class="${t.className}">${t.textContent}</span>`).join(''); }
 function tabName(b) { return [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(); }
+// 대메뉴 → 소메뉴 (사용자 요청 12-02): 넓은 화면 = 대메뉴에 올리거나 누르면 옆(왼쪽)으로 펼침, 좁은 화면 = 아래로 펼침(아코디언).
+// 대메뉴엔 숫자 대신 점(●) — 안에 숫자 배지가 하나라도 있으면. 주소(#cycle 등)·탭·배지 계산은 그대로.
+const MENU_GROUPS = [
+  {g: 'stock', nm: '종목', ico: 'list', tabs: ['list', 'flips', 'ai']},
+  {g: 'chart', nm: '차트', ico: 'g-chart', tabs: ['signals', 'edge', 'cycle']},
+  {g: 'earn', nm: '실적', ico: 'earn', tabs: ['earn', 'scr']},
+  {g: 'mkt', nm: '시장', ico: 'theme', tabs: ['theme', 'risk']},
+  {g: 'watch', tabs: ['watch']},            // 단독
+];
+let menuOpenG = null;                       // 펼친 대메뉴 (좁은 화면·누른 경우)
 function menuSync() {
   const tabs = [...document.querySelectorAll('.tabs [role=tab]')], cur = tabs.find(b => b.getAttribute('aria-selected') === 'true');
-  document.getElementById('pick').innerHTML = cur ? `${micon(cur.dataset.tab)}<span class="nm">${tabName(cur)}</span>${tabBadges(cur)}<span class="car">▾</span>`
+  const byT = Object.fromEntries(tabs.map(b => [b.dataset.tab, b]));
+  const curG = cur && MENU_GROUPS.find(x => x.tabs.includes(cur.dataset.tab));
+  document.getElementById('pick').innerHTML = cur
+    ? `${micon(cur.dataset.tab)}<span class="nm">${curG && curG.nm ? `<span class="pg">${curG.nm} ›</span> ` : ''}${tabName(cur)}</span>${tabBadges(cur)}<span class="car">▾</span>`
     : `${micon('home')}<span class="nm">처음 화면</span><span class="car">▾</span>`;
-  document.getElementById('sheet').innerHTML = `<a href="./" data-tab="home" class="${cur ? '' : 'on'}">${micon('home')}<span class="mx"><span class="mt"><span class="nm">처음 화면</span></span></span></a>` + tabs.map(b => `<a href="#${b.dataset.tab}" data-tab="${b.dataset.tab}" class="${b === cur ? 'on' : ''}">${micon(b.dataset.tab)}
-    <span class="mx"><span class="mt"><span class="nm">${tabName(b)}</span>${tabBadges(b)}</span><span class="md">${MENU_DESC[b.dataset.tab] || ''}</span></span></a>`).join('');
+  const item = (t, sub) => { const b = byT[t]; if (!b) return '';
+    return `<a href="#${t}" data-tab="${t}" class="${b === cur ? 'on' : ''}${sub ? ' sub' : ''}">${micon(t)}
+      <span class="mx"><span class="mt"><span class="nm">${tabName(b)}</span>${tabBadges(b)}</span><span class="md">${MENU_DESC[t] || ''}</span></span></a>`; };
+  let h = `<a href="./" data-tab="home" class="${cur ? '' : 'on'}">${micon('home')}<span class="mx"><span class="mt"><span class="nm">처음 화면</span></span><span class="md">오늘 요약 · 일자별 추세</span></span></a>`;
+  MENU_GROUPS.forEach(G => {
+    if (!G.nm) { h += item(G.tabs[0]); return; }
+    const has = G.tabs.some(t => byT[t] && tabBadges(byT[t]));
+    const on = curG === G, open = menuOpenG === G.g;
+    h += `<div class="sg${on ? ' cur' : ''}${open ? ' open' : ''}" data-g="${G.g}">
+      <button type="button" class="sg-h" aria-expanded="${open}">${micon(G.ico)}
+        <span class="mx"><span class="mt"><span class="nm">${G.nm}</span>${has ? '<span class="sg-dot" title="안에 새 소식"></span>' : ''}</span>
+        <span class="md">${G.tabs.map(t => byT[t] ? tabName(byT[t]) : '').filter(Boolean).join(' · ')}</span></span><span class="sg-car" aria-hidden="true">▸</span></button>
+      <div class="sg-pop"><div class="sg-box"><div class="sg-tt">${G.nm}</div>${G.tabs.map(t => item(t, true)).join('')}</div></div></div>`;
+  });
+  document.getElementById('sheet').innerHTML = h;
 }
+document.getElementById('sheet').addEventListener('mouseover', e => {
+  if (!matchMedia('(min-width: 901px) and (hover: hover)').matches) return;
+  const g = e.target.closest('.sg'); const k = g ? g.dataset.g : (e.target.closest('a') ? null : menuOpenG);
+  if (k !== menuOpenG) { menuOpenG = k; document.querySelectorAll('#sheet .sg').forEach(x => { x.classList.toggle('open', x.dataset.g === k); x.querySelector('.sg-h').setAttribute('aria-expanded', x.dataset.g === k); }); }
+});
+// 키보드: → 펼치기 · ← 접기 (대메뉴 버튼에서)
+document.getElementById('sheet').addEventListener('keydown', e => {
+  const h = e.target.closest('.sg-h'), g = e.target.closest('.sg');
+  if (h && e.key === 'ArrowRight') { menuOpenG = g.dataset.g; menuSync(); document.querySelector(`.sg[data-g="${g.dataset.g}"] .sg-pop a`)?.focus(); e.preventDefault(); }
+  if (g && e.key === 'ArrowLeft') { menuOpenG = null; menuSync(); document.querySelector(`.sg[data-g="${g.dataset.g}"] .sg-h`)?.focus(); e.preventDefault(); }
+});
 function sheetOpen(on) {
+  if (on) { menuOpenG = matchMedia('(min-width: 901px)').matches ? null : (MENU_GROUPS.find(G => G.nm && G.tabs.some(t => document.getElementById('tab-' + t)?.getAttribute('aria-selected') === 'true'))?.g || null); menuSync(); }
   document.getElementById('sheet').hidden = !on; document.getElementById('sheetDim').hidden = !on;
   document.getElementById('pick').setAttribute('aria-expanded', on);
 }
 document.getElementById('pick').addEventListener('click', () => sheetOpen(document.getElementById('sheet').hidden));
 document.getElementById('sheetDim').addEventListener('click', () => sheetOpen(false));
 document.getElementById('sheet').addEventListener('click', e => {
+  const h = e.target.closest('.sg-h');
+  if (h) { const g = h.parentElement.dataset.g; menuOpenG = menuOpenG === g ? null : g; menuSync(); document.querySelector(`.sg[data-g="${g}"] .sg-h`)?.focus(); return; }
   const a = e.target.closest('a'); if (!a) return;
   e.preventDefault(); showTab(a.dataset.tab); sheetOpen(false); scrollTo(0, 0);
 });

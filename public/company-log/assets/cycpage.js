@@ -112,6 +112,7 @@
         case '61': return has(x, 6, 1);
         case '56': return has(x, 5, 6);
         case 'rev': return has(x, 0, 0, -1);
+        case 'fast': return !!x.fast;
         case 'long': return !!x.long;
         case 'box': return !x.long && x.share != null && x.share >= 0.6;
       }
@@ -129,7 +130,7 @@
     const eokT = v => v >= 10000 ? `${Math.floor(v / 10000)}조${Math.round(v % 10000) ? ' ' + Math.round(v % 10000).toLocaleString('ko-KR') + '억' : ''}` : `${Math.round(v).toLocaleString('ko-KR')}억`;
     $('cypList').innerHTML = rs.length ? rs.slice(0, shown).map(x => {
       const lp = x.path[x.path.length - 1];
-      const flags = (x.long ? `<span class="edgec mut">이행기 ${x.run}일째</span>` : '') + (!x.long && x.share != null && x.share >= 0.6 ? `<span class="edgec mut" title="최근 60거래일 중 이행기(②③⑤⑥) ${Math.round(x.share * 100)}% (보통 4할)${x.rev60 ? ` · 역행 ${x.rev60}번` : ''}">박스권?</span>` : '');
+      const flags = (x.fast ? `<span class="edgec cy-fast" title="④→①을 ⑤⑥ 합쳐 ${x.fast}일 만에 — 검증 12-02: 이렇게 빨리 넘어온 경우 60일 뒤 이김 39~41%(평소 46%), 급반등 뒤 되돌림이 잦았음">⚡ 급통과 ${x.fast}일</span>` : '') + (x.long ? `<span class="edgec mut">이행기 ${x.run}일째</span>` : '') + (!x.long && x.share != null && x.share >= 0.6 ? `<span class="edgec mut" title="최근 60거래일 중 이행기(②③⑤⑥) ${Math.round(x.share * 100)}% (보통 4할)${x.rev60 ? ` · 역행 ${x.rev60}번` : ''}">박스권?</span>` : '');
       return `<li class="cyp-row"><a href="stock.html?code=${x.code}" class="cyp-a">
         <span class="cyp-nmc"><b>${esc2(x.nm || x.code)}</b><span class="mut">${x.mk === 'KOSPI' ? '코스피' : x.mk === 'KOSDAQ' ? '코스닥' : ''}${x.cap ? ' · ' + eokT(x.cap) : ''}</span></span>
         <span class="cyp-st">${badge(x.s, C.NAME[x.s])}<span class="cyp-run">${x.run}일${x.open ? '+' : ''}째</span>${flags}</span>

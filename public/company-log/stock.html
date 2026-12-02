@@ -24,9 +24,9 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261202g">
+<link rel="stylesheet" href="assets/style.css?v=20261202h">
 <script src="assets/valcmp.js?v=20261201c"></script>
-<script src="assets/cycle.js?v=20261202a"></script>
+<script src="assets/cycle.js?v=20261202b"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -148,6 +148,8 @@
             <li><b>순행</b> = ① → ② → ③ → ④ → ⑤ → ⑥ → ① 순서로 도는 것(→), <b>역행</b> = 거꾸로 가는 것(↩, 예: ② → ① 눌림 뒤 상승 재개, ⑥ → ⑤ 상승 시도 실패), 하루에 두 칸 이상 바뀌면 건너뜀(⇢).</li>
             <li>①·④는 오래 이어지고(보통 2~3주), ②③⑤⑥은 이행기라 금방 지나가요(보통 1주). 이행기가 10거래일 넘게 이어지거나, 최근 60일 중 이행기가 6할을 넘으면 <b>박스권·추세 약화</b> 가능성으로 표시해요.</li>
             <li>①·④에서는 10일선과 60일선 간격이 벌어지면 추세가 강해지는 중, 좁아지면 다음 스테이지가 가까운 거예요.</li>
+            <li>「최근 흐름」의 숫자는 그 스테이지에 머문 날이에요. 이행기를 2일 이하로 지나간 칸은 진하게, 차트 아래 띠 위에도 ▼번호로 표시해요.</li>
+            <li><b>⚡ 급통과</b> = ④에서 ⑤⑥을 합쳐 5일 안에 지나 ①로 올라온 경우예요. 검증(12-02, 전 보통주 2년)에서 이렇게 빨리 넘어온 경우 60일 뒤 같은 시장 종목 중앙값을 이긴 비율이 39~41%(평소 46%)로 약했어요 — 거래량이 터지며 하루이틀 만에 순서가 뒤집히는 급반등은 되돌림이 잦았어요. ⑤⑥에서 11일 넘게 다진 뒤 올라온 경우는 평소와 비슷했어요(45~47%).</li>
             <li><b>검증</b> (12-02, 전 보통주 2년): 머무는 기간은 위 설명대로였지만, 스테이지나 전환이 20·60일 뒤 성과를 가르지는 못했어요(같은 시장 종목 중앙값을 이긴 비율 45~50%). ⑥ → ① 진입도 오히려 약간 약했고, ①은 위아래로 크게 흔들리는 구간이에요. 그래서 <b>매수·매도 신호가 아니라 지금 흐름이 어디쯤인지 보는 지도</b>로 써요.</li>
           </ul>
         </div></div>
@@ -536,11 +538,15 @@ function renderCycle(vis, bars) {
     + (S.prev ? ` · 직전 ${C.MARK[S.prev]} ${C.NAME[S.prev]}에서 <b class="${S.dir === '역행' ? 'cy-rev' : ''}">${S.dir}</b>` : '') + `</span>`;
   if ((S.cur === 1 || S.cur === 4) && S.widen)
     h += `<span class="es-t">· 10일선·60일선 간격 ${S.widen > 0 ? '벌어지는 중' : '좁아지는 중'} (${S.gap > 0 ? '+' : ''}${S.gap.toFixed(1)}%)</span>`;
-  if (S.path.length > 1) {
-    const p = S.path;
-    h += `<span class="es-br"></span><span class="es-t cy-path">최근 흐름 ${badge(p[0].from)}${p.map(x => arrow(x.from, x.to) + badge(x.to)).join('')}`
-      + `<span class="muted"> (${md(p[0].d)}~)</span></span>`;
+  // 최근 흐름 = 머문 칸마다 날 수, 이행기를 SHORT일 이하로 지나간 칸은 진하게 (사용자 요청 12-02)
+  const rr = S.runs.slice(-7);
+  if (rr.length > 1) {
+    const last = S.runs[S.runs.length - 1];
+    h += `<span class="es-br"></span><span class="es-t cy-path cy-runs">최근 흐름 ${rr.map((r, i) => (i ? arrow(rr[i - 1].s, r.s) : '')
+      + `<span class="cy-rn${r.n <= C.SHORT && C.TRANSIT.has(r.s) && r !== last ? ' fast' : ''}" style="--c:var(--cy${r.s})" title="${md(r.d)}부터 ${r.n}일 · ${C.NAME[r.s]}">${C.MARK[r.s]}<small>${r.n}일${r === last ? (S.open ? '+째' : '째') : ''}</small></span>`).join('')}</span>`;
   }
+  if (S.fast) h += `<span class="es-br"></span><span class="edgec cy-fast" title="검증 12-02 (전 보통주 2년): ④ → ①을 ⑤⑥ 합쳐 5일 안에 지나간 경우 60일 뒤 같은 시장 종목 중앙값을 이긴 비율 39~41% (평소 46%), 중앙값 −4~−5%p — 급반등 뒤 되돌림이 잦았음">⚡ ④→① 급통과 · ${S.fast}일</span>`
+    + `<span class="es-t">⑤⑥을 ${S.fast}일 만에 지나 ①로 — 이렇게 빨리 넘어온 경우 60일 뒤 이김 <b>39~41%</b>(평소 46%), 급반등 뒤 되돌림이 잦았어요</span>`;
   if (S.long) h += `<span class="es-br"></span><span class="edgec mut">이행기 길어짐</span><span class="es-t">보통 1주 안에 지나가는데 ${S.run}일째 — 박스권·추세 약화 가능성</span>`;
   else if (S.transitShare != null && S.transitShare >= 0.6)
     h += `<span class="es-br"></span><span class="edgec mut">박스권 가능성</span><span class="es-t">최근 60거래일 중 이행기(②③⑤⑥)가 ${Math.round(S.transitShare * 100)}% (보통 4할)${S.rev60 ? ` · 역행 ${S.rev60}번` : ''}</span>`;
@@ -573,6 +579,25 @@ function renderCycle(vis, bars) {
     });
     g.font = '600 10px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
     seg.forEach(x => { if (x.s && x.r - x.l >= 13) g.fillText(String(x.s), (x.l + x.r) / 2, H / 2 + 0.5); });
+    // 이행기를 SHORT일 이하로 지나간 칸 위에 ▼번호·날 수 — 칸이 좁아도 지나간 자리가 보이게 (12-02)
+    sb.querySelectorAll('.cy-pin').forEach(x => x.remove());
+    const x0 = vis[0].d, lastRun = S.runs[S.runs.length - 1], grp = [];
+    S.runs.forEach(r => {
+      if (r === lastRun || r.n > C.SHORT || !C.TRANSIT.has(r.s) || bars[r.b].d < x0) return;
+      const g0 = grp[grp.length - 1];
+      if (g0 && g0[g0.length - 1].e + 1 === r.b) g0.push(r); else grp.push([r]);
+    });
+    const ix = d => vis.findIndex(b => b.d === d);
+    grp.forEach(rs => {
+      const a = ix(bars[rs[0].b].d), e = ix(bars[rs[rs.length - 1].e].d);
+      if (a < 0 || e < 0 || xs[a] == null || xs[e] == null) return;
+      const el = document.createElement('span'); el.className = 'cy-pin';
+      el.style.left = ((xs[a] + xs[e]) / 2) + 'px';
+      el.title = rs.map(r => `${C.MARK[r.s]} ${C.NAME[r.s]} ${r.n}일 (${md(r.d)})`).join(' → ');
+      el.innerHTML = `▼${rs.map(r => `<span style="color:var(--cy${r.s})">${C.MARK[r.s]}</span>`).join('')}<i>${rs.map(r => r.n).join('·')}일</i>`;
+      sb.appendChild(el);
+    });
+    sb.classList.toggle('has-pin', grp.length > 0);
   };
   cv.onmousemove = e => {
     const x = e.offsetX; let best = -1, bd = 1e9;

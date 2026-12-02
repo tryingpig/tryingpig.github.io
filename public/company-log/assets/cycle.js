@@ -13,6 +13,8 @@
   const MARK = {1: '①', 2: '②', 3: '③', 4: '④', 5: '⑤', 6: '⑥'};
   const TRANSIT = new Set([2, 3, 5, 6]);
   const LONG = 10;                 // 이행기(②③⑤⑥)가 이만큼(거래일) 넘게 이어지면 '길어짐' — 보통 5~7일
+  const SHORT = 2;                 // 이행기를 이만큼 이하로 지나간 칸은 흐름 줄·띠에서 강조 (12-02)
+  const FAST = 5;                  // ④→① 을 ⑤⑥ 합쳐 이만큼 안에 지나가면 '급통과'
 
   // closes: 종가 배열(오래된 → 최근). 반환: 같은 길이의 스테이지 배열(60일 전은 0)
   function stages(closes) {
@@ -53,10 +55,23 @@
     const ma = (k, end) => closes.slice(end - k + 1, end + 1).reduce((s, v) => s + v, 0) / k;
     let gap = null, gap5 = null;
     if (n >= 66) { gap = (ma(10, n - 1) / ma(60, n - 1) - 1) * 100; gap5 = (ma(10, n - 6) / ma(60, n - 6) - 1) * 100; }
-    return {st, cur, run, open, prev, since: dates[i], dir: prev ? dirOf(prev, cur) : null, path, transitShare, rev60,
+    // 머문 칸(같은 스테이지가 이어진 구간) — 흐름 줄에 머문 날 수 (12-02)
+    const runs = [];
+    for (let j = first; j < n; j++) {
+      const l = runs[runs.length - 1];
+      if (l && l.s === st[j]) { l.n++; l.e = j; } else runs.push({s: st[j], n: 1, b: j, e: j, d: dates[j]});
+    }
+    // 급통과: 지금 ①인데, ④를 떠나 ⑤⑥을 FAST일 안에 지나 들어왔나 (검증 12-02: 60일 뒤 이김 39~41%, 평소 46%)
+    let fast = null;
+    if (cur === 1 && runs.length >= 3 && runs[runs.length - 2].s === 6) {   // 검증과 같은 정의: ⑥ → ① 로 들어옴
+      let k = runs.length - 2, days = 0;
+      while (k >= 0 && (runs[k].s === 5 || runs[k].s === 6)) { days += runs[k].n; k--; }
+      if (k >= 0 && runs[k].s === 4 && days >= 1 && days <= FAST && k < runs.length - 2) fast = days;
+    }
+    return {st, cur, run, open, prev, since: dates[i], dir: prev ? dirOf(prev, cur) : null, path, transitShare, rev60, runs, fast,
             gap, widen: gap != null ? Math.abs(gap) > Math.abs(gap5) + 0.3 ? 1 : Math.abs(gap) < Math.abs(gap5) - 0.3 ? -1 : 0 : null,
             long: TRANSIT.has(cur) && run > LONG};
   }
 
-  window.CYCLE = {stages, summary, dirOf, NAME, LINE, MARK, TRANSIT, LONG};
+  window.CYCLE = {stages, summary, dirOf, NAME, LINE, MARK, TRANSIT, LONG, SHORT, FAST};
 })();

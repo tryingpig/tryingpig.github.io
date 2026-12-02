@@ -22,8 +22,9 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261202a">
+<link rel="stylesheet" href="assets/style.css?v=20261202c">
 <script src="assets/valcmp.js?v=20261201c"></script>
+<script src="assets/cycle.js?v=20261202a"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="t3">
@@ -36,6 +37,7 @@
     <button type="button" role="tab" id="tab-flips" aria-controls="pane-flips" aria-selected="false" data-tab="flips">의견 전환 <span class="tn up" id="tnFlips" title="최근 날 목표가 상향 전환"></span><span class="tn dn" id="tnFlipsDn" title="최근 날 목표가 하향 전환"></span></button>
     <button type="button" role="tab" id="tab-signals" aria-controls="pane-signals" aria-selected="false" data-tab="signals">거래량 신호 <span class="tn up" id="tnSig" title="마지막 거래일 매수 우위"></span><span class="tn dn" id="tnSell" title="마지막 거래일 매도 우위"></span></button>
     <button type="button" role="tab" id="tab-edge" aria-controls="pane-edge" aria-selected="false" data-tab="edge">에지 <span class="tn up" id="tnEdge" title="마지막 종가 기준 새로 켜진 매수 에지"></span></button>
+    <button type="button" role="tab" id="tab-cycle" aria-controls="pane-cycle" aria-selected="false" data-tab="cycle">대순환 <span class="tn up" id="tnCycle"></span></button>
     <button type="button" role="tab" id="tab-theme" aria-controls="pane-theme" aria-selected="false" data-tab="theme">테마 <span class="tn up" id="tnTheme" title="마지막 종가에 코스피를 이기기 시작한(우위 전환) 테마"></span></button>
     <button type="button" role="tab" id="tab-earn" aria-controls="pane-earn" aria-selected="false" data-tab="earn">실적 캘린더 <span class="tn" id="tnEarn" title="오늘 발표"></span></button>
     <button type="button" role="tab" id="tab-scr" aria-controls="pane-scr" aria-selected="false" data-tab="scr">실적 스크리닝</button>
@@ -245,6 +247,57 @@
       <div class="feed-btns" id="edgeBtns" hidden><button type="button" class="feed-more" id="edgeMore">더 보기</button></div>
       <details class="edge-excl" id="edgeExcl" hidden><summary class="mut" id="edgeExclH"></summary><ul class="mut" id="edgeExclL"></ul></details>
     </section>
+  </div>
+
+  <!-- 이동평균선 대순환 (사용자 결정 12-02) — 10·20·60일선 순서로 스테이지 ①~⑥. data/stage.json(저녁 정규 실행), 화면 assets/cycpage.js -->
+  <div role="tabpanel" id="pane-cycle" aria-labelledby="tab-cycle" hidden>
+    <div class="mk-hd"><p class="mk-eb" id="cypSub"></p><h2 class="mk-h1">이동평균선 대순환</h2>
+      <p class="mk-lead">10·20·60일선이 위에서부터 어떤 순서인지로 지금 흐름의 자리를 봐요 · <b>신호가 아니라 지도</b>예요</p></div>
+    <details class="sig-rule rule-top">
+      <summary class="rl-h">스테이지 ①~⑥과 순행·역행 — 읽는 법</summary>
+      <ol class="rl">
+        <li>① 안정 상승 10&gt;20&gt;60 → ② 상승의 끝 20&gt;10&gt;60 → ③ 하락의 시작 20&gt;60&gt;10 → ④ 안정 하락 60&gt;20&gt;10 → ⑤ 하락의 끝 60&gt;10&gt;20 → ⑥ 상승의 시작 10&gt;60&gt;20 → ① 순서로 도는 게 <b>순행</b>(→), 거꾸로 가면 <b>역행</b>(↩), 하루에 두 칸 이상 바뀌면 건너뜀(⇢)이에요.</li>
+        <li>①·④는 오래(보통 2~3주), ②③⑤⑥은 이행기라 금방(보통 1주) 지나가요. 이행기가 10거래일 넘게 이어지면 「이행기 n일째」, 최근 60거래일 중 이행기가 6할을 넘으면 「박스권?」을 붙여요.</li>
+        <li>간격 = 10일선이 60일선보다 몇 % 위(+)·아래(−)인지예요. ↔ 5일 전보다 벌어짐, →← 좁아짐.</li>
+        <li>검증(12-02, 전 보통주 2년): 머무는 기간은 위 설명대로였지만, 스테이지·전환이 20·60일 뒤 성과를 가르지는 못했어요(같은 시장 종목 중앙값을 이긴 비율 45~50%). ⑥ → ① 진입도 오히려 약간 약했어요. 그래서 매수·매도 신호로 쓰지 않아요.</li>
+      </ol>
+      <p class="rl-n">대상 = 이 사이트 종목 페이지가 있는 종목(리포트·차트) · 네이버 일봉 종가 · 저녁 정규 실행(20:05)에 다시 계산 · 종목 페이지 차트 아래 띠와 같은 기준</p>
+    </details>
+    <div class="cyp-idx" id="cypIdx"></div>
+    <div class="cyp-top">
+      <div class="cyp-wheel" id="cypWheel"></div>
+      <div class="cyp-dist"><div class="cyp-dh"><b>날짜별 스테이지 분포</b> <span class="mut">최근 6개월 · 막대에 마우스를 올리면 그날 종목 수</span></div><div id="cypDist"></div></div>
+    </div>
+    <div class="cyp-ctl"><span class="cyp-lab">조건</span><div class="seg" role="group" aria-label="조건" id="cypCond">
+      <button type="button" data-v="all" class="on" aria-pressed="true">전체</button>
+      <button type="button" data-v="today" aria-pressed="false">오늘 바뀜</button>
+      <button type="button" data-v="61" aria-pressed="false" title="최근 5거래일 안에 ⑥ 상승의 시작 → ① 안정 상승으로 넘어간 종목">⑥→① 진입</button>
+      <button type="button" data-v="56" aria-pressed="false" title="최근 5거래일 안에 ⑤ → ⑥ (상승장 입구)">⑤→⑥</button>
+      <button type="button" data-v="rev" aria-pressed="false" title="최근 5거래일 안에 역행한 종목">역행</button>
+      <button type="button" data-v="long" aria-pressed="false" title="이행기(②③⑤⑥)가 10거래일 넘게 이어지는 종목">이행기 길어짐</button>
+      <button type="button" data-v="box" aria-pressed="false" title="최근 60거래일 중 이행기가 6할 넘는 종목">박스권?</button>
+    </div></div>
+    <div class="cyp-ctl"><span class="cyp-lab">정렬</span><div class="seg" role="group" aria-label="정렬" id="cypSort">
+      <button type="button" data-v="new" class="on" aria-pressed="true">바뀐 날 순</button>
+      <button type="button" data-v="run" aria-pressed="false">오래 머문 순</button>
+      <button type="button" data-v="cap" aria-pressed="false">시총 순</button>
+      <button type="button" data-v="gap" aria-pressed="false">간격 큰 순</button>
+    </div></div>
+    <details class="fbox" id="cypFbox">
+      <summary><span class="ft">필터</span><span class="fsel" id="cypFsel"></span><span class="fcnt" id="cypCount"></span></summary>
+      <div class="chips frows" id="cypChips">
+        <div class="fr" role="group" aria-label="시장"><span class="lab">시장</span>
+          <button type="button" class="chip" data-f="KOSPI" aria-pressed="false">코스피</button>
+          <button type="button" class="chip" data-f="KOSDAQ" aria-pressed="false">코스닥</button>
+        </div>
+        <div class="fr" role="group" aria-label="범위"><span class="lab">범위</span>
+          <button type="button" class="chip" data-f="watch" aria-pressed="false">관심 종목만</button>
+          <button type="button" class="chip" data-f="rep" aria-pressed="false">리포트 있는 종목만</button>
+        </div>
+      </div>
+    </details>
+    <ul class="cyp-list" id="cypList"></ul>
+    <div class="feed-btns" id="cypBtns" hidden><button type="button" class="feed-more" id="cypMore">더 보기</button></div>
   </div>
 
   <!-- 관심 종목 (사용자 요청 11-24) — 소곤소곤 방에서 /추가 종목명 · /제거 종목명 · /제거(버튼) · /목록 → 이슬이 봇(pdf-telegram-bot)이 바로 처리.
@@ -1099,7 +1152,7 @@ document.getElementById('stToc')?.addEventListener('click', e => {
 });
 
 // 탭: 종목 목록 / 의견 전환 / 강도·거래량 신호 / 실적 캘린더 (주소 끝 #flips · #signals · #earn 으로 바로 열기)
-const TABS = ['home', 'list', 'flips', 'signals', 'edge', 'theme', 'earn', 'scr', 'watch', 'risk', 'ai', 'stock'];
+const TABS = ['home', 'list', 'flips', 'signals', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'risk', 'ai', 'stock'];
 var UPDATED = '';   // 데이터 갱신 시각 — 종목 목록 개수 옆에 표시
 let stOrigin = 'list', stInApp = false;            // 종목 칸을 열기 전 보던 탭 · 앱 안에서 눌러 연 것인지(돌아가기 = 뒤로)
 function showTab(t) {
@@ -1117,6 +1170,7 @@ function showTab(t) {
   if (t === 'stock') stOpen(stSub);
   TABS.forEach(k => { document.getElementById('pane-' + k).hidden = k !== t; });
   if (t === 'risk') renderRisk();
+  if (t === 'cycle' && window.cyRender) cyRender();
   if (t === 'theme') tmOpen(tmSub);
   if (t !== 'stock') { try { sessionStorage.setItem('cl-tab', t); } catch (e) {} }     // 종목 페이지 '← 종목 목록'이 이 탭으로 돌아오게
   const h = t === 'home' ? '' : '#' + t + (sub ? ':' + encodeURIComponent(sub) : '') + (stSub ? ':' + encodeURIComponent(stSub) : '');   // 테마 칸 안 이동은 칸 안에서만(주소는 #theme)
@@ -2475,5 +2529,6 @@ function dayBoxes(ol) {
   fix();
 })();
 </script>
+<script src="assets/cycpage.js?v=20261202b"></script>
 </body>
 </html>

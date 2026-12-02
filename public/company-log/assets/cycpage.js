@@ -1,0 +1,143 @@
+// 이동평균선 대순환 탭 (사용자 결정 12-02) — data/stage.json (tools/extband.py → stage.py, 저녁 정규 실행).
+// 맨 위 지수 2개 · 6단계 원(누르면 그 스테이지만) · 날짜별 스테이지 분포 · 조건 칩 · 목록. 신호가 아니라 '지금 흐름의 자리' 지도.
+(function () {
+  const C = window.CYCLE;
+  let D = null, drawn = false, sel = 0, cond = 'all', mkt = '', only = '', sort = 'new', shown = 50;
+  const $ = id => document.getElementById(id);
+  const md = d => d ? d.slice(5).replace('-', '.') : '';
+  const esc2 = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+  const DIR = {1: '순행', [-1]: '역행', 0: '건너뜀'};
+  const AR = {1: '→', [-1]: '↩', 0: '⇢'};
+  const strip = (h, n, w = 120, hh = 10) => {          // 최근 n일 스테이지 띠 (작은 SVG)
+    const s = (h || '').slice(-n), bw = w / n;
+    return `<svg class="cyp-strip" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none" aria-hidden="true">${[...s].map((x, i) =>
+      `<rect x="${(i * bw).toFixed(1)}" width="${(bw + 0.4).toFixed(1)}" height="${hh}" fill="${x === '0' ? 'var(--line)' : `var(--cy${x})`}"/>`).join('')}</svg>`;
+  };
+  const badge = (s, txt) => `<span class="cyp-b" style="--c:var(--cy${s})">${C.MARK[s]}${txt ? ' ' + txt : ''}</span>`;
+
+  fetch('data/stage.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+    D = d; if (!d) return;
+    const recent = recentCut(), n61 = Object.values(d.items).filter(x => x.path.some(p => p[1] === 6 && p[2] === 1 && p[0] >= recent)).length;
+    const tn = $('tnCycle'); if (tn && n61) { tn.textContent = n61; tn.title = '최근 5거래일 ⑥ → ① 진입 종목 수'; }
+    if (!$('pane-cycle').hidden) render();
+  }).catch(() => {});
+
+  function recentCut() { const ds = D?.dist?.d || []; return ds[Math.max(0, ds.length - 5)] || ''; }
+
+  window.cyRender = function () { if (D && !drawn) render(); };
+
+  function render() {
+    drawn = true;
+    $('cypSub').textContent = `${md(D.d)} 종가 기준 · ${Object.keys(D.items).length.toLocaleString('ko-KR')}종목 · ${D.upd.slice(5).replace('-', '.')} 갱신`;
+    // 지수
+    $('cypIdx').innerHTML = [['KOSPI', '코스피'], ['KOSDAQ', '코스닥']].map(([k, nm]) => {
+      const x = D.idx[k]; if (!x) return '';
+      return `<div class="cyp-ix"><div class="cyp-ixh"><b>${nm}</b> <span class="mut">${x.close.toLocaleString('ko-KR', {maximumFractionDigits: 2})}</span></div>
+        <div>${badge(x.s, C.NAME[x.s])} <span class="cyp-run">${x.run}일째</span>${x.prev ? ` <span class="mut">· 직전 ${C.MARK[x.prev]}에서 ${DIR[x.dir]} (${md(x.since)})</span>` : ''}</div>
+        ${strip(x.h, 130, 260, 12)}<div class="cyp-ixf mut">최근 6개월 · 흐름 ${x.path.map(p => C.MARK[p[1]]).concat(x.path.length ? [C.MARK[x.path[x.path.length - 1][2]]] : []).join(' ')}</div></div>`;
+    }).join('');
+    drawWheel(); drawDist(); bindOnce(); list();
+  }
+
+  // 6단계 원 (책 그림과 같은 배치: ① 위, 시계 방향)
+  function drawWheel() {
+    const cnt = [0, 0, 0, 0, 0, 0, 0], nw = [0, 0, 0, 0, 0, 0, 0];
+    Object.values(D.items).forEach(x => { cnt[x.s]++; if (x.since === D.d) nw[x.s]++; });
+    const P = {1: [190, 52], 2: [318, 122], 3: [318, 238], 4: [190, 308], 5: [62, 238], 6: [62, 122]}, R = 46;
+    const arrow = (a, b) => {
+      const [x1, y1] = P[a], [x2, y2] = P[b], dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+      return `<line x1="${x1 + ux * (R + 6)}" y1="${y1 + uy * (R + 6)}" x2="${x2 - ux * (R + 10)}" y2="${y2 - uy * (R + 10)}" class="cyp-arw" marker-end="url(#cypHead)"/>`;
+    };
+    let s = `<defs><marker id="cypHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>`;
+    for (let i = 1; i <= 6; i++) s += arrow(i, i % 6 + 1);
+    s += `<text x="190" y="176" class="cyp-ct">대순환</text><text x="190" y="196" class="cyp-cs">${sel ? `${C.MARK[sel]}만 보는 중 · 다시 누르면 전체` : '원을 누르면 그 스테이지만'}</text>`;
+    for (let i = 1; i <= 6; i++) {
+      const [x, y] = P[i];
+      s += `<g class="cyp-node${sel === i ? ' on' : ''}" data-s="${i}" tabindex="0" role="button" aria-pressed="${sel === i}" aria-label="${C.MARK[i]} ${C.NAME[i]} ${cnt[i]}종목" style="--c:var(--cy${i})">
+        <circle cx="${x}" cy="${y}" r="${R}"/>
+        <text x="${x}" y="${y - 16}" class="cyp-nm">${C.MARK[i]} ${C.NAME[i]}</text>
+        <text x="${x}" y="${y + 8}" class="cyp-n">${cnt[i].toLocaleString('ko-KR')}</text>
+        <text x="${x}" y="${y + 26}" class="cyp-l">${nw[i] ? `오늘 +${nw[i]}` : C.LINE[i].replace(/ /g, '')}</text><title>${C.MARK[i]} ${C.NAME[i]} · ${C.LINE[i]} · ${cnt[i]}종목${nw[i] ? ` (오늘 들어옴 ${nw[i]})` : ''}</title></g>`;
+    }
+    $('cypWheel').innerHTML = `<svg viewBox="0 0 380 360" role="group" aria-label="대순환 스테이지별 종목 수">${s}</svg>`;
+  }
+
+  // 날짜별 스테이지 분포 (100% 누적 막대) — 위 세 칸 = 10일선이 60일선 위(①⑥②), 아래 = 아래(③⑤④)
+  function drawDist() {
+    const ds = D.dist.d, ns = D.dist.n, W = 640, H = 120, bw = W / ds.length, ORD = [1, 6, 2, 3, 5, 4];
+    let s = '';
+    ds.forEach((d, i) => {
+      const n = ns[i], tot = n.reduce((a, b) => a + b, 0) || 1;
+      let y = 0;
+      const tip = `${d} · ` + [1, 2, 3, 4, 5, 6].map(k => `${C.MARK[k]} ${n[k - 1]}`).join(' ');
+      s += `<g><title>${tip}</title>`;
+      ORD.forEach(k => { const h = n[k - 1] / tot * H; if (h > 0) s += `<rect x="${(i * bw).toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(0.6, bw - 0.6).toFixed(2)}" height="${h.toFixed(2)}" fill="var(--cy${k})"/>`; y += h; });
+      s += `</g>`;
+    });
+    const up = ns.map(n => (n[0] + n[5] + n[1]) / (n.reduce((a, b) => a + b, 0) || 1) * 100);
+    const last = up[up.length - 1];
+    $('cypDist').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="cyp-dsv">${s}<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="cyp-mid"/></svg>
+      <div class="cyp-dax"><span>${md(ds[0])}</span><span>10일선이 60일선 위(①⑥②) 비중 지금 <b>${last.toFixed(0)}%</b> · 가운데 점선 = 50%</span><span>${md(ds[ds.length - 1])}</span></div>`;
+  }
+
+  let bound = false;
+  function bindOnce() {
+    if (bound) return; bound = true;
+    const pick = e => { const g = e.target.closest('.cyp-node'); if (!g) return; const s = +g.dataset.s; sel = sel === s ? 0 : s; shown = 50; drawWheel(); list(); };
+    $('cypWheel').addEventListener('click', pick);
+    $('cypWheel').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } });
+    $('cypCond').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cond = b.dataset.v; shown = 50; seg('cypCond', cond); list(); });
+    $('cypSort').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sort = b.dataset.v; seg('cypSort', sort); list(); });
+    $('cypChips').addEventListener('click', e => {
+      const b = e.target.closest('.chip'); if (!b) return;
+      const f = b.dataset.f;
+      if (f === 'KOSPI' || f === 'KOSDAQ') mkt = mkt === f ? '' : f; else only = only === f ? '' : f;
+      $('cypChips').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.f === mkt || x.dataset.f === only));
+      shown = 50; list();
+    });
+    $('cypMore').addEventListener('click', () => { shown += 50; list(); });
+  }
+  const seg = (id, v) => $(id).querySelectorAll('button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+
+  function rows() {
+    const cut = recentCut(), W = typeof WATCH !== 'undefined' ? WATCH : new Set();   // index.html 의 let 전역(관심 종목)
+    const has = (x, a, b, dir) => x.path.some(p => p[0] >= cut && (dir != null ? (dir === -1 ? C.dirOf(p[1], p[2]) === '역행' : false) : p[1] === a && p[2] === b));
+    return Object.entries(D.items).map(([code, x]) => ({code, ...x, cap: (typeof CAP !== 'undefined' && CAP[code]) || 0})).filter(x => {
+      if (sel && x.s !== sel) return false;
+      if (mkt && x.mk !== mkt) return false;
+      if (only === 'watch' && !W.has(x.code)) return false;
+      if (only === 'rep' && !x.rep) return false;
+      switch (cond) {
+        case 'today': return x.since === D.d;
+        case '61': return has(x, 6, 1);
+        case '56': return has(x, 5, 6);
+        case 'rev': return has(x, 0, 0, -1);
+        case 'long': return !!x.long;
+        case 'box': return !x.long && x.share != null && x.share >= 0.6;
+      }
+      return true;
+    });
+  }
+
+  function list() {
+    const rs = rows();
+    const key = {new: (a, b) => b.since.localeCompare(a.since) || b.cap - a.cap, run: (a, b) => b.run - a.run || b.cap - a.cap,
+                 cap: (a, b) => b.cap - a.cap, gap: (a, b) => Math.abs(b.gap || 0) - Math.abs(a.gap || 0)}[sort];
+    rs.sort(key);
+    $('cypCount').textContent = `${rs.length.toLocaleString('ko-KR')}종목`;
+    $('cypFsel').textContent = [sel ? `${C.MARK[sel]} ${C.NAME[sel]}` : '', mkt === 'KOSPI' ? '코스피' : mkt === 'KOSDAQ' ? '코스닥' : '', only === 'watch' ? '관심 종목' : only === 'rep' ? '리포트 있는 종목' : ''].filter(Boolean).join(' · ');
+    const eokT = v => v >= 10000 ? `${Math.floor(v / 10000)}조${Math.round(v % 10000) ? ' ' + Math.round(v % 10000).toLocaleString('ko-KR') + '억' : ''}` : `${Math.round(v).toLocaleString('ko-KR')}억`;
+    $('cypList').innerHTML = rs.length ? rs.slice(0, shown).map(x => {
+      const lp = x.path[x.path.length - 1];
+      const flags = (x.long ? `<span class="edgec mut">이행기 ${x.run}일째</span>` : '') + (!x.long && x.share != null && x.share >= 0.6 ? `<span class="edgec mut" title="최근 60거래일 중 이행기(②③⑤⑥) ${Math.round(x.share * 100)}% (보통 4할)${x.rev60 ? ` · 역행 ${x.rev60}번` : ''}">박스권?</span>` : '');
+      return `<li class="cyp-row"><a href="stock.html?code=${x.code}" class="cyp-a">
+        <span class="cyp-nmc"><b>${esc2(x.nm || x.code)}</b><span class="mut">${x.mk === 'KOSPI' ? '코스피' : x.mk === 'KOSDAQ' ? '코스닥' : ''}${x.cap ? ' · ' + eokT(x.cap) : ''}</span></span>
+        <span class="cyp-st">${badge(x.s, C.NAME[x.s])}<span class="cyp-run">${x.run}일${x.open ? '+' : ''}째</span>${flags}</span>
+        <span class="cyp-pv mut">${lp ? `${C.MARK[lp[1]]} <span class="cyp-ar${lp[1] && C.dirOf(lp[1], lp[2]) === '역행' ? ' rev' : ''}">${AR[x.dir ?? 0]}</span> ${C.MARK[lp[2]]} ${DIR[x.dir ?? 0]} · ${md(x.since)}` : ''}</span>
+        <span class="cyp-sp">${strip(x.h, 60)}</span>
+        <span class="cyp-gp mut" title="10일선이 60일선보다 몇 % 위(+)·아래(−) · 5일 전보다 ${x.widen > 0 ? '벌어짐' : x.widen < 0 ? '좁아짐' : '비슷'}">${x.gap != null ? `${x.gap > 0 ? '+' : ''}${x.gap.toFixed(1)}%${x.widen > 0 ? ' ↔' : x.widen < 0 ? ' →←' : ''}` : ''}</span>
+      </a></li>`;
+    }).join('') : '<li class="cyp-empty mut">조건에 맞는 종목이 없어요</li>';
+    $('cypBtns').hidden = rs.length <= shown;
+  }
+})();

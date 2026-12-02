@@ -1923,3 +1923,54 @@ body.t3 .head .hl { row-gap: 10px; }
 .cy-strip .cyk { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; }
 .cy-strip .cyk i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 .sw.cy { width: 14px; height: 10px; border-radius: 2px; }
+
+/* ── 대순환 탭 (12-02) ── */
+.cyp-b { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 6px; padding: 1px 8px; white-space: nowrap;
+  background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); box-shadow: inset 3px 0 0 var(--c); color: var(--text); }
+.cyp-run { font-weight: 700; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.cyp-idx { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 14px 0; }
+.cyp-ix { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.cyp-ix .cyp-strip { width: 100%; height: 12px; border-radius: 3px; }
+.cyp-ixf { font-size: 12px; }
+.cyp-top { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 18px; align-items: center; margin-bottom: 14px; }
+.cyp-wheel svg { width: 100%; height: auto; display: block; }
+.cyp-node { cursor: pointer; outline: none; }
+.cyp-node circle { fill: color-mix(in srgb, var(--c) 10%, var(--surface, var(--bg))); stroke: var(--c); stroke-width: 2; transition: fill .15s; }
+.cyp-node:hover circle, .cyp-node:focus-visible circle { fill: color-mix(in srgb, var(--c) 22%, var(--surface, var(--bg))); }
+.cyp-node.on circle { fill: color-mix(in srgb, var(--c) 32%, var(--surface, var(--bg))); stroke-width: 4; }
+.cyp-node text { text-anchor: middle; fill: var(--text); }
+.cyp-nm { font-size: 12px; font-weight: 700; }
+.cyp-n { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cyp-l { font-size: 10px; fill: var(--muted) !important; }
+.cyp-ct { text-anchor: middle; font-size: 16px; font-weight: 800; fill: var(--text); }
+.cyp-cs { text-anchor: middle; font-size: 11px; fill: var(--muted); }
+.cyp-arw { stroke: var(--text-2); stroke-width: 2.5; color: var(--text-2); }
+.cyp-dsv { width: 100%; height: 120px; display: block; border-radius: 4px; }
+.cyp-mid { stroke: var(--surface, #fff); stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.cyp-dh { margin-bottom: 6px; font-size: 13px; }
+.cyp-dax { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); margin-top: 4px; }
+#pane-cycle .seg { margin: 0 6px 8px 0; flex-wrap: wrap; }
+.cyp-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.cyp-row { border-bottom: 1px solid var(--line); }
+.cyp-a { display: grid; grid-template-columns: minmax(150px, 1.3fr) minmax(170px, 1.3fr) minmax(150px, 1.1fr) 124px 80px; gap: 10px; align-items: center; padding: 9px 4px; color: inherit; text-decoration: none; font-size: 13px; }
+.cyp-a:hover { background: var(--accent-soft, rgba(0,0,0,.03)); }
+.cyp-nmc { display: flex; flex-direction: column; min-width: 0; }
+.cyp-nmc b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cyp-nmc .mut { font-size: 12px; }
+.cyp-st { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.cyp-st .edgec { font-size: 11px; }
+.cyp-pv { font-size: 12px; white-space: nowrap; }
+.cyp-ar.rev { color: var(--imp); font-weight: 700; }
+.cyp-strip { display: block; border-radius: 2px; }
+.cyp-gp { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
+.cyp-empty { padding: 20px 4px; }
+@media (max-width: 760px) {
+  .cyp-top { grid-template-columns: 1fr; }
+  .cyp-wheel { max-width: 360px; margin: 0 auto; width: 100%; }
+  .cyp-a { grid-template-columns: 1fr auto; grid-template-areas: "n g" "s s" "p sp"; row-gap: 5px; }
+  .cyp-nmc { grid-area: n; } .cyp-gp { grid-area: g; } .cyp-st { grid-area: s; } .cyp-pv { grid-area: p; } .cyp-sp { grid-area: sp; justify-self: end; }
+}
+.cyp-ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.cyp-lab { font-size: 12px; color: var(--muted); min-width: 2.4em; }
+#pane-cycle .cyp-ctl .seg { margin: 0; }
+.cyp-ix .cyp-strip { width: 100%; }

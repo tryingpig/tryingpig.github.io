@@ -24,7 +24,7 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261202h">
+<link rel="stylesheet" href="assets/style.css?v=20261202i">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202b"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -542,8 +542,11 @@ function renderCycle(vis, bars) {
   const rr = S.runs.slice(-7);
   if (rr.length > 1) {
     const last = S.runs[S.runs.length - 1];
-    h += `<span class="es-br"></span><span class="es-t cy-path cy-runs">최근 흐름 ${rr.map((r, i) => (i ? arrow(rr[i - 1].s, r.s) : '')
-      + `<span class="cy-rn${r.n <= C.SHORT && C.TRANSIT.has(r.s) && r !== last ? ' fast' : ''}" style="--c:var(--cy${r.s})" title="${md(r.d)}부터 ${r.n}일 · ${C.NAME[r.s]}">${C.MARK[r.s]}<small>${r.n}일${r === last ? (S.open ? '+째' : '째') : ''}</small></span>`).join('')}</span>`;
+    const isFast = r => r.n <= C.SHORT && C.TRANSIT.has(r.s) && r !== last;
+    // 진한 칸이 있을 때만 뜻을 옆에 (사용자 지적 12-02 — 무슨 뜻인지 화면에 없었음), 글자·칸 사이 띄움
+    h += `<span class="es-br"></span><span class="es-t cy-path cy-runs"><span class="cy-lbl">최근 흐름</span>${rr.map((r, i) => (i ? arrow(rr[i - 1].s, r.s) : '')
+      + `<span class="cy-rn${isFast(r) ? ' fast' : ''}" style="--c:var(--cy${r.s})" title="${md(r.d)}부터 ${r.n}일 · ${C.NAME[r.s]}${isFast(r) ? ' — 이행기를 2일 안에 지나감' : ''}">${C.MARK[r.s]}<small>${r.n}일${r === last ? (S.open ? '+째' : '째') : ''}</small></span>`).join('')}`
+      + (rr.some(isFast) ? `<span class="cy-note">진한 칸 = 이행기(②③⑤⑥)를 2일 안에 지나감</span>` : '') + `</span>`;
   }
   if (S.fast) h += `<span class="es-br"></span><span class="edgec cy-fast" title="검증 12-02 (전 보통주 2년): ④ → ①을 ⑤⑥ 합쳐 5일 안에 지나간 경우 60일 뒤 같은 시장 종목 중앙값을 이긴 비율 39~41% (평소 46%), 중앙값 −4~−5%p — 급반등 뒤 되돌림이 잦았음">⚡ ④→① 급통과 · ${S.fast}일</span>`
     + `<span class="es-t">⑤⑥을 ${S.fast}일 만에 지나 ①로 — 이렇게 빨리 넘어온 경우 60일 뒤 이김 <b>39~41%</b>(평소 46%), 급반등 뒤 되돌림이 잦았어요</span>`;

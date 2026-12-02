@@ -1469,7 +1469,7 @@ function renderBrokers() {
       const r = data.reports.find(x => x.id === id);
       const note = analysis?.flips?.[id];
       return `<div class="flip"><span class="imp">⚠ 의견 전환</span>
-        <a href="#r${id}" data-id="${id}">${r.date.slice(0, 10)} ${dirName(r.prev_dir)} → ${dirName(r.dir)} · 목표가 ${fmt(r.from)} → ${fmt(r.to)}</a>
+        <a href="#r${id}" data-id="${id}">${r.date.slice(0, 10)} 리포트 · 직전${r.prev_date ? `(${r.prev_date.slice(5, 10)})` : ''} ${dirName(r.prev_dir)} → 이번 ${dirName(r.dir)} · 목표가 ${fmt(r.from)} → ${fmt(r.to)}</a>
         ${note ? `<div class="flip-note">${esc(note)}</div>` : ''}</div>`;
     }).join('');
     return `<details class="brk${b.flips.length ? ' has-flip' : ''}">

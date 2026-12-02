@@ -1633,7 +1633,7 @@ body.t3 #watchList .list li:hover { background: var(--surface) !important; }
    메인 메뉴(.appbar)는 회색빛 면(--surface) 대신 페이지 바탕(--bg), 종목 페이지에는 같은 모양의 위쪽 줄(.cl-top)을 새로. */
 .appbar { background: var(--bg) !important; border-bottom: 1px solid var(--line) !important; box-shadow: none !important; }
 .cl-top { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
-.cl-top-in { max-width: 860px; margin: 0 auto; padding: 0 16px;   /* 종목 페이지 본문(.wrap 860)과 왼쪽 맞춤 */ height: 56px; display: flex; align-items: center; gap: 16px; }
+.cl-top-in { max-width: 1120px; margin: 0 auto; padding: 0 16px;   /* 종목 페이지 본문(.wrap 860)과 왼쪽 맞춤 */ height: 56px; display: flex; align-items: center; gap: 16px; }
 .cl-top .cl-brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 16px; color: var(--text); text-decoration: none; flex: none; }
 .cl-top .back { font-size: 14px; font-weight: 600; color: var(--text-2); text-decoration: none; flex: none; }
 .cl-top .back:hover { color: var(--text); }

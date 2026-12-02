@@ -1284,7 +1284,7 @@ new MutationObserver(() => { if (!document.body.classList.contains('nav-compact'
 function tabBadges(b) { return [...b.querySelectorAll('.tn')].filter(t => t.textContent).map(t => `<span class="${t.className}">${t.textContent}</span>`).join(''); }
 function tabName(b) { return [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(); }
 // 대메뉴 → 소메뉴 (사용자 요청 12-02): 넓은 화면 = 대메뉴에 올리거나 누르면 옆(왼쪽)으로 펼침, 좁은 화면 = 아래로 펼침(아코디언).
-// 대메뉴엔 숫자 대신 점(●) — 안에 숫자 배지가 하나라도 있으면. 주소(#cycle 등)·탭·배지 계산은 그대로.
+// 대메뉴엔 배지·점 없음(12-02 사용자: 늘 떠 있어 뜻 없음 — 숫자는 소메뉴에만). 주소(#cycle 등)·탭·배지 계산은 그대로.
 const MENU_GROUPS = [
   {g: 'stock', nm: '종목', ico: 'list', tabs: ['list', 'flips', 'ai']},
   {g: 'chart', nm: '차트', ico: 'g-chart', tabs: ['signals', 'edge', 'cycle']},
@@ -1306,11 +1306,10 @@ function menuSync() {
   let h = `<a href="./" data-tab="home" class="${cur ? '' : 'on'}">${micon('home')}<span class="mx"><span class="mt"><span class="nm">처음 화면</span></span><span class="md">오늘 요약 · 일자별 추세</span></span></a>`;
   MENU_GROUPS.forEach(G => {
     if (!G.nm) { h += item(G.tabs[0]); return; }
-    const has = G.tabs.some(t => byT[t] && tabBadges(byT[t]));
     const on = curG === G, open = menuOpenG === G.g;
     h += `<div class="sg${on ? ' cur' : ''}${open ? ' open' : ''}" data-g="${G.g}">
       <button type="button" class="sg-h" aria-expanded="${open}">${micon(G.ico)}
-        <span class="mx"><span class="mt"><span class="nm">${G.nm}</span>${has ? '<span class="sg-dot" title="안에 새 소식"></span>' : ''}</span>
+        <span class="mx"><span class="mt"><span class="nm">${G.nm}</span></span>
         <span class="md">${G.tabs.map(t => byT[t] ? tabName(byT[t]) : '').filter(Boolean).join(' · ')}</span></span><span class="sg-car" aria-hidden="true">▸</span></button>
       <div class="sg-pop"><div class="sg-box"><div class="sg-tt">${G.nm}</div>${G.tabs.map(t => item(t, true)).join('')}</div></div></div>`;
   });
@@ -1321,8 +1320,7 @@ function menuSync() {
   let g = gi('home', '처음 화면', './');
   MENU_GROUPS.forEach(G => {
     if (!G.nm) { g += gi(G.tabs[0], null, '#' + G.tabs[0]); return; }
-    const has = G.tabs.some(t => byT[t] && tabBadges(byT[t]));
-    g += `<div class="gn-i${curG === G ? ' cur' : ''}" data-g="${G.g}"><button type="button" class="gn-b" aria-haspopup="true" aria-expanded="false">${micon(G.ico)}<span class="nm">${G.nm}</span>${has ? '<span class="sg-dot" title="안에 새 소식"></span>' : ''}<span class="gn-car" aria-hidden="true">▾</span></button>
+    g += `<div class="gn-i${curG === G ? ' cur' : ''}" data-g="${G.g}"><button type="button" class="gn-b" aria-haspopup="true" aria-expanded="false">${micon(G.ico)}<span class="nm">${G.nm}</span><span class="gn-car" aria-hidden="true">▾</span></button>
       <div class="gn-dd"><div class="gn-box">${G.tabs.map(t => item(t, true)).join('')}</div></div></div>`;
   });
   document.getElementById('gnav').innerHTML = g;

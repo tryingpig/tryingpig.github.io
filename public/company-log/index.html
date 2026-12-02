@@ -2564,6 +2564,8 @@ function dayBoxes(ol) {
     navUpd();
   });
   document.getElementById('repDlgX').addEventListener('click', () => dlg.close());
+  // 「이 리포트 위치로」·「종목 전체 보기」 = 종목 칸으로 가면서 팝업은 닫기 (사용자 지적 12-02 — 이동은 공용 클릭 처리가 그대로 함)
+  ['repDlgA', 'repDlgR'].forEach(id => document.getElementById(id).addEventListener('click', () => dlg.close()));
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });     // 바깥(어두운 곳) 누르면 닫기
 })();
 

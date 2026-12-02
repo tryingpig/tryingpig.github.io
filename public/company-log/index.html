@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261202d">
+<link rel="stylesheet" href="assets/style.css?v=20261202f">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202a"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -45,6 +45,7 @@
     <button type="button" role="tab" id="tab-risk" aria-controls="pane-risk" aria-selected="false" data-tab="risk">리스크 관리 <span class="tn imp" id="tnRisk" title="지금 켜진 경보 수"></span></button>
     <button type="button" role="tab" id="tab-ai" aria-controls="pane-ai" aria-selected="false" data-tab="ai">AI 분석 <span class="tn" id="tnAi" title="최근 7일 올라온 리포트 수"></span></button>
   </nav>
+  <nav class="gnav" id="gnav" aria-label="메뉴"></nav>
   <button type="button" class="pick" id="pick" aria-haspopup="true" aria-expanded="false" aria-controls="sheet"></button>
   <button type="button" class="theme-toggle" id="themeBtn" aria-label="다크/라이트 전환" title="다크/라이트 전환">
     <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -1272,7 +1273,8 @@ document.querySelectorAll('.tabs [role=tab]').forEach(b => b.insertAdjacentHTML(
 function navFit() {
   const b = document.body, t = document.querySelector('.appbar .tabs');
   b.classList.remove('nav-compact');
-  b.classList.add('nav-compact');   // 12-02 대메뉴·소메뉴로 바꾸며 넓은 화면도 늘 이 모양 (탭 줄은 숨김)
+  const g = document.getElementById('gnav');
+  if (innerWidth <= 900 || (g && g.scrollWidth > g.clientWidth + 1)) b.classList.add('nav-compact');   // 12-02 넓은 화면 = 가로 대메뉴(gnav), 좁으면 버튼식
 }
 navFit();
 addEventListener('resize', navFit);
@@ -1313,6 +1315,17 @@ function menuSync() {
       <div class="sg-pop"><div class="sg-box"><div class="sg-tt">${G.nm}</div>${G.tabs.map(t => item(t, true)).join('')}</div></div></div>`;
   });
   document.getElementById('sheet').innerHTML = h;
+  // 넓은 화면: 메뉴 줄에 대메뉴를 가로로, 올리면 아래로 소메뉴 (사용자 요청 12-02 — 북마크 바처럼)
+  const gi = (t, nm, href) => { const b = byT[t];
+    return `<a class="gn-b${(t === 'home' ? !cur : b === cur) ? ' on' : ''}" href="${href}" data-tab="${t}">${micon(t)}<span class="nm">${nm || tabName(b)}</span>${b ? tabBadges(b) : ''}</a>`; };
+  let g = gi('home', '처음 화면', './');
+  MENU_GROUPS.forEach(G => {
+    if (!G.nm) { g += gi(G.tabs[0], null, '#' + G.tabs[0]); return; }
+    const has = G.tabs.some(t => byT[t] && tabBadges(byT[t]));
+    g += `<div class="gn-i${curG === G ? ' cur' : ''}" data-g="${G.g}"><button type="button" class="gn-b" aria-haspopup="true" aria-expanded="false">${micon(G.ico)}<span class="nm">${G.nm}</span>${has ? '<span class="sg-dot" title="안에 새 소식"></span>' : ''}<span class="gn-car" aria-hidden="true">▾</span></button>
+      <div class="gn-dd"><div class="gn-box">${G.tabs.map(t => item(t, true)).join('')}</div></div></div>`;
+  });
+  document.getElementById('gnav').innerHTML = g;
 }
 document.getElementById('sheet').addEventListener('mouseover', e => {
   if (!matchMedia('(min-width: 901px) and (hover: hover)').matches) return;
@@ -1338,6 +1351,17 @@ document.getElementById('sheet').addEventListener('click', e => {
   const a = e.target.closest('a'); if (!a) return;
   e.preventDefault(); showTab(a.dataset.tab); sheetOpen(false); scrollTo(0, 0);
 });
+document.getElementById('gnav').addEventListener('click', e => {
+  const btn = e.target.closest('.gn-i > .gn-b');
+  if (btn) { const it = btn.parentElement, on = !it.classList.contains('open');
+    document.querySelectorAll('#gnav .gn-i.open').forEach(x => x.classList.remove('open'));
+    it.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); return; }
+  const a = e.target.closest('a[data-tab]'); if (!a) return;
+  e.preventDefault(); document.querySelectorAll('#gnav .gn-i.open').forEach(x => x.classList.remove('open'));
+  document.activeElement?.blur(); showTab(a.dataset.tab); scrollTo(0, 0);
+});
+document.addEventListener('click', e => { if (!e.target.closest('#gnav')) document.querySelectorAll('#gnav .gn-i.open').forEach(x => x.classList.remove('open')); });
+document.getElementById('gnav').addEventListener('mouseleave', () => document.querySelectorAll('#gnav .gn-i.open').forEach(x => x.classList.remove('open')));
 // 왼쪽 위 Company Log → 페이지 새로 읽지 않고 처음 화면으로
 document.querySelector('.appbar .brand').addEventListener('click', e => { e.preventDefault(); showTab('home'); scrollTo(0, 0); });
 addEventListener('keydown', e => { if (e.key === 'Escape') sheetOpen(false); });

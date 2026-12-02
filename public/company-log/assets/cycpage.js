@@ -131,7 +131,7 @@
     const eokT = v => v >= 10000 ? `${Math.floor(v / 10000)}조${Math.round(v % 10000) ? ' ' + Math.round(v % 10000).toLocaleString('ko-KR') + '억' : ''}` : `${Math.round(v).toLocaleString('ko-KR')}억`;
     // 칸 이름 줄 (사용자 요청 12-02 — 마우스를 대야 뜻을 알던 것)
     const HD = `<li class="cyp-hd" aria-hidden="true"><span>종목</span><span>스테이지 · 머문 날</span><span>직전 → 지금 · 바뀐 날</span><span>최근 60일 흐름</span>
-      <span class="r">간격 <small>10일선 − 60일선 (%)<br>↔ 벌어짐 · →← 좁아짐</small></span></li>`;
+      <span class="r">간격 <small>10일선 − 60일선 (%)</small></span></li>`;
     $('cypList').innerHTML = HD + (rs.length ? rs.slice(0, shown).map(x => {
       const lp = x.path[x.path.length - 1];
       const flags = (x.fast ? `<span class="edgec cy-fast" title="④→①을 ⑤⑥ 합쳐 ${x.fast}일 만에 — 검증 12-02: 이렇게 빨리 넘어온 경우 60일 뒤 이김 39~41%(평소 46%), 급반등 뒤 되돌림이 잦았음">⚡ 급통과 ${x.fast}일</span>` : '') + (x.long ? `<span class="edgec mut">이행기 ${x.run}일째</span>` : '') + (!x.long && x.share != null && x.share >= 0.6 ? `<span class="edgec mut" title="최근 60거래일 중 이행기(②③⑤⑥) ${Math.round(x.share * 100)}% (보통 4할)${x.rev60 ? ` · 역행 ${x.rev60}번` : ''}">박스권?</span>` : '');
@@ -140,7 +140,7 @@
         <span class="cyp-st">${badge(x.s, C.NAME[x.s])}<span class="cyp-run">${x.run}일${x.open ? '+' : ''}째</span>${flags}</span>
         <span class="cyp-pv mut">${lp ? `${C.MARK[lp[1]]} <span class="cyp-ar${lp[1] && C.dirOf(lp[1], lp[2]) === '역행' ? ' rev' : ''}">${AR[x.dir ?? 0]}</span> ${C.MARK[lp[2]]} ${DIR[x.dir ?? 0]} · ${md(x.since)}` : ''}</span>
         <span class="cyp-sp">${strip(x.h, 60)}</span>
-        <span class="cyp-gp mut" title="10일선이 60일선보다 몇 % 위(+)·아래(−) · 5일 전보다 ${x.widen > 0 ? '벌어짐' : x.widen < 0 ? '좁아짐' : '비슷'}">${x.gap != null ? `${x.gap > 0 ? '+' : ''}${x.gap.toFixed(1)}%${x.widen > 0 ? ' ↔' : x.widen < 0 ? ' →←' : ''}` : ''}</span>
+        <span class="cyp-gp mut" title="10일선이 60일선보다 몇 % 위(+)·아래(−)">${x.gap != null ? `${x.gap > 0 ? '+' : ''}${x.gap.toFixed(1)}%` : ''}</span>
       </a></li>`;
     }).join('') : '<li class="cyp-empty mut">조건에 맞는 종목이 없어요</li>');
     $('cypBtns').hidden = rs.length <= shown;

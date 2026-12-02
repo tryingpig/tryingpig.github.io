@@ -24,7 +24,7 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261203a">
+<link rel="stylesheet" href="assets/style.css?v=20261203b">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -147,7 +147,7 @@
             <li><b>스테이지</b> = 10·20·60일 이동평균선이 위에서부터 어떤 순서로 놓였는지예요. 차트 아래 띠에 날마다의 스테이지를 칠해요(마우스를 올리면 그날).</li>
             <li><b>순행</b> = ① → ② → ③ → ④ → ⑤ → ⑥ → ① 순서로 도는 것(→), <b>역행</b> = 거꾸로 가는 것(↩, 예: ② → ① 눌림 뒤 상승 재개, ⑥ → ⑤ 상승 시도 실패), 하루에 두 칸 이상 바뀌면 건너뜀(⇢).</li>
             <li>①·④는 오래 이어지고(보통 2~3주), ②③⑤⑥은 이행기라 금방 지나가요(보통 1주). 이행기가 10거래일 넘게 이어지거나, 최근 60일 중 이행기가 6할을 넘으면 <b>박스권·추세 약화</b> 가능성으로 표시해요.</li>
-            <li>①·④에서는 10일선과 60일선 간격이 벌어지면 추세가 강해지는 중, 좁아지면 다음 스테이지가 가까운 거예요.</li>
+            <li>「10일선이 60일선보다 +n%」 = 두 선이 얼마나 벌어져 있는지예요. 간격이 5일 전보다 벌어지는지·좁아지는지는 검증(12-03)에서 20·60일 뒤를 가르지 못해(이김 45~49%) 표시하지 않아요. ①에서 간격이 벌어지는 중일 땐 -15% 넘게 빠진 경우가 13%(평소 8%)로 흔들림만 컸어요.</li>
             <li>「최근 흐름」의 숫자는 그 스테이지에 머문 날이에요. 급통과(아래)로 지나간 ⑤⑥ 칸만 진하게, 차트 아래 띠 위에도 ▼번호로 표시해요 — 지난 6개월 안의 예전 급통과도 같이요.</li>
             <li><b>⚡ 급통과</b> = ④에서 ⑤⑥을 합쳐 5일 안에 지나 ①로 올라온 경우예요. 검증(12-02, 전 보통주 2년)에서 이렇게 빨리 넘어온 경우 60일 뒤 같은 시장 종목 중앙값을 이긴 비율이 39~41%(평소 46%)로 약했어요 — 거래량이 터지며 하루이틀 만에 순서가 뒤집히는 급반등은 되돌림이 잦았어요. ⑤⑥에서 11일 넘게 다진 뒤 올라온 경우는 평소와 비슷했어요(45~47%).</li>
             <li><b>검증</b> (12-02, 전 보통주 2년): 머무는 기간은 위 설명대로였지만, 스테이지나 전환이 20·60일 뒤 성과를 가르지는 못했어요(같은 시장 종목 중앙값을 이긴 비율 45~50%). ⑥ → ① 진입도 오히려 약간 약했고, ①은 위아래로 크게 흔들리는 구간이에요. 그래서 <b>매수·매도 신호가 아니라 지금 흐름이 어디쯤인지 보는 지도</b>로 써요.</li>
@@ -536,8 +536,9 @@ function renderCycle(vis, bars) {
   let h = `<span class="edgec cy" style="--c:var(--cy${S.cur})" title="10·20·60일선 순서 ${C.LINE[S.cur]}">${C.MARK[S.cur]} ${C.NAME[S.cur]}</span>`
     + `<span class="es-t">${C.LINE[S.cur]} · <b>${S.run}일${S.open ? ' 이상' : ''}째</b>${S.open ? '' : ` (${md(S.since)}부터)`}`
     + (S.prev ? ` · 직전 ${C.MARK[S.prev]} ${C.NAME[S.prev]}에서 <b class="${S.dir === '역행' ? 'cy-rev' : ''}">${S.dir}</b>` : '') + `</span>`;
-  if ((S.cur === 1 || S.cur === 4) && S.widen)
-    h += `<span class="es-t">· 10일선·60일선 간격 ${S.widen > 0 ? '벌어지는 중' : '좁아지는 중'} (${S.gap > 0 ? '+' : ''}${S.gap.toFixed(1)}%)</span>`;
+  // 간격은 숫자만 (12-03 사용자 결정 — 벌어짐·좁아짐은 검증상 20·60일 뒤를 가르지 못함)
+  if (S.gap != null)
+    h += `<span class="es-t" title="10일선이 60일선보다 몇 % 위(+)·아래(−)인지 — 얼마나 벌어져 있나">· 10일선이 60일선보다 <b>${S.gap > 0 ? '+' : ''}${S.gap.toFixed(1)}%</b></span>`;
   // 최근 흐름 = 머문 칸마다 날 수, 이행기를 SHORT일 이하로 지나간 칸은 진하게 (사용자 요청 12-02)
   const rr = S.runs.slice(-7);
   if (rr.length > 1) {

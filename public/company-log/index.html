@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261203a">
+<link rel="stylesheet" href="assets/style.css?v=20261203b">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -260,7 +260,7 @@
         <li>① 안정 상승 10&gt;20&gt;60 → ② 상승의 끝 20&gt;10&gt;60 → ③ 하락의 시작 20&gt;60&gt;10 → ④ 안정 하락 60&gt;20&gt;10 → ⑤ 하락의 끝 60&gt;10&gt;20 → ⑥ 상승의 시작 10&gt;60&gt;20 → ① 순서로 도는 게 <b>순행</b>(→), 거꾸로 가면 <b>역행</b>(↩), 하루에 두 칸 이상 바뀌면 건너뜀(⇢)이에요.</li>
         <li>①·④는 오래(보통 2~3주), ②③⑤⑥은 이행기라 금방(보통 1주) 지나가요. 이행기가 10거래일 넘게 이어지면 「이행기 n일째」, 최근 60거래일 중 이행기가 6할을 넘으면 「박스권?」을 붙여요.</li>
         <li>⚡ 급통과 = 지금 ①인데 ④에서 ⑤⑥을 합쳐 5일 안에 지나 올라온 종목이에요. 검증(12-02)에서 이렇게 빨리 넘어온 경우 60일 뒤 이긴 비율 39~41%(평소 46%) — 급반등 뒤 되돌림이 잦았어요.</li>
-        <li>간격 = 10일선이 60일선보다 몇 % 위(+)·아래(−)인지예요. ↔ 5일 전보다 벌어짐, →← 좁아짐.</li>
+        <li>간격 = 10일선이 60일선보다 몇 % 위(+)·아래(−)인지예요(얼마나 벌어져 있나). 5일 전보다 벌어지는지·좁아지는지는 검증(12-03)에서 앞으로를 가르지 못해 표시하지 않아요.</li>
         <li>검증(12-02, 전 보통주 2년): 머무는 기간은 위 설명대로였지만, 스테이지·전환이 20·60일 뒤 성과를 가르지는 못했어요(같은 시장 종목 중앙값을 이긴 비율 45~50%). ⑥ → ① 진입도 오히려 약간 약했어요. 그래서 매수·매도 신호로 쓰지 않아요.</li>
       </ol>
       <p class="rl-n">대상 = 이 사이트 종목 페이지가 있는 종목(리포트·차트) · 네이버 일봉 종가 · 저녁 정규 실행(20:05)에 다시 계산 · 종목 페이지 차트 아래 띠와 같은 기준</p>
@@ -2597,6 +2597,6 @@ function dayBoxes(ol) {
   fix();
 })();
 </script>
-<script src="assets/cycpage.js?v=20261202f"></script>
+<script src="assets/cycpage.js?v=20261203a"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@
 
   fetch('data/stage.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
     D = d; if (!d) return;
-    const recent = recentCut(), n61 = Object.values(d.items).filter(x => x.path.some(p => p[1] === 6 && p[2] === 1 && p[0] >= recent)).length;
+    const recent = recentCut(), n61 = Object.values(d.items).filter(x => x.s === 1 && x.prev === 6 && x.since >= recent).length;   // 지금 ①, ⑥에서 최근 5거래일 안 (12-02)
     const tn = $('tnCycle'); if (tn && n61) { tn.textContent = n61; tn.title = '최근 5거래일 ⑥ → ① 진입 종목 수'; }
     if (!$('pane-cycle').hidden) render();
   }).catch(() => {});
@@ -101,7 +101,8 @@
 
   function rows() {
     const cut = recentCut(), W = typeof WATCH !== 'undefined' ? WATCH : new Set();   // index.html 의 let 전역(관심 종목)
-    const has = (x, a, b, dir) => x.path.some(p => p[0] >= cut && (dir != null ? (dir === -1 ? C.dirOf(p[1], p[2]) === '역행' : false) : p[1] === a && p[2] === b));
+    // 지금 상태 기준 (사용자 지적 12-02): 지금 b 인데 a 에서 들어왔고, 들어온 날이 최근 5거래일 안 — 지나간 전환은 안 셈
+    const now = (x, a, b) => x.s === b && x.prev === a && x.since >= cut;
     return Object.entries(D.items).map(([code, x]) => ({code, ...x, cap: (typeof CAP !== 'undefined' && CAP[code]) || 0})).filter(x => {
       if (sel && x.s !== sel) return false;
       if (mkt && x.mk !== mkt) return false;
@@ -109,9 +110,9 @@
       if (only === 'rep' && !x.rep) return false;
       switch (cond) {
         case 'today': return x.since === D.d;
-        case '61': return has(x, 6, 1);
-        case '56': return has(x, 5, 6);
-        case 'rev': return has(x, 0, 0, -1);
+        case '61': return now(x, 6, 1);
+        case '56': return now(x, 5, 6);
+        case 'rev': return x.dir === -1 && x.since >= cut;
         case 'fast': return !!x.fast;
         case 'long': return !!x.long;
         case 'box': return !x.long && x.share != null && x.share >= 0.6;

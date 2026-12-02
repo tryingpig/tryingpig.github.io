@@ -2552,6 +2552,36 @@
         "................",
         "................"
       ]
+    },
+    "radiator": {
+      "bg": [
+        "#1e2a38",
+        "#0f161f"
+      ],
+      "palette": {
+        "a": "#d9dee6",
+        "b": "#6b7280",
+        "c": "#f5f7fa",
+        "d": "#3a3f4a"
+      },
+      "grid": [
+        "................",
+        "..dd............",
+        "..dd............",
+        ".caaaaaaaaaaaab.",
+        ".cabbbbbbbbbbab.",
+        ".caaaaaaaaaaaab.",
+        ".cabbbbbbbbbbab.",
+        ".caaaaaaaaaaaab.",
+        ".cabbbbbbbbbbab.",
+        ".caaaaaaaaaaaab.",
+        ".cabbbbbbbbbbab.",
+        ".caaaaaaaaaaaab.",
+        ".cbbbbbbbbbbbbb.",
+        "............dd..",
+        "............dd..",
+        "................"
+      ]
     }
   }
 }

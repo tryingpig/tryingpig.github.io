@@ -29,7 +29,8 @@
   #shellbar{max-width:54rem;margin:0 auto;padding:8px 16px 40px;font-size:.8rem;color:var(--smuted);display:flex;gap:16px;flex-wrap:wrap}
   #shellbar button{border:0;background:none;color:var(--smuted);text-decoration:underline;cursor:pointer;font-size:.8rem;padding:0}
   #newver{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;padding:10px 18px;border:0;border-radius:99px;background:var(--saccent);color:var(--ssurface);font:inherit;font-size:.9rem;box-shadow:0 4px 16px rgba(0,0,0,.2);cursor:pointer}
-  #app .tact{display:flex}       /* 주제 고치기 버튼은 이 껍데기 안에서만 보인다(PC 보관본에선 숨김) */
+  #app .tact{display:flex}
+  #app .tact button.stop{background:var(--sfg);color:var(--sbg);border-color:var(--sfg);font-weight:600}       /* 주제 고치기 버튼은 이 껍데기 안에서만 보인다(PC 보관본에선 숨김) */
   img.wait{min-height:120px;background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(128,128,128,.08) 10px 20px)}
 </style>
 </head>
@@ -257,17 +258,14 @@
       h = "<div class='msg'><b>" + esc(name) + "</b> 을(를) 버릴까요? 이 주제만 빠지고 더 모으지 않아요. <b>" + esc(m.ind) + " 산업은 그대로</b> 보여요.</div>" +
         "<div class='tact-b'><button type='button' class='go' data-pick='close'>🗑 예, 버리기</button></div>";
     }
-    p.innerHTML = h + "<div class='tact-b'><button type='button' data-pick='x'>그만두기</button></div>";
+    p.innerHTML = h + "<div class='tact-b'><button type='button' class='stop' data-pick='x'>그만두기</button></div>";
     p.hidden = false;
   }
   function tokenView(box, then) {
     var p = box.querySelector(".tpick");
     p.hidden = false;
-    p.innerHTML = "<div class='msg'>처음 한 번만: 이 기기에 <b>이슈 쓰기 전용 토큰</b>을 넣어 주세요. " +
-      "<a href='https://github.com/settings/personal-access-tokens/new?name=Industry%20Log%20topic%20edit&description=Issues%20write%20only%20for%20industry-report&target_name=tryingpig&expires_in=366&issues=write' target='_blank' rel='noopener'>GitHub에서 만들기 ↗</a> " +
-      "(이름·기간·권한은 채워져 있어요) → <b>Repository access: Only select repositories → industry-report</b> 하나만 고르고 맨 아래 <b>Generate token</b> → 복사해서 아래에 붙여 넣기</div>" +
-      "<input type='password' autocomplete='off' spellcheck='false' placeholder='github_pat_…'>" +
-      "<div class='tact-b'><button type='button' class='go' data-pick='tok'>저장하고 예약</button><button type='button' data-pick='x'>그만두기</button></div>";
+    p.innerHTML = "<div class='msg'></div><input type='password' autocomplete='off' spellcheck='false' placeholder='이슈 쓰기 토큰 github_pat_…'>" +
+      "<div class='tact-b'><button type='button' class='go' data-pick='tok'>저장하고 예약</button><button type='button' class='stop' data-pick='x'>그만두기</button></div>";
     box._then = then;
   }
   function send(box, act, to) {
@@ -313,6 +311,7 @@
       return;
     }
     if (pick === "cancel") { send(box, "cancel", ""); return; }
+    if (pick === "close" && !window.confirm("「" + box.getAttribute("data-name") + "」 을(를) 정말 버릴까요?\n(산업은 그대로 보여요)")) return;
     if (pick) send(box, pick, b.getAttribute("data-to") || "");
   }, true);
   window.IL_afterRender = markResv;

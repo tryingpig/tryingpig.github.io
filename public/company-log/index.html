@@ -991,7 +991,7 @@ function renderPark(D, opt, cv, nf) {
   const k = P.KOSPI, q = P.KOSDAQ, {ks, qs} = parkState(P);
   const pc = v => v == null ? '-' : (v > 0 ? '+' : '') + v.toFixed(1) + '%', ym = t => `${t.slice(0, 4)}년 ${+t.slice(5, 7)}월`, yd = t => `${t.slice(2, 4)}.${t.slice(5, 7)}`;
   const two = k.bt.find(b => b.need === 2);
-  document.getElementById('parkWhy').innerHTML = `목적은 수익을 더 내는 게 아니라 <b>큰 하락을 피하는 것</b> · 검증(코스피 ${k.from.slice(0, 4)}~): 연수익 ${two.cagr}%(그냥 보유 ${two.bh_cagr}%) · 최대 낙폭 ${two.bh_mdd}% → <b>${two.mdd}%</b>`;
+  document.getElementById('parkWhy').innerHTML = `목적은 수익을 더 내는 게 아니라 <b>큰 하락을 피하는 것</b>`;   // 검증 숫자는 아래 「검증」 칸에만 (사용자 요청 12-04)
   const mkt = document.getElementById('parkMkt'); mkt.innerHTML = '';
   // 김탁 차트와 같은 모양 (사용자 요청 12-04): 월봉 캔들 + 이평선 + 로그 눈금 + 신호 ▼ 위 글자(26.8 = 2026년 8월).
   // 글자가 겹치면(차트 폭 기준 약 34px 안) 최근 신호부터 남기고 앞 것은 화살표만 — 전체는 아래 표. 행 = [월, 종가, 이평, 시가, 고가, 저가]

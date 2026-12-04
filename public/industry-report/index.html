@@ -259,8 +259,8 @@
     var p = box.querySelector(".tpick");
     p.hidden = false;
     p.innerHTML = "<div class='msg'>처음 한 번만: 이 기기에 <b>이슈 쓰기 전용 토큰</b>을 넣어 주세요. " +
-      "<a href='https://github.com/settings/personal-access-tokens/new' target='_blank' rel='noopener'>GitHub에서 만들기 ↗</a> → " +
-      "Repository access: <b>Only select · industry-report</b> → Permissions: <b>Issues · Read and write</b> (나머지는 없음)</div>" +
+      "<a href='https://github.com/settings/personal-access-tokens/new?name=Industry%20Log%20topic%20edit&description=Issues%20write%20only%20for%20industry-report&target_name=tryingpig&expires_in=366&issues=write' target='_blank' rel='noopener'>GitHub에서 만들기 ↗</a> " +
+      "(이름·기간·권한은 채워져 있어요) → <b>Repository access: Only select repositories → industry-report</b> 하나만 고르고 맨 아래 <b>Generate token</b> → 복사해서 아래에 붙여 넣기</div>" +
       "<input type='password' autocomplete='off' spellcheck='false' placeholder='github_pat_…'>" +
       "<div class='tact-b'><button type='button' class='go' data-pick='tok'>저장하고 예약</button><button type='button' data-pick='x'>그만두기</button></div>";
     box._then = then;

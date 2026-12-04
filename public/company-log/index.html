@@ -890,7 +890,7 @@ function riskState(x) {
 // 리스크·MACRO 차트 확대 (사용자 요청 12-04): 끌어서 옮기고 휠(폰은 두 손가락)로 확대 · 두 번 누르면 전체 보기로
 function rkZoom(ch) {
   const el = ch.chartElement(); el.title = '끌어서 옮기기 · 휠로 확대 · 두 번 누르면 전체 보기';
-  el.addEventListener('dblclick', () => { ch.timeScale().fitContent(); ch.priceScale('right').applyOptions({autoScale: true}); });
+  el.addEventListener('dblclick', () => { ch.rkReset ? ch.rkReset() : ch.timeScale().fitContent(); ch.priceScale('right').applyOptions({autoScale: true}); });   // 처음 모습으로
 }
 function renderRisk() {
   if (!RISK || riskDrawn) return; riskDrawn = true;
@@ -990,20 +990,22 @@ function renderPark(D, opt, cv, nf) {
   // 글자가 겹치면(차트 폭 기준 약 34px 안) 최근 신호부터 남기고 앞 것은 화살표만 — 전체는 아래 표. 행 = [월, 종가, 이평, 시가, 고가, 저가]
   const chart = (el, rows, live, ev) => {
     const ch = LightweightCharts.createChart(el, {...opt, rightPriceScale: {mode: 1, borderVisible: false}, crosshair: {mode: 0}}); rkZoom(ch);
-    ch.timeScale().applyOptions({rightOffset: 7, tickMarkFormatter: t => typeof t === 'string' ? t.slice(0, 4) : String(t.year ?? new Date(t * 1000).getFullYear())});
+    ch.timeScale().applyOptions({rightOffset: 7, tickMarkFormatter: (t, k) => { const x = typeof t === 'string' ? t : `${t.year}-${String(t.month).padStart(2, '0')}`; return k === 0 ? x.slice(0, 4) : `${+x.slice(5, 7)}월`; }});   // 해 바뀌는 눈금 = 연도, 나머지 = 몇 월
     const all = live ? [...rows, live] : rows;
     const ma = ch.addLineSeries({color: cv('--ma20'), lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
     ma.setData(all.filter(r => r[2]).map(r => ({time: r[0], value: r[2]})));
     const cs = ch.addCandlestickSeries({upColor: cv('--up'), downColor: cv('--down'), borderVisible: false, wickUpColor: cv('--up'), wickDownColor: cv('--down'), priceLineVisible: false});
     cs.setData(all.map(r => ({time: r[0], open: r[3], high: r[4], low: r[5], close: r[1]})));
-    const per = Math.max(1, el.clientWidth - 60) / all.length, gap = Math.ceil(40 / per), mi = t => +t.slice(0, 4) * 12 + +t.slice(5, 7);
+    const SHOW = 36;                                // 처음엔 최근 3년(36개월)만 — 끌거나 축소하면 2002년~ 전부 (사용자 요청 12-04)
+    const per = Math.max(1, el.clientWidth - 60) / Math.min(all.length, SHOW + 7), gap = Math.ceil(40 / per), mi = t => +t.slice(0, 4) * 12 + +t.slice(5, 7);
     let last = 1e9;
     for (let x = ev.length - 1; x >= 0; x--) {
       const m = ev[x]; if (!m.lab) continue;
       if (last - mi(m.time) >= gap) { m.text = `${m.time.slice(2, 4)}.${+m.time.slice(5, 7)}`; last = mi(m.time); }
     }
     cs.setMarkers(ev.map(({lab, ...m}) => ({text: '', ...m})));
-    ch.timeScale().fitContent();
+    ch.rkReset = () => ch.timeScale().setVisibleLogicalRange({from: all.length - SHOW - 0.5, to: all.length - 1 + 7});
+    ch.rkReset();
   };
   // 코스피
   const kl = k.m[k.m.length - 1], kGap = (kl[1] / kl[2] - 1) * 100, lastEx = k.last;
@@ -1015,7 +1017,7 @@ function renderPark(D, opt, cv, nf) {
   const kb = document.createElement('div');
   kb.innerHTML = `<h3 class="rk-h3">코스피 · 월봉 5개월선 <span class="rk-st ${ks.cls}">${ks.st}</span></h3><p class="rk-lines">${kLines.join('<br>')}</p>
     <div class="rk-qc"></div>
-    <p class="rk-key"><span class="rk-ke">━ 5개월선</span><span class="rk-ka">▼ 탈출</span><span class="rk-kf">▼ 헛탈출</span><span>글자 = 탈출한 달(26.8 = 2026년 8월) · 글자 없는 ▼은 가까운 신호와 붙은 달 · 헛탈출 = 12개월 안에 -10% 넘게 안 빠짐 · 재진입한 달은 아래 표 · 마지막 봉은 이번 달 진행 중</span></p>
+    <p class="rk-key"><span class="rk-ke">━ 5개월선</span><span class="rk-ka">▼ 탈출</span><span class="rk-kf">▼ 헛탈출</span><span>글자 = 탈출한 달(26.8 = 2026년 8월) · 글자 없는 ▼은 가까운 신호와 붙은 달 · 헛탈출 = 12개월 안에 -10% 넘게 안 빠짐 · 재진입한 달은 아래 표 · 처음엔 최근 3년 · 끌거나 축소하면 2002년~ · 마지막 봉은 이번 달 진행 중</span></p>
     <details class="rk-hist"><summary>지난 탈출 ${k.exits.length}번 (${k.from.slice(0, 4)}년~)</summary>
     <table class="rk-tb"><thead><tr><th>탈출(월말)</th><th>3개월 뒤</th><th>12개월 뒤</th><th>12개월 안 최저</th><th>재진입 (탈출 대비)</th></tr></thead><tbody>${kRows}</tbody></table></details>`;
   mkt.appendChild(kb);
@@ -1035,7 +1037,7 @@ function renderPark(D, opt, cv, nf) {
   const qb = document.createElement('div');
   qb.innerHTML = `<h3 class="rk-h3">코스닥 · 월봉 10년선 <span class="rk-st ${qs.cls}">${qs.st}</span></h3><p class="rk-lines">${qLines.join('<br>')}</p>
     <div class="rk-qc"></div>
-    <p class="rk-key"><span class="rk-ke">━ 10년선(120개월)</span><span class="rk-ka">▼ 이탈</span><span>글자 = 이탈한 달 · 10년선은 ${q.ma_from.slice(0, 4)}년 ${+q.ma_from.slice(5, 7)}월부터(자료가 2000년 10월부터) · 마지막 봉은 이번 달 진행 중</span></p>
+    <p class="rk-key"><span class="rk-ke">━ 10년선(120개월)</span><span class="rk-ka">▼ 이탈</span><span>글자 = 이탈한 달 · 10년선은 ${q.ma_from.slice(0, 4)}년 ${+q.ma_from.slice(5, 7)}월부터(자료가 2000년 10월부터) · 처음엔 최근 3년 · 끌거나 축소하면 2002년~ · 마지막 봉은 이번 달 진행 중</span></p>
     <details class="rk-hist"><summary>지난 이탈 ${q.brk.length}번 (${q.ma_from.slice(0, 4)}년~)</summary>
     <table class="rk-tb"><thead><tr><th>이탈(월말)</th><th>10년선 대비 가장 깊게</th><th>복귀까지</th><th>6개월 뒤</th><th>12개월 뒤</th></tr></thead><tbody>${qRows}</tbody></table></details>`;
   mkt.appendChild(qb);

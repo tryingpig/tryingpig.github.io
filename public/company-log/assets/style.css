@@ -2129,3 +2129,9 @@ body.nav-compact .gnav { display: none; }
   #pane-risk .pk-set:first-child .pk-sh, #pane-risk .pk-set:last-child .pk-sh { margin: 16px 0 0; }
   #pane-risk .pk-set:last-child .rk-steps li { padding-left: 0; border-left: 0; }
 }
+/* 두 세트 아래 줄도 끊기 (사용자 요청 12-04) — 위 제목 밑줄과 같은 자리에서 틈 */
+#pane-risk .pk-set .rk-steps { border-bottom: 0; position: relative; }
+#pane-risk .pk-set .rk-steps::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; border-bottom: 1px solid var(--line); }
+#pane-risk .pk-set:first-child .rk-steps::after { right: 28px; }
+#pane-risk .pk-set:last-child .rk-steps::after { left: 14px; }
+@media (max-width: 760px) { #pane-risk .pk-set:first-child .rk-steps::after, #pane-risk .pk-set:last-child .rk-steps::after { left: 0; right: 0; } }

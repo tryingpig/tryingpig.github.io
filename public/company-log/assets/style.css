@@ -2159,3 +2159,5 @@ body.nav-compact .gnav { display: none; }
   #pane-risk .pk-sets { grid-template-columns: minmax(0, 1fr); }
   #pane-risk .pk-rows li { grid-template-columns: minmax(0, 1fr); }
 }
+/* 진한 줄은 큰 구분(원칙·지수 신호 같은 칸 제목)에만 (사용자 요청 12-04) — 세트 제목 밑줄은 연한 줄 */
+#pane-risk .pk-sh { border-bottom: 1px solid var(--line); }

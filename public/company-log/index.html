@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261204e">
+<link rel="stylesheet" href="assets/style.css?v=20261204f">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -364,7 +364,8 @@
     <!-- 원칙 ② 박세익 (사용자 요청 12-04, 백테스트 12-04 확인 뒤) — 데이터 tools/risk.py park() → data/risk.json park -->
     <section class="rk-m" id="rk-park" aria-labelledby="rkParkT">
     <header class="rk-mh"><h2 class="rk-mt" id="rkParkT">박세익의 리스크 관리</h2>
-      <p class="rk-ml">지수 월봉으로 큰 하락을 피하는 원칙 — 코스피가 5개월선을 두 달 못 뚫으면 탈출하고, 다시 올라오면 들어간다. 코스닥이 10년선 아래로 내려가면 반드시 다시 올라온다</p></header>
+      <p class="rk-ml">지수 월봉으로 큰 하락을 피하는 원칙</p>
+      <ol class="pk-ml"><li>코스피가 5개월선을 두 달 못 뚫으면 탈출하고, 다시 올라오면 들어간다.</li><li>코스닥이 10년선 아래로 내려가면 반드시 다시 올라온다.</li></ol></header>
     <h3 class="rk-sec">원칙</h3>
     <!-- 원칙은 두 세트 (사용자 지적 12-04): 코스피 ①→②→③ 이 한 흐름, 코스닥 10년선은 따로 — 1~4 순서가 아님 -->
     <div class="pk-sets">

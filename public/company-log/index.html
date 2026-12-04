@@ -887,6 +887,11 @@ function riskState(x) {
   if (cur.h >= cur.up) return {st: '주의 · 상단 닿음', cls: 'rk-amb', cur, last, live, recent};
   return {st: '평상', cls: 'rk-calm', cur, last, live, recent};
 }
+// 리스크·MACRO 차트 확대 (사용자 요청 12-04): 끌어서 옮기고 휠(폰은 두 손가락)로 확대 · 두 번 누르면 전체 보기로
+function rkZoom(ch) {
+  const el = ch.chartElement(); el.title = '끌어서 옮기기 · 휠로 확대 · 두 번 누르면 전체 보기';
+  el.addEventListener('dblclick', () => { ch.timeScale().fitContent(); ch.priceScale('right').applyOptions({autoScale: true}); });
+}
 function renderRisk() {
   if (!RISK || riskDrawn) return; riskDrawn = true;
   const D = RISK, cv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -894,8 +899,9 @@ function renderRisk() {
   const pc = v => (v > 0 ? '+' : '') + v.toFixed(1) + '%', qn = s => `${s.y}년 ${s.n}분기`;
   document.getElementById('riskSub').textContent = D.updated.slice(2).replace(/-/g, '.') + ' 갱신';
   const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif'},
-    grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, handleScroll: false, handleScale: false,
-    localization: {priceFormatter: v => nf(v)}};
+    grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, handleScroll: {vertTouchDrag: false}, handleScale: true,   // 끌어서 옮기기·휠/집기 확대 (사용자 요청 12-04, 종목 차트처럼)
+   
+    localization: {priceFormatter: v => nf(v), timeFormatter: t => typeof t === 'string' ? t.slice(0, 7).replace('-', '.') : t}};   // 십자선 날짜 = 2024.08 (월·분기봉)
   const mkt = document.getElementById('riskMkt'); mkt.innerHTML = '';
   for (const [key, nm] of [['KOSPI', '코스피'], ['KOSDAQ', '코스닥']]) {
     const x = D[key], {st, cls, cur, last, live, recent} = riskState(x), touched = cur.h >= cur.up, bear = cur.c < cur.o;
@@ -916,7 +922,7 @@ function renderRisk() {
       <details class="rk-hist"><summary>지난 신호 ${hs.filter(s => !s.live).length}번 (2003년~)</summary>
       <table class="rk-tb"><thead><tr><th>분기</th><th>그 분기</th><th>다음 분기</th><th>1년 안 최대 낙폭</th><th>판정</th></tr></thead><tbody>${rows}</tbody></table></details>`;
     mkt.appendChild(box);
-    const ch = LightweightCharts.createChart(box.querySelector('.rk-qc'), {...opt, rightPriceScale: {mode: 1, borderVisible: false}, crosshair: {mode: 0}});
+    const ch = LightweightCharts.createChart(box.querySelector('.rk-qc'), {...opt, rightPriceScale: {mode: 1, borderVisible: false}, crosshair: {mode: 0}}); rkZoom(ch);
     ch.timeScale().applyOptions({rightOffset: 4, tickMarkFormatter: t => typeof t === 'string' ? t.slice(0, 4) : String(t.year ?? new Date(t * 1000).getFullYear())});
     const env = x.bars.filter(b => b.up);
     const L = (k, c, ls, w) => ch.addLineSeries({color: c, lineWidth: w, lineStyle: ls, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false})
@@ -945,7 +951,7 @@ function renderRisk() {
       <div class="rk-gl"><span>고점</span><span style="margin-left:22%">-30%</span><span style="margin-left:auto">-100%</span></div>
       <div class="rk-lc"></div>`;
     ld.appendChild(box);
-    const ch = LightweightCharts.createChart(box.querySelector('.rk-lc'), {...opt, rightPriceScale: {borderVisible: false}});
+    const ch = LightweightCharts.createChart(box.querySelector('.rk-lc'), {...opt, rightPriceScale: {borderVisible: false}}); rkZoom(ch);
     const s = ch.addLineSeries({color: cv('--text'), lineWidth: 2, priceLineVisible: false});
     s.setData(x.bars.map(([t, v]) => ({time: t, value: v})));
     s.createPriceLine({price: x.peak, color: cv('--muted'), lineStyle: 2, lineWidth: 1, title: '고점'});
@@ -983,7 +989,7 @@ function renderPark(D, opt, cv, nf) {
   // 김탁 차트와 같은 모양 (사용자 요청 12-04): 월봉 캔들 + 이평선 + 로그 눈금 + 신호 ▼ 위 글자(26.8 = 2026년 8월).
   // 글자가 겹치면(차트 폭 기준 약 34px 안) 최근 신호부터 남기고 앞 것은 화살표만 — 전체는 아래 표. 행 = [월, 종가, 이평, 시가, 고가, 저가]
   const chart = (el, rows, live, ev) => {
-    const ch = LightweightCharts.createChart(el, {...opt, rightPriceScale: {mode: 1, borderVisible: false}, crosshair: {mode: 0}});
+    const ch = LightweightCharts.createChart(el, {...opt, rightPriceScale: {mode: 1, borderVisible: false}, crosshair: {mode: 0}}); rkZoom(ch);
     ch.timeScale().applyOptions({rightOffset: 7, tickMarkFormatter: t => typeof t === 'string' ? t.slice(0, 4) : String(t.year ?? new Date(t * 1000).getFullYear())});
     const all = live ? [...rows, live] : rows;
     const ma = ch.addLineSeries({color: cv('--ma20'), lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
@@ -1072,10 +1078,11 @@ function renderMacro() {
   const md = t => `${+t.slice(5, 7)}.${t.slice(8)}`;
   document.getElementById('macroSub').textContent = D.updated.slice(2).replace(/-/g, '.') + ' 갱신';
   const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif'},
-    grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, handleScroll: false, handleScale: false,
-    rightPriceScale: {borderVisible: false}, crosshair: {mode: 0}};
+    grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, handleScroll: {vertTouchDrag: false}, handleScale: true,   // 끌어서 옮기기·휠/집기 확대 (사용자 요청 12-04, 종목 차트처럼)
+   
+    rightPriceScale: {borderVisible: false}, crosshair: {mode: 0}, localization: {timeFormatter: t => typeof t === 'string' ? t.replace(/-/g, '.') : t}};
   const line = (el, d, v) => {
-    const ch = LightweightCharts.createChart(el, opt);
+    const ch = LightweightCharts.createChart(el, opt); rkZoom(ch);
     const s = ch.addLineSeries({color: cv('--text'), lineWidth: 2, priceLineVisible: false});
     s.setData(d.map((t, i) => ({time: t, value: v[i]})));
     ch.timeScale().fitContent();

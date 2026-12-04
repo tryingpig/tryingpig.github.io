@@ -2138,3 +2138,12 @@ body.nav-compact .gnav { display: none; }
 
 /* 박세익 머리말: 원칙 두 개를 번호 목록으로 (사용자 요청 12-04) */
 #pane-risk .pk-ml { margin: 6px 0 0; padding-left: 22px; font-size: 14.5px; color: var(--text-2); line-height: 1.7; }
+
+/* 박세익 지금 상태 3줄 (사용자 요청 12-04) — 이름표 | 값 */
+#pane-risk .pk-st { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 12px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--line); }
+#pane-risk .pk-st dt, #pane-risk .pk-st dd { margin: 0; padding: 7px 0; border-top: 1px solid var(--line); }
+#pane-risk .pk-st dt { padding-right: 16px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+#pane-risk .pk-st dd { color: var(--text-2); }
+#pane-risk .pk-st dd b { color: var(--text); }
+#pane-risk .pk-st dd b.rk-dn { color: var(--down); } #pane-risk .pk-st dd b.rk-up { color: var(--up); }
+#pane-risk .rk-key small { font-size: 11.5px; color: var(--muted); }

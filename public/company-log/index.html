@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261203b">
+<link rel="stylesheet" href="assets/style.css?v=20261204a">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -43,6 +43,7 @@
     <button type="button" role="tab" id="tab-scr" aria-controls="pane-scr" aria-selected="false" data-tab="scr">실적 스크리닝</button>
     <button type="button" role="tab" id="tab-watch" aria-controls="pane-watch" aria-selected="false" data-tab="watch">관심 <span class="tn" id="tnWatch" title="관심 종목 수"></span></button>
     <button type="button" role="tab" id="tab-risk" aria-controls="pane-risk" aria-selected="false" data-tab="risk">리스크 관리 <span class="tn imp" id="tnRisk" title="지금 켜진 경보 수"></span></button>
+    <button type="button" role="tab" id="tab-macro" aria-controls="pane-macro" aria-selected="false" data-tab="macro">MACRO</button>
     <button type="button" role="tab" id="tab-ai" aria-controls="pane-ai" aria-selected="false" data-tab="ai">AI 분석 <span class="tn" id="tnAi" title="최근 7일 올라온 리포트 수"></span></button>
   </nav>
   <nav class="gnav" id="gnav" aria-label="메뉴"></nav>
@@ -317,7 +318,7 @@
   <div role="tabpanel" id="pane-risk" aria-labelledby="tab-risk" hidden>
     <div class="mk-hd"><p class="mk-eb" id="riskSub"></p><h2 class="mk-h1">리스크 관리</h2>
       <p class="mk-lead">원칙별로 지금 켜진 위험 신호를 모아 봐요 · 새 원칙은 아래에 하나씩 더해요</p>
-      <nav class="rk-toc" aria-label="리스크 관리 원칙"><a href="#rk-kimtak" class="rk-ti"><span class="rk-tn">①</span>김탁의 리스크 관리<span class="rk-tc" id="rkTocKim"></span></a></nav></div>
+      <nav class="rk-toc" aria-label="리스크 관리 원칙"><a href="#rk-kimtak" class="rk-ti"><span class="rk-tn">①</span>김탁의 리스크 관리<span class="rk-tc" id="rkTocKim"></span></a><a href="#rk-park" class="rk-ti"><span class="rk-tn">②</span>박세익의 리스크 관리<span class="rk-tc" id="rkTocPark"></span></a></nav></div>
     <!-- 원칙 ① 김탁 — 다른 리스크 관리 원칙은 이 section 을 본떠 아래에 이어 붙인다 (사용자 요청 11-25) -->
     <section class="rk-m" id="rk-kimtak" aria-labelledby="rkKimT">
     <header class="rk-mh"><h2 class="rk-mt" id="rkKimT">김탁의 리스크 관리</h2>
@@ -359,6 +360,79 @@
         </tbody>
       </table>
     </details>
+    </section>
+    <!-- 원칙 ② 박세익 (사용자 요청 12-04, 백테스트 12-04 확인 뒤) — 데이터 tools/risk.py park() → data/risk.json park -->
+    <section class="rk-m" id="rk-park" aria-labelledby="rkParkT">
+    <header class="rk-mh"><h2 class="rk-mt" id="rkParkT">박세익의 리스크 관리</h2>
+      <p class="rk-ml">지수 월봉으로 큰 하락을 피하는 원칙 — 코스피가 5개월선을 두 달 못 뚫으면 탈출하고, 다시 올라오면 들어간다. 코스닥이 10년선 아래로 내려가면 반드시 다시 올라온다</p></header>
+    <h3 class="rk-sec">원칙</h3>
+    <ol class="rk-steps">
+      <li><b>① 코스피 월봉 5개월선</b><span class="rk-d">월말 종가를 최근 5개월 평균과 비교</span></li>
+      <li><b>② 두 달 못 뚫으면 탈출</b><span class="rk-d">월말 종가가 2개월 연속 5개월선 아래</span></li>
+      <li><b>③ 다시 올라오면 재진입</b><span class="rk-d">월말 종가가 5개월선 위로 마감</span></li>
+      <li><b>④ 코스닥 10년선 이탈</b><span class="rk-d">120개월선 아래로 내려가면 반드시 다시 올라온다</span></li>
+    </ol>
+    <p class="rk-why" id="parkWhy"></p>
+    <p class="rk-src">출처 : 박세익 (사용자 정리 12-04) · 계절성(짝수해 4월·홀수해 6~7월 매도)은 검증에서 약해 빼고, VIX는 MACRO 메뉴로</p>
+    <h3 class="rk-sec">지수 신호 <span class="rk-sub">월봉 · 마감된 달로 판정, 이번 달은 진행 중 값</span></h3>
+    <div class="rk-two" id="parkMkt"></div>
+    <h3 class="rk-sec">검증 <span class="rk-sub" id="parkBtSub"></span></h3>
+    <div class="rk-two" id="parkBt"></div>
+    <details class="rk-how">
+      <summary>박세익 원칙 · 기준과 계산 방법</summary>
+      <ul>
+        <li><b>월봉</b>: 그 달 마지막 거래일 종가. 판정은 마감된 달만 쓰고, 이번 달은 「진행 중」으로 따로 보여요(마감 때 바뀔 수 있어요).</li>
+        <li><b>5개월선</b>: 그 달 포함 최근 5개월 월말 종가 평균. <b>탈출</b> = 월말 종가가 5개월선 아래로 2개월 연속. <b>재진입</b> = 탈출 뒤 월말 종가가 5개월선 위로 마감.</li>
+        <li><b>10년선</b>: 그 달 포함 최근 120개월 월말 종가 평균. 코스닥 자료가 2000년 10월부터라 10년선은 2010년 9월부터 계산돼요. <b>이탈</b> = 전달엔 위, 이번 달 아래로 마감. <b>복귀</b> = 다시 위로 마감.</li>
+        <li><b>검증 계산</b>: 탈출하면 현금(이자 0), 재진입하면 다시 지수 보유. 배당·세금·수수료는 넣지 않았어요. 「들고 있던 기간」 = 전체 달 중 지수를 들고 있던 달 비율.</li>
+        <li><b>갱신·알림</b>: Company Log 갱신 때마다 다시 계산하고, 월말 마감으로 탈출·재진입 신호가 새로 나오거나 코스닥이 10년선을 이탈·복귀하면 「이슬이의 시황 &amp; 리스크」 방에 알려요.</li>
+        <li>자료: 김탁 원칙과 같은 지수 월봉(2017년~ 네이버 증권, 그 이전 Yahoo Finance)</li>
+      </ul>
+      <!-- 목차 신호등 기준 — index.html 의 rkTocPark 계산과 같게 유지 -->
+      <p class="rk-lt-h"><b>목차 신호등</b> — 아래 중 가장 높은 단계 하나만 보여요 · 동그라미에 마우스를 올리면 이유가 나와요</p>
+      <table class="rk-tb rk-lt">
+        <thead><tr><th>신호등</th><th>언제</th></tr></thead>
+        <tbody>
+          <tr><td><span class="rk-tc rk-lv2" aria-hidden="true"></span> 빨강 · 위험</td><td>코스피 탈출 중(탈출 신호 뒤 아직 재진입 전)</td></tr>
+          <tr><td><span class="rk-tc rk-lv1" aria-hidden="true"></span> 노랑 · 판단 필요</td><td>코스피 월말 종가가 5개월선 아래 1개월(다음 달도 아래면 탈출) · 코스닥 10년선 아래</td></tr>
+          <tr><td><span class="rk-tc rk-lv0" aria-hidden="true"></span> 초록 · 문제 없음</td><td>위에 해당하는 것이 하나도 없음</td></tr>
+        </tbody>
+      </table>
+    </details>
+    </section>
+  </div>
+
+  <!-- MACRO (사용자 요청 12-04) — VIX · 하이일드 스프레드. 데이터 tools/macro.py → data/macro.json (정규·가벼운 실행마다).
+       VIX 단계 기준은 박세익 「VIX 25 넘으면 S&P 떨어진다」 백테스트(12-04). 하이일드 분석은 나중에 따로(사용자 12-04) -->
+  <div role="tabpanel" id="pane-macro" aria-labelledby="tab-macro" hidden>
+    <div class="mk-hd"><p class="mk-eb" id="macroSub"></p><h2 class="mk-h1">MACRO</h2>
+      <p class="mk-lead">시장 전체의 공포와 신용 온도 — VIX · 하이일드 스프레드</p>
+      <nav class="rk-toc" aria-label="MACRO 지표"><a href="#mc-vix" class="rk-ti"><span class="rk-tn">①</span>VIX<span class="rk-tc" id="mcTocVix"></span></a><a href="#mc-hy" class="rk-ti"><span class="rk-tn">②</span>하이일드 스프레드</a></nav></div>
+    <section class="rk-m" id="mc-vix" aria-labelledby="mcVixT">
+    <header class="rk-mh"><h2 class="rk-mt" id="mcVixT">VIX <span class="rk-st" id="vixSt"></span></h2>
+      <p class="rk-ml">S&amp;P500 옵션 값으로 잰 앞으로 30일 변동성 기대치 — 「공포 지수」. 25를 넘으면 조심 시작, 40을 넘으면 공포가 꼭대기</p></header>
+    <div class="mc-now" id="vixNow"></div>
+    <div class="mc-scale" id="vixScale"></div>
+    <div class="mc-ch" id="vixCh"></div>
+    <p class="rk-key"><span>━ VIX 종가 · 최근 3년</span><span class="mc-k25">┄ 25 조심</span><span class="mc-k40">┄ 30 · 40 공포</span></p>
+    <h3 class="rk-sec">단계별로 본 S&amp;P500 <span class="rk-sub">VIX가 그 선을 처음 넘은 날 기준(직전 20거래일은 아래) · 1990~2026 · 검증 12-04</span></h3>
+    <table class="rk-tb mc-tb">
+      <thead><tr><th>VIX가 처음 넘은 선</th><th>횟수</th><th>60거래일 뒤 오른 비율</th><th>60거래일 뒤 중앙</th><th>그사이 추가 하락 중앙</th><th>1년 뒤 오른 비율</th><th>읽는 법</th></tr></thead>
+      <tbody>
+        <tr><td>(평소 아무 날)</td><td>-</td><td>70%</td><td>+3.0%</td><td>-</td><td>81%</td><td>비교 기준</td></tr>
+        <tr><td><b>25</b></td><td>53</td><td class="rk-dn">54%</td><td>+1.3%</td><td class="rk-dn">-5.9%</td><td>63%</td><td>조심 시작 — 평소보다 약하고 추가 하락이 흔함(-10% 넘게 더 빠진 경우 29%)</td></tr>
+        <tr><td><b>30</b></td><td>36</td><td>66%</td><td>+4.8%</td><td>-4.3%</td><td>62%</td><td>공포 커짐 — 60일로는 평소와 비슷해짐</td></tr>
+        <tr><td><b>40</b></td><td>13</td><td class="rk-up">92%</td><td class="rk-up">+8.3%</td><td>-2.7%</td><td class="rk-up">85%</td><td>공포 꼭대기 — 오히려 반등 자리(1년 뒤 중앙 +24%)</td></tr>
+      </tbody>
+    </table>
+    <p class="rk-note">25를 처음 넘은 날 S&amp;P500은 이미 직전 20일 -3.9%, 1년 고점 대비 -7.1%(중앙)였어요 — 25는 하락이 시작됐다는 확인, 40은 공포가 다 반영된 자리 · 자료 Yahoo Finance(^VIX·^GSPC 일봉)</p>
+    </section>
+    <section class="rk-m" id="mc-hy" aria-labelledby="mcHyT">
+    <header class="rk-mh"><h2 class="rk-mt" id="mcHyT">하이일드 스프레드</h2>
+      <p class="rk-ml">미국 투기등급 회사채 금리가 국채보다 얼마나 높은지(ICE BofA US High Yield OAS) — 커지면 위험한 회사가 돈 빌리기 어려워지는 신호</p></header>
+    <div class="mc-now" id="hyNow"></div>
+    <div class="mc-ch" id="hyCh"></div>
+    <p class="rk-note">검증(12-04, 대체 지표 HYG/IEF 2007~): 스프레드는 주가와 <b>같이</b> 움직였고(같은 20일 상관 +0.73) 다음 20일 주가를 미리 알려 주지는 못했어요(상관 -0.06) — 확인용 지표 · 자세한 분석은 나중에 따로 · 자료 FRED BAMLH0A0HYM2(최근 3년만 공개)</p>
     </section>
   </div>
 
@@ -776,7 +850,9 @@ document.querySelector('#pane-risk .rk-toc').addEventListener('click', e => {   
 });
 fetch('data/risk.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
   RISK = d; if (!d) return;
-  const n = ['KOSPI', 'KOSDAQ'].filter(k => riskState(d[k]).cls === 'rk-red').length + d.leaders.filter(x => x.close <= x.line).length;
+  const n = ['KOSPI', 'KOSDAQ'].filter(k => riskState(d[k]).cls === 'rk-red').length + d.leaders.filter(x => x.close <= x.line).length
+    + (d.park && d.park.KOSPI.state === 'out' ? 1 : 0);   // 박세익: 코스피 탈출 중 (12-04)
+  parkToc(d.park);
   const tn = document.getElementById('tnRisk'); if (tn && n) tn.textContent = n;
   // 원칙별 목차 신호등 (사용자 요청 11-25): 빨강 = 축소 신호·주도주 탈락이 하나라도 / 노랑 = 신호 뒤 재진입 판단·상단 닿음·주도주 -20% / 초록 = 없음
   const tc = document.getElementById('rkTocKim');
@@ -846,6 +922,7 @@ function renderRisk() {
       return {time: s.q, position: 'aboveBar', shape: 'arrowDown', color: s.dd != null && s.dd > -15 ? cv('--sig') : cv('--text'), text: lab ? `${s.n}Q${String(s.y).slice(2)}` : ''}; }));
     ch.timeScale().fitContent();
   }
+  renderPark(D, opt, cv, nf);                       // ② 박세익 (12-04)
   const ld = document.getElementById('riskLd'); ld.innerHTML = '';
   const md = s => `${+s.slice(4, 6)}/${+s.slice(6)}`;
   for (const x of D.leaders) {
@@ -865,6 +942,148 @@ function renderRisk() {
     s.createPriceLine({price: x.line, color: cv('--down'), lineStyle: 0, lineWidth: 1, title: '-30%'});
     if (x.hit) s.setMarkers([{time: `${x.hit.slice(0, 4)}-${x.hit.slice(4, 6)}-${x.hit.slice(6)}`, position: 'belowBar', shape: 'arrowUp', color: cv('--down'), text: '탈락'}]);
     ch.timeScale().fitContent();
+  }
+}
+
+// ── 박세익의 리스크 관리 (사용자 요청 12-04) — data/risk.json park. 코스피 월봉 5개월선 탈출·재진입 + 코스닥 10년선
+function parkState(P) {
+  const k = P.KOSPI, q = P.KOSDAQ;
+  const ks = k.state === 'out' ? {st: '탈출 중', cls: 'rk-red', lv: 2} : k.below >= 1 ? {st: `주의 · 5개월선 아래 ${k.below}개월`, cls: 'rk-amb', lv: 1} : {st: '보유', cls: 'rk-calm', lv: 0};
+  const qs = q.below > 0 ? {st: `10년선 아래 ${q.below}개월째 · 복귀 대기`, cls: 'rk-amb', lv: 1} : {st: '10년선 위', cls: 'rk-calm', lv: 0};
+  return {ks, qs};
+}
+function parkToc(P) {
+  const tc = document.getElementById('rkTocPark'); if (!tc || !P) return;
+  const {ks, qs} = parkState(P), why = [];
+  if (ks.lv) why.push([ks.lv, `코스피 ${ks.st}`]);
+  if (qs.lv) why.push([qs.lv, `코스닥 ${qs.st} (${P.KOSDAQ.gap > 0 ? '+' : ''}${P.KOSDAQ.gap}%)`]);
+  const lv = Math.max(0, ...why.map(w => w[0])), nm = ['초록 · 문제 없음', '노랑 · 판단 필요', '빨강 · 위험'][lv];
+  tc.className = 'rk-tc rk-lv' + lv;
+  tc.title = nm + (why.length ? '\n' + why.map(w => '· ' + w[1]).join('\n') : '');
+  tc.setAttribute('role', 'img'); tc.setAttribute('aria-label', '신호등 ' + nm);
+}
+function renderPark(D, opt, cv, nf) {
+  const P = D.park; if (!P) return;
+  const k = P.KOSPI, q = P.KOSDAQ, {ks, qs} = parkState(P);
+  const pc = v => v == null ? '-' : (v > 0 ? '+' : '') + v.toFixed(1) + '%', ym = t => `${t.slice(0, 4)}년 ${+t.slice(5, 7)}월`, yd = t => `${t.slice(2, 4)}.${t.slice(5, 7)}`;
+  const two = k.bt.find(b => b.need === 2);
+  document.getElementById('parkWhy').innerHTML = `목적은 수익을 더 내는 게 아니라 <b>큰 하락을 피하는 것</b> · 검증(코스피 ${k.from.slice(0, 4)}~): 연수익 ${two.cagr}%(그냥 보유 ${two.bh_cagr}%) · 최대 낙폭 ${two.bh_mdd}% → <b>${two.mdd}%</b>`;
+  const mkt = document.getElementById('parkMkt'); mkt.innerHTML = '';
+  const chart = (el, rows, live, maName, ev) => {
+    const ch = LightweightCharts.createChart(el, {...opt, rightPriceScale: {mode: 1, borderVisible: false}, crosshair: {mode: 0}});   // 로그 눈금 — 2014년 값도 보이게
+    ch.timeScale().applyOptions({rightOffset: 5, tickMarkFormatter: t => typeof t === 'string' ? t.slice(0, 4) : String(t.year ?? new Date(t * 1000).getFullYear())});
+    const all = live ? [...rows, live] : rows;
+    const ma = ch.addLineSeries({color: cv('--ma20'), lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: ''});
+    ma.setData(all.filter(r => r[2]).map(r => ({time: r[0], value: r[2]})));
+    const c = ch.addLineSeries({color: cv('--text'), lineWidth: 2, priceLineVisible: false});
+    c.setData(all.map(r => ({time: r[0], value: r[1]})));
+    if (ev && ev.length) c.setMarkers(ev);
+    ch.timeScale().fitContent();
+  };
+  // 코스피
+  const kl = k.m[k.m.length - 1], kGap = (kl[1] / kl[2] - 1) * 100, lastEx = k.last;
+  const kLines = [`<b>${ym(kl[0])} 마감</b> ${nf(kl[1], 2)} · 5개월선 ${nf(kl[2], 2)} (<b class="${kGap < 0 ? 'rk-dn' : 'rk-up'}">${pc(kGap)}</b>)${k.below ? ` · 5개월선 아래 <b>${k.below}개월째</b>` : ''}`];
+  if (k.state === 'out' && lastEx) kLines.push(`<b>${ym(lastEx.t)} 말 탈출 신호</b> (${nf(lastEx.c, 2)}) — 그 뒤 ${pc((kl[1] / lastEx.c - 1) * 100)} · 재진입은 월말 종가가 5개월선 위로 마감할 때`);
+  else if (lastEx) kLines.push(`마지막 신호 ${ym(lastEx.t)} ${lastEx.type === 'exit' ? '탈출' : '재진입'} (${nf(lastEx.c, 2)})`);
+  if (k.live) kLines.push(`<span class="rk-live">${ym(k.live[0])} 진행 중</span>: 지금 ${nf(k.live[1], 2)} · 이번 달 5개월선 ${nf(k.live[2], 2)} → 이대로 마감하면 <b>${k.live[1] > k.live[2] ? '위 (재진입·유지)' : '아래'}</b>`);
+  const kRows = k.exits.slice().reverse().map(x => `<tr><td>${yd(x.t)}</td><td class="${x.r3 == null ? '' : x.r3 < 0 ? 'rk-dn' : 'rk-up'}">${pc(x.r3)}</td><td class="${x.r12 == null ? '' : x.r12 < 0 ? 'rk-dn' : 'rk-up'}">${pc(x.r12)}</td><td>${pc(x.low12)}</td><td>${x.back ? `${yd(x.back)} (${pc(x.back_r)})` : '아직'}</td></tr>`).join('');
+  const kb = document.createElement('div');
+  kb.innerHTML = `<h3 class="rk-h3">코스피 · 월봉 5개월선 <span class="rk-st ${ks.cls}">${ks.st}</span></h3><p class="rk-lines">${kLines.join('<br>')}</p>
+    <div class="rk-qc"></div>
+    <p class="rk-key"><span>━ 월말 종가</span><span class="rk-ke">━ 5개월선</span><span class="rk-ka">▼ 탈출</span><span>▲ 재진입</span><span>${k.m[0][0].slice(0, 4)}년~ · 로그 눈금 · 마지막 점은 이번 달 진행 중</span></p>
+    <details class="rk-hist"><summary>지난 탈출 ${k.exits.length}번 (${k.from.slice(0, 4)}년~)</summary>
+    <table class="rk-tb"><thead><tr><th>탈출(월말)</th><th>3개월 뒤</th><th>12개월 뒤</th><th>12개월 안 최저</th><th>재진입 (탈출 대비)</th></tr></thead><tbody>${kRows}</tbody></table></details>`;
+  mkt.appendChild(kb);
+  chart(kb.querySelector('.rk-qc'), k.m, k.live, '5개월선', k.ev.map((e, i, a) => e.type === 'exit'   // 글자는 마지막 탈출에만(겹침 방지) — 전체는 아래 표
+    ? {time: e.t, position: 'aboveBar', shape: 'arrowDown', color: cv('--text'), text: i === a.length - 1 || i === a.length - 2 && a[a.length - 1].type !== 'exit' ? '탈출' : ''}
+    : {time: e.t, position: 'belowBar', shape: 'arrowUp', color: cv('--muted'), text: ''}));
+  // 코스닥
+  const done = q.brk.filter(b => b.back != null), cur = q.brk.find(b => b.back == null);
+  const backs = done.map(b => b.back), deep = done.reduce((a, b) => b.deep < a.deep ? b : a, done[0] || {deep: 0, t: ''});
+  const ql = q.m[q.m.length - 1];
+  const qLines = [`<b>${ym(ql[0])} 마감</b> ${nf(ql[1], 2)} · 10년선 ${nf(ql[2], 2)} (<b class="${q.gap < 0 ? 'rk-dn' : 'rk-up'}">${pc(q.gap)}</b>)${cur ? ` · <b>${ym(cur.t)}</b> 이탈, 아래 ${q.below}개월째` : ''}`];
+  if (done.length) qLines.push(`지난 이탈 ${done.length}번 <b>모두 복귀</b> — 복귀까지 ${Math.min(...backs)}~${Math.max(...backs)}개월 · 가장 깊었던 때 10년선 대비 ${pc(deep.deep)}(${yd(deep.t)})`);
+  if (cur && cur.deep < deep.deep) qLines.push(`이번 이탈은 지금까지 <b>가장 깊어요</b> (${pc(Math.min(cur.deep, q.gap))})`);
+  if (q.live) qLines.push(`<span class="rk-live">${ym(q.live[0])} 진행 중</span>: 지금 ${nf(q.live[1], 2)} (10년선 대비 ${pc((q.live[1] / q.live[2] - 1) * 100)})`);
+  const qRows = q.brk.slice().reverse().map(b => `<tr><td>${yd(b.t)}</td><td>${pc(b.deep)}</td><td>${b.back == null ? '<b>아직 아래</b>' : b.back + '개월'}</td><td class="${b.r6 == null ? '' : b.r6 < 0 ? 'rk-dn' : 'rk-up'}">${pc(b.r6)}</td><td class="${b.r12 == null ? '' : b.r12 < 0 ? 'rk-dn' : 'rk-up'}">${pc(b.r12)}</td></tr>`).join('');
+  const qb = document.createElement('div');
+  qb.innerHTML = `<h3 class="rk-h3">코스닥 · 월봉 10년선 <span class="rk-st ${qs.cls}">${qs.st}</span></h3><p class="rk-lines">${qLines.join('<br>')}</p>
+    <div class="rk-qc"></div>
+    <p class="rk-key"><span>━ 월말 종가</span><span class="rk-ke">━ 10년선(120개월)</span><span class="rk-ka">▼ 이탈</span><span>${q.ma_from.slice(0, 4)}년~ (10년선 계산 가능한 때부터) · 로그 눈금</span></p>
+    <details class="rk-hist"><summary>지난 이탈 ${q.brk.length}번 (${q.ma_from.slice(0, 4)}년~)</summary>
+    <table class="rk-tb"><thead><tr><th>이탈(월말)</th><th>10년선 대비 가장 깊게</th><th>복귀까지</th><th>6개월 뒤</th><th>12개월 뒤</th></tr></thead><tbody>${qRows}</tbody></table></details>`;
+  mkt.appendChild(qb);
+  chart(qb.querySelector('.rk-qc'), q.m, q.live, '10년선', q.brk.map(b => ({time: b.t, position: 'aboveBar', shape: 'arrowDown', color: cv('--text'), text: b.back == null ? '이탈' : ''})));
+  // 검증
+  document.getElementById('parkBtSub').textContent = `코스피 월봉 ${k.from.slice(0, 4)}.${k.from.slice(5, 7)}~${k.to.slice(0, 4)}.${k.to.slice(5, 7)} · 탈출하면 현금(이자 0)`;
+  const r12 = done.filter(b => b.r12 != null);
+  document.getElementById('parkBt').innerHTML = `<div><h3 class="rk-h3">코스피 · 몇 달 아래면 탈출?</h3>
+    <table class="rk-tb"><thead><tr><th>방법</th><th>연수익</th><th>최대 낙폭</th><th>탈출</th><th>들고 있던 기간</th></tr></thead><tbody>
+    <tr><td>그냥 보유</td><td>${two.bh_cagr}%</td><td class="rk-dn">${two.bh_mdd}%</td><td>-</td><td>100%</td></tr>
+    ${k.bt.map(b => `<tr class="${b.need === 2 ? 'pk-on' : ''}"><td>${b.need}개월 연속 아래${b.need === 2 ? ' <b>(원칙)</b>' : ''}</td><td>${b.cagr}%</td><td class="rk-dn">${b.mdd}%</td><td>${b.exits}번</td><td>${b.inv}%</td></tr>`).join('')}
+    </tbody></table>
+    <p class="rk-note">2개월 규칙은 수익은 그냥 보유와 비슷하게 지키면서 최대 낙폭을 줄였어요(1997·2000·2008·2021년 큰 하락 회피). 대신 헛탈출이 잦아요 — 탈출 뒤 3개월 안에 다시 오른 경우가 절반 가까이. 3개월로 늦추면 오히려 나빠져요.</p></div>
+    <div><h3 class="rk-h3">코스닥 · 10년선 이탈 뒤</h3>
+    <table class="rk-tb"><thead><tr><th>지난 이탈</th><th>값</th></tr></thead><tbody>
+    <tr><td>복귀한 경우</td><td>${done.length} / ${done.length}번</td></tr>
+    <tr><td>복귀까지</td><td>${backs.length ? `${Math.min(...backs)}~${Math.max(...backs)}개월 (중앙 ${backs.slice().sort((a, b) => a - b)[Math.floor(backs.length / 2)]}개월)` : '-'}</td></tr>
+    <tr><td>12개월 뒤 오른 경우</td><td>${r12.filter(b => b.r12 > 0).length} / ${r12.length}번</td></tr>
+    <tr><td>10년선 대비 가장 깊게</td><td class="rk-dn">${pc(deep.deep)} (${yd(deep.t)})</td></tr>
+    </tbody></table>
+    <p class="rk-note">10년선은 2010년 9월부터 계산돼 2000년대 닷컴 붕괴 같은 큰 하락기는 검증하지 못했어요. 표본 ${done.length}번 — 「반드시」라기보다 지금까지는 그랬다는 기록이에요.</p></div>`;
+}
+
+// ── MACRO 탭 (사용자 요청 12-04) — data/macro.json. VIX 단계 · 하이일드 스프레드 추이. 차트는 탭을 처음 열 때
+let MACRO = null, macroDrawn = false;
+const vixStage = v => v >= 40 ? {st: '공포 꼭대기 · 반등 자리', cls: 'rk-red', lv: 2} : v >= 30 ? {st: '공포 커짐', cls: 'rk-red', lv: 2} : v >= 25 ? {st: '조심 시작', cls: 'rk-amb', lv: 1} : {st: '평상', cls: 'rk-calm', lv: 0};
+document.querySelector('#pane-macro .rk-toc').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a) return; e.preventDefault();
+  document.querySelector(a.getAttribute('href')).scrollIntoView({behavior: 'smooth', block: 'start'});
+});
+fetch('data/macro.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+  MACRO = d; if (!d || !d.vix) return;
+  const v = d.vix.v[d.vix.v.length - 1], s = vixStage(v), tc = document.getElementById('mcTocVix');
+  tc.className = 'rk-tc rk-lv' + s.lv; tc.title = `VIX ${v} · ${s.st}`; tc.setAttribute('role', 'img'); tc.setAttribute('aria-label', 'VIX ' + s.st);
+  if (!document.getElementById('pane-macro').hidden) renderMacro();
+}).catch(() => {});
+function renderMacro() {
+  if (!MACRO || macroDrawn) return; macroDrawn = true;
+  const D = MACRO, cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const md = t => `${+t.slice(5, 7)}.${t.slice(8)}`;
+  document.getElementById('macroSub').textContent = D.updated.slice(2).replace(/-/g, '.') + ' 갱신';
+  const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif'},
+    grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, handleScroll: false, handleScale: false,
+    rightPriceScale: {borderVisible: false}, crosshair: {mode: 0}};
+  const line = (el, d, v) => {
+    const ch = LightweightCharts.createChart(el, opt);
+    const s = ch.addLineSeries({color: cv('--text'), lineWidth: 2, priceLineVisible: false});
+    s.setData(d.map((t, i) => ({time: t, value: v[i]})));
+    ch.timeScale().fitContent();
+    return s;
+  };
+  if (D.vix) {
+    const {d, v} = D.vix, n = v.length, cur = v[n - 1], s = vixStage(cur);
+    const st = document.getElementById('vixSt'); st.textContent = s.st; st.className = 'rk-st ' + s.cls;
+    const yr = v.slice(-252), pct = Math.round(yr.filter(x => x <= cur).length / yr.length * 100);
+    let run = 0; while (run < n && v[n - 1 - run] >= 25) run++;
+    const f = D.vix.first25, fi = f ? d.indexOf(f) : -1;
+    document.getElementById('vixNow').innerHTML = `<span class="mc-v">${cur.toFixed(2)}</span><span class="mc-ln">${md(d[n - 1])} 종가(미국) · 전일 ${v[n - 2].toFixed(2)} · 최근 1년 중 <b>${pct}%</b> 지점 · 1년 범위 ${Math.min(...yr).toFixed(1)}~${Math.max(...yr).toFixed(1)}<br>`
+      + (run ? `25 위 <b>${run}거래일째</b>` : f ? `마지막으로 25를 처음 넘은 날 <b>${f.slice(2).replace(/-/g, '.')}</b> (${n - 1 - fi}거래일 전)` : '최근 3년 25 첫 돌파 없음') + `</span>`;
+    const W = 50, at = x => Math.min(100, x / W * 100);
+    document.getElementById('vixScale').innerHTML = `<div class="mc-f mc-lv${s.lv}" style="width:${at(cur)}%"></div>`
+      + [[25, '25 조심'], [30, '30'], [40, '40 공포 꼭대기']].map(([x, l]) => `<div class="mc-t" style="left:${at(x)}%"><span>${l}</span></div>`).join('')
+      + `<div class="mc-cur" style="left:${at(cur)}%" title="지금 ${cur}"></div><span class="mc-0">0</span><span class="mc-50">50+</span>`;
+    const ls = line(document.getElementById('vixCh'), d, v);
+    ls.createPriceLine({price: 25, color: cv('--sig'), lineStyle: 2, lineWidth: 1, title: '25'});
+    ls.createPriceLine({price: 30, color: cv('--up'), lineStyle: 2, lineWidth: 1, title: '30'});
+    ls.createPriceLine({price: 40, color: cv('--up'), lineStyle: 2, lineWidth: 1, title: '40'});
+  }
+  if (D.hy) {
+    const {d, v} = D.hy, n = v.length, cur = v[n - 1], yr = v.slice(-252), b20 = v[Math.max(0, n - 21)];
+    const bp = Math.round((cur - b20) * 100);
+    document.getElementById('hyNow').innerHTML = `<span class="mc-v">${cur.toFixed(2)}%</span><span class="mc-ln">${md(d[n - 1])} · 한 달(20거래일) 전 ${b20.toFixed(2)}% → <b>${bp > 0 ? '+' : ''}${bp}bp ${bp > 0 ? '벌어짐' : bp < 0 ? '좁아짐' : '그대로'}</b><br>`
+      + `최근 1년 범위 ${Math.min(...yr).toFixed(2)}~${Math.max(...yr).toFixed(2)}% · 3년 범위 ${Math.min(...v).toFixed(2)}~${Math.max(...v).toFixed(2)}%</span>`;
+    line(document.getElementById('hyCh'), d, v);
   }
 }
 
@@ -1155,7 +1374,7 @@ document.getElementById('stToc')?.addEventListener('click', e => {
 });
 
 // 탭: 종목 목록 / 의견 전환 / 강도·거래량 신호 / 실적 캘린더 (주소 끝 #flips · #signals · #earn 으로 바로 열기)
-const TABS = ['home', 'list', 'flips', 'signals', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'risk', 'ai', 'stock'];
+const TABS = ['home', 'list', 'flips', 'signals', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'risk', 'macro', 'ai', 'stock'];
 var UPDATED = '';   // 데이터 갱신 시각 — 종목 목록 개수 옆에 표시
 let stOrigin = 'list', stInApp = false;            // 종목 칸을 열기 전 보던 탭 · 앱 안에서 눌러 연 것인지(돌아가기 = 뒤로)
 function showTab(t) {
@@ -1173,6 +1392,7 @@ function showTab(t) {
   if (t === 'stock') stOpen(stSub);
   TABS.forEach(k => { document.getElementById('pane-' + k).hidden = k !== t; });
   if (t === 'risk') renderRisk();
+  if (t === 'macro') renderMacro();
   if (t === 'cycle' && window.cyRender) cyRender();
   if (t === 'theme') tmOpen(tmSub);
   if (t !== 'stock') { try { sessionStorage.setItem('cl-tab', t); } catch (e) {} }     // 종목 페이지 '← 종목 목록'이 이 탭으로 돌아오게
@@ -1253,7 +1473,7 @@ fetch('data/theme/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : 
 
 // 폰 메뉴: 탭 버튼을 그대로 옮겨 '현재 메뉴 ▾' 와 펼침 목록을 만든다 (숫자 배지는 탭 버튼 것을 복사)
 const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '소곤소곤 /추가 로 넣은 종목', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래',
-  edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '분기봉 엔벨로프 경보 · 주도주 -30%', ai: '기업분석·입문 가이드·산업분석 리포트', cycle: '10·20·60일선 순서로 본 스테이지 ①~⑥'};
+  edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '김탁 분기봉 경보 · 박세익 월봉 5개월선·10년선', macro: 'VIX 단계 · 하이일드 스프레드', ai: '기업분석·입문 가이드·산업분석 리포트', cycle: '10·20·60일선 순서로 본 스테이지 ①~⑥'};
 // 메뉴 아이콘 — 막연한 은유 말고 그 화면의 실물 모양: 리포트 문서 · 상향↔하향 화살표 · 거래량 막대 · 올라가는 이평선 · 달력 · 거르는 깔때기
 const MENU_ICON = {
   list: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/>',
@@ -1268,6 +1488,7 @@ const MENU_ICON = {
   cycle: '<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M19.8 3.8v3.6h-3.6"/><circle cx="12" cy="12" r="1.6"/>',   // 대순환: 한 바퀴 도는 화살표
   'g-chart': '<path d="M7 3v18M17 3v18"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="5" width="5" height="10" rx="1"/>',   // 차트 묶음: 캔들 두 개
   risk: '<path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5"/><path d="M12 17.3v.1"/>',
+  macro: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z"/>',   // MACRO: 지구본(세계 시장)
   ai: '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M8.5 17.5v-3M12 17.5v-6M15.5 17.5v-4.5"/>'};   // AI 분석: 분석 리포트 한 장(막대 그림이 든 문서)   // 리스크: 삼각 경고 표지판 (사용자 결정 11-25 B안)
 const micon = t => `<span class="mi mi-${t}" aria-hidden="true"><svg viewBox="0 0 24 24">${MENU_ICON[t] || ''}</svg></span>`;
 document.querySelectorAll('.tabs [role=tab]').forEach(b => b.insertAdjacentHTML('afterbegin', micon(b.dataset.tab)));
@@ -1291,7 +1512,7 @@ const MENU_GROUPS = [
   {g: 'stock', nm: '종목', ico: 'list', tabs: ['list', 'flips', 'ai']},
   {g: 'chart', nm: '차트', ico: 'g-chart', tabs: ['signals', 'edge', 'cycle']},
   {g: 'earn', nm: '실적', ico: 'earn', tabs: ['earn', 'scr']},
-  {g: 'mkt', nm: '시장', ico: 'theme', tabs: ['theme', 'risk']},
+  {g: 'mkt', nm: '시장', ico: 'theme', tabs: ['theme', 'risk', 'macro']},
   {g: 'watch', tabs: ['watch']},            // 단독
 ];
 let menuOpenG = null;                       // 펼친 대메뉴 (좁은 화면·누른 경우)

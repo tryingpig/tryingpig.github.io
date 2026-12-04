@@ -1524,71 +1524,71 @@ body.t3 #watchList .list li:hover { background: var(--surface) !important; }
 }
 
 /* ── 리스크 관리 탭 (사용자 요청 11-25) — 이름은 rk- 로 시작(사이트의 .st·.pos 등과 안 겹치게) ── */
-#pane-risk .rk-sec { font-size: 22px; letter-spacing: -.02em; margin: 44px 0 0; padding: 14px 0; border-top: 1.5px solid var(--text); border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-#pane-risk .rk-sec .rk-sub { font-size: 13px; font-weight: 400; color: var(--muted); }
-#pane-risk .rk-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
-#pane-risk .rk-steps li { padding: 16px 14px 16px 0; }
-#pane-risk .rk-steps li + li { padding-left: 14px; border-left: 1px solid var(--line); }
-#pane-risk .rk-steps .rk-n { font-size: 12px; color: var(--muted); }
-#pane-risk .rk-steps b { display: block; font-size: 16px; margin: 0 0 6px; }
-#pane-risk .rk-steps .rk-d { font-size: 13px; color: var(--text-2); }
-#pane-risk .rk-why { margin: 14px 0 0; font-size: 15px; }
-#pane-risk .rk-why b { color: var(--sig); }
-#pane-risk .rk-src { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
-#pane-risk .rk-src a { color: inherit; }
-#pane-risk .rk-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
-#pane-risk .rk-two > div { min-width: 0; padding-top: 16px; }
-#pane-risk .rk-h3 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-#pane-risk .rk-st { font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1.5px solid currentColor; }
-#pane-risk .rk-st.rk-red { color: var(--up); } #pane-risk .rk-st.rk-amb { color: var(--sig); } #pane-risk .rk-st.rk-calm { color: var(--muted); }
-#pane-risk .rk-lines { margin: 8px 0 0; font-size: 14px; color: var(--text-2); line-height: 1.6; }
-#pane-risk .rk-lines b { color: var(--text); }
-#pane-risk .rk-live { color: var(--sig); font-weight: 700; }
-#pane-risk .rk-qc { height: 300px; margin-top: 12px; }
-#pane-risk .rk-key { font-size: 12px; color: var(--muted); margin: 6px 0 0; display: flex; gap: 12px; flex-wrap: wrap; }
-#pane-risk .rk-key .rk-ke { color: var(--ma20); } #pane-risk .rk-key .rk-ka { color: var(--text); } #pane-risk .rk-key .rk-kf { color: var(--sig); }
-#pane-risk details.rk-hist { margin-top: 10px; font-size: 13px; }
-#pane-risk details.rk-hist summary { cursor: pointer; color: var(--text-2); }
-#pane-risk .rk-tb { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
-#pane-risk .rk-tb th, #pane-risk .rk-tb td { text-align: right; padding: 5px 4px; border-bottom: 1px solid var(--line); }
-#pane-risk .rk-tb th:first-child, #pane-risk .rk-tb td:first-child, #pane-risk .rk-tb th:last-child, #pane-risk .rk-tb td:last-child { text-align: left; }
-#pane-risk .rk-tb th { color: var(--muted); font-weight: 400; }
-#pane-risk .rk-fa { color: var(--sig); } #pane-risk .rk-dn { color: var(--down); } #pane-risk .rk-up { color: var(--up); }
-#pane-risk .rk-lc { height: 170px; margin-top: 10px; }
-#pane-risk .rk-gauge { position: relative; height: 8px; background: var(--line); border-radius: 4px; margin-top: 12px; }
-#pane-risk .rk-gauge .rk-gf { position: absolute; left: 0; top: 0; bottom: 0; background: var(--down); border-radius: 4px; }
-#pane-risk .rk-gauge .rk-gm { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
-#pane-risk .rk-gl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
-#pane-risk .rk-note { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
-#pane-risk details.rk-how { margin-top: 44px; border-top: 1.5px solid var(--text); padding-top: 14px; font-size: 14px; }
-#pane-risk details.rk-how summary { cursor: pointer; font-weight: 700; font-size: 16px; }
-#pane-risk details.rk-how li { margin: 6px 0; color: var(--text-2); }
+:is(#pane-risk, #pane-macro) .rk-sec { font-size: 22px; letter-spacing: -.02em; margin: 44px 0 0; padding: 14px 0; border-top: 1.5px solid var(--text); border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+:is(#pane-risk, #pane-macro) .rk-sec .rk-sub { font-size: 13px; font-weight: 400; color: var(--muted); }
+:is(#pane-risk, #pane-macro) .rk-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
+:is(#pane-risk, #pane-macro) .rk-steps li { padding: 16px 14px 16px 0; }
+:is(#pane-risk, #pane-macro) .rk-steps li + li { padding-left: 14px; border-left: 1px solid var(--line); }
+:is(#pane-risk, #pane-macro) .rk-steps .rk-n { font-size: 12px; color: var(--muted); }
+:is(#pane-risk, #pane-macro) .rk-steps b { display: block; font-size: 16px; margin: 0 0 6px; }
+:is(#pane-risk, #pane-macro) .rk-steps .rk-d { font-size: 13px; color: var(--text-2); }
+:is(#pane-risk, #pane-macro) .rk-why { margin: 14px 0 0; font-size: 15px; }
+:is(#pane-risk, #pane-macro) .rk-why b { color: var(--sig); }
+:is(#pane-risk, #pane-macro) .rk-src { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+:is(#pane-risk, #pane-macro) .rk-src a { color: inherit; }
+:is(#pane-risk, #pane-macro) .rk-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+:is(#pane-risk, #pane-macro) .rk-two > div { min-width: 0; padding-top: 16px; }
+:is(#pane-risk, #pane-macro) .rk-h3 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+:is(#pane-risk, #pane-macro) .rk-st { font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1.5px solid currentColor; }
+:is(#pane-risk, #pane-macro) .rk-st.rk-red { color: var(--up); } :is(#pane-risk, #pane-macro) .rk-st.rk-amb { color: var(--sig); } :is(#pane-risk, #pane-macro) .rk-st.rk-calm { color: var(--muted); }
+:is(#pane-risk, #pane-macro) .rk-lines { margin: 8px 0 0; font-size: 14px; color: var(--text-2); line-height: 1.6; }
+:is(#pane-risk, #pane-macro) .rk-lines b { color: var(--text); }
+:is(#pane-risk, #pane-macro) .rk-live { color: var(--sig); font-weight: 700; }
+:is(#pane-risk, #pane-macro) .rk-qc { height: 300px; margin-top: 12px; }
+:is(#pane-risk, #pane-macro) .rk-key { font-size: 12px; color: var(--muted); margin: 6px 0 0; display: flex; gap: 12px; flex-wrap: wrap; }
+:is(#pane-risk, #pane-macro) .rk-key .rk-ke { color: var(--ma20); } :is(#pane-risk, #pane-macro) .rk-key .rk-ka { color: var(--text); } :is(#pane-risk, #pane-macro) .rk-key .rk-kf { color: var(--sig); }
+:is(#pane-risk, #pane-macro) details.rk-hist { margin-top: 10px; font-size: 13px; }
+:is(#pane-risk, #pane-macro) details.rk-hist summary { cursor: pointer; color: var(--text-2); }
+:is(#pane-risk, #pane-macro) .rk-tb { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+:is(#pane-risk, #pane-macro) .rk-tb th, :is(#pane-risk, #pane-macro) .rk-tb td { text-align: right; padding: 5px 4px; border-bottom: 1px solid var(--line); }
+:is(#pane-risk, #pane-macro) .rk-tb th:first-child, :is(#pane-risk, #pane-macro) .rk-tb td:first-child, :is(#pane-risk, #pane-macro) .rk-tb th:last-child, :is(#pane-risk, #pane-macro) .rk-tb td:last-child { text-align: left; }
+:is(#pane-risk, #pane-macro) .rk-tb th { color: var(--muted); font-weight: 400; }
+:is(#pane-risk, #pane-macro) .rk-fa { color: var(--sig); } :is(#pane-risk, #pane-macro) .rk-dn { color: var(--down); } :is(#pane-risk, #pane-macro) .rk-up { color: var(--up); }
+:is(#pane-risk, #pane-macro) .rk-lc { height: 170px; margin-top: 10px; }
+:is(#pane-risk, #pane-macro) .rk-gauge { position: relative; height: 8px; background: var(--line); border-radius: 4px; margin-top: 12px; }
+:is(#pane-risk, #pane-macro) .rk-gauge .rk-gf { position: absolute; left: 0; top: 0; bottom: 0; background: var(--down); border-radius: 4px; }
+:is(#pane-risk, #pane-macro) .rk-gauge .rk-gm { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+:is(#pane-risk, #pane-macro) .rk-gl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+:is(#pane-risk, #pane-macro) .rk-note { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+:is(#pane-risk, #pane-macro) details.rk-how { margin-top: 44px; border-top: 1.5px solid var(--text); padding-top: 14px; font-size: 14px; }
+:is(#pane-risk, #pane-macro) details.rk-how summary { cursor: pointer; font-weight: 700; font-size: 16px; }
+:is(#pane-risk, #pane-macro) details.rk-how li { margin: 6px 0; color: var(--text-2); }
 @media (max-width: 760px) {
-  #pane-risk .rk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #pane-risk .rk-steps li:nth-child(3) { padding-left: 0; border-left: 0; }
-  #pane-risk .rk-two { grid-template-columns: minmax(0, 1fr); }
-  #pane-risk .rk-qc { height: 240px; }
+  :is(#pane-risk, #pane-macro) .rk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(#pane-risk, #pane-macro) .rk-steps li:nth-child(3) { padding-left: 0; border-left: 0; }
+  :is(#pane-risk, #pane-macro) .rk-two { grid-template-columns: minmax(0, 1fr); }
+  :is(#pane-risk, #pane-macro) .rk-qc { height: 240px; }
 }
 /* 리스크 관리 — 원칙별 묶음(① 김탁 …) + 맨 위 목차 (사용자 요청 11-25) */
-#pane-risk .rk-toc { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; }
-#pane-risk .rk-ti { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
-#pane-risk .rk-ti:hover { border-bottom-color: var(--text); }
-#pane-risk .rk-tn { color: var(--muted); font-weight: 400; }
-#pane-risk .rk-tc { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-left: 2px; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }   /* 신호등 */
-#pane-risk .rk-tc.rk-lv2 { background: var(--up); } #pane-risk .rk-tc.rk-lv1 { background: var(--imp-line); } #pane-risk .rk-tc.rk-lv0 { background: var(--fl-i); }
-#pane-risk .rk-tc:not([class*=rk-lv]) { display: none; }
-#pane-risk .rk-m { margin-top: 40px; scroll-margin-top: 70px; }
-#pane-risk .rk-mh { border-top: 3px solid var(--text); padding-top: 18px; }
-#pane-risk .rk-me { margin: 0 0 4px; font-size: 12.5px; color: var(--muted); }
-#pane-risk .rk-mt { margin: 0; font-size: 28px; letter-spacing: -.03em; line-height: 1.25; }
-#pane-risk .rk-ml { margin: 8px 0 0; font-size: 14.5px; color: var(--text-2); }
-#pane-risk h3.rk-sec { font-size: 19px; margin-top: 32px; border-top-width: 1px; }
-#pane-risk details.rk-how { margin-top: 32px; border-top-width: 1px; }
-#pane-risk .rk-lt-h { margin: 16px 0 0; font-size: 14px; color: var(--text-2); }
-#pane-risk .rk-lt { max-width: 760px; font-size: 13.5px; }
-#pane-risk .rk-lt th, #pane-risk .rk-lt td { text-align: left !important; vertical-align: top; padding: 7px 8px 7px 0; }
-#pane-risk .rk-lt td:first-child { white-space: nowrap; font-weight: 600; color: var(--text); }
-#pane-risk .rk-lt .rk-tc { vertical-align: -1px; margin: 0 4px 0 2px; }
+:is(#pane-risk, #pane-macro) .rk-toc { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; }
+:is(#pane-risk, #pane-macro) .rk-ti { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+:is(#pane-risk, #pane-macro) .rk-ti:hover { border-bottom-color: var(--text); }
+:is(#pane-risk, #pane-macro) .rk-tn { color: var(--muted); font-weight: 400; }
+:is(#pane-risk, #pane-macro) .rk-tc { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-left: 2px; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }   /* 신호등 */
+:is(#pane-risk, #pane-macro) .rk-tc.rk-lv2 { background: var(--up); } :is(#pane-risk, #pane-macro) .rk-tc.rk-lv1 { background: var(--imp-line); } :is(#pane-risk, #pane-macro) .rk-tc.rk-lv0 { background: var(--fl-i); }
+:is(#pane-risk, #pane-macro) .rk-tc:not([class*=rk-lv]) { display: none; }
+:is(#pane-risk, #pane-macro) .rk-m { margin-top: 40px; scroll-margin-top: 70px; }
+:is(#pane-risk, #pane-macro) .rk-mh { border-top: 3px solid var(--text); padding-top: 18px; }
+:is(#pane-risk, #pane-macro) .rk-me { margin: 0 0 4px; font-size: 12.5px; color: var(--muted); }
+:is(#pane-risk, #pane-macro) .rk-mt { margin: 0; font-size: 28px; letter-spacing: -.03em; line-height: 1.25; }
+:is(#pane-risk, #pane-macro) .rk-ml { margin: 8px 0 0; font-size: 14.5px; color: var(--text-2); }
+:is(#pane-risk, #pane-macro) h3.rk-sec { font-size: 19px; margin-top: 32px; border-top-width: 1px; }
+:is(#pane-risk, #pane-macro) details.rk-how { margin-top: 32px; border-top-width: 1px; }
+:is(#pane-risk, #pane-macro) .rk-lt-h { margin: 16px 0 0; font-size: 14px; color: var(--text-2); }
+:is(#pane-risk, #pane-macro) .rk-lt { max-width: 760px; font-size: 13.5px; }
+:is(#pane-risk, #pane-macro) .rk-lt th, :is(#pane-risk, #pane-macro) .rk-lt td { text-align: left !important; vertical-align: top; padding: 7px 8px 7px 0; }
+:is(#pane-risk, #pane-macro) .rk-lt td:first-child { white-space: nowrap; font-weight: 600; color: var(--text); }
+:is(#pane-risk, #pane-macro) .rk-lt .rk-tc { vertical-align: -1px; margin: 0 4px 0 2px; }
 /* 상단 바 로고 (사용자 결정 11-25 D안: 빌딩 + 상승선, 🏢 이모지 대신) */
 .brand { display: inline-flex; align-items: center; gap: 7px; }
 .brand .logo { width: 22px; height: 22px; flex: none; }
@@ -2062,3 +2062,34 @@ body.nav-compact .gnav { display: none; }
 .cyp-list { border-top: 0; }
 .cyp-hd { font-size: 15px; font-weight: 700; color: var(--text); border-bottom: 1.5px solid var(--mk-th, var(--text)); padding: 10px 4px; }
 .cyp-hd small { font-size: 11px; font-weight: 500; color: var(--muted); }
+
+/* 박세익의 리스크 관리 (12-04) — 검증 표에서 원칙 줄 강조 */
+#pane-risk .rk-tb tr.pk-on td { background: var(--surface); font-weight: 600; }
+/* MACRO 탭 (사용자 요청 12-04) — 지금 값 크게 + 0~50 눈금 막대 + 차트 */
+#pane-macro .rk-mt { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#pane-macro .rk-mt .rk-st { font-size: 13px; letter-spacing: 0; }
+#pane-macro .mc-now { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; margin-top: 18px; }
+#pane-macro .mc-v { font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+#pane-macro .mc-ln { font-size: 14px; color: var(--text-2); line-height: 1.6; }
+#pane-macro .mc-ln b { color: var(--text); }
+#pane-macro .mc-scale { position: relative; height: 8px; background: var(--line); border-radius: 4px; margin: 20px 0 34px; max-width: 760px; }
+#pane-macro .mc-f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--muted); }
+#pane-macro .mc-f.mc-lv1 { background: var(--sig); } #pane-macro .mc-f.mc-lv2 { background: var(--up); }
+#pane-macro .mc-t { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text-2); }
+#pane-macro .mc-t span, #pane-macro .mc-0, #pane-macro .mc-50 { position: absolute; top: 18px; font-size: 11.5px; color: var(--muted); white-space: nowrap; transform: translateX(-50%); }
+#pane-macro .mc-0 { left: 0; transform: none; } #pane-macro .mc-50 { right: 0; transform: none; }
+#pane-macro .mc-cur { position: absolute; top: -6px; width: 14px; height: 20px; margin-left: -7px; border-radius: 4px; background: var(--text); box-shadow: 0 0 0 2px var(--bg, #fff); }
+#pane-macro .mc-ch { height: 280px; margin-top: 8px; }
+#pane-macro .mc-k25 { color: var(--sig); } #pane-macro .mc-k40 { color: var(--up); }
+#pane-macro .mc-tb { max-width: 100%; font-size: 13.5px; }
+#pane-macro .mc-tb td:last-child { color: var(--text-2); }
+#pane-macro .rk-note b { color: var(--text); }
+@media (max-width: 760px) {
+  #pane-macro .mc-v { font-size: 36px; }
+  #pane-macro .mc-ch { height: 220px; }
+  #pane-macro .mc-tb { display: block; overflow-x: auto; }
+  #pane-macro .mc-tb th, #pane-macro .mc-tb td { white-space: nowrap; }
+  #pane-macro .mc-tb td:last-child { white-space: normal; min-width: 230px; }
+  #pane-macro .mc-50 { display: none; }
+  #pane-macro .mc-t span { font-size: 10.5px; }
+}

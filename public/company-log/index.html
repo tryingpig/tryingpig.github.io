@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261204a">
+<link rel="stylesheet" href="assets/style.css?v=20261204b">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -317,7 +317,7 @@
        데이터 tools/risk.py → data/risk.json (정규·가벼운 실행마다), 상태가 바뀌면 시황&리스크 방 알림 -->
   <div role="tabpanel" id="pane-risk" aria-labelledby="tab-risk" hidden>
     <div class="mk-hd"><p class="mk-eb" id="riskSub"></p><h2 class="mk-h1">리스크 관리</h2>
-      <p class="mk-lead">원칙별로 지금 켜진 위험 신호를 모아 봐요 · 새 원칙은 아래에 하나씩 더해요</p>
+      <p class="mk-lead">원칙별로 지금 켜진 위험 신호를 봐요 · 위 목차로 원칙 페이지를 바꿔요</p>
       <nav class="rk-toc" aria-label="리스크 관리 원칙"><a href="#rk-kimtak" class="rk-ti"><span class="rk-tn">①</span>김탁의 리스크 관리<span class="rk-tc" id="rkTocKim"></span></a><a href="#rk-park" class="rk-ti"><span class="rk-tn">②</span>박세익의 리스크 관리<span class="rk-tc" id="rkTocPark"></span></a></nav></div>
     <!-- 원칙 ① 김탁 — 다른 리스크 관리 원칙은 이 section 을 본떠 아래에 이어 붙인다 (사용자 요청 11-25) -->
     <section class="rk-m" id="rk-kimtak" aria-labelledby="rkKimT">
@@ -844,9 +844,19 @@ function edgeBadge(s) {
 
 // 리스크 관리 탭 (사용자 요청 11-25) — data/risk.json. 차트는 탭을 처음 열 때 그린다(숨은 칸에선 크기가 0)
 let RISK = null, riskDrawn = false;
-document.querySelector('#pane-risk .rk-toc').addEventListener('click', e => {   // 목차: 주소 #를 바꾸면 탭이 바뀌므로 스크롤만
+// 원칙별 페이지 (사용자 요청 12-04): 목차를 누르면 그 원칙만 보이고 나머지는 숨김(아래로 이어 붙이지 않음). 고른 것은 기기에 기억.
+// 차트는 모두 보이는 상태에서 그린 뒤 숨겨야 크기가 맞아서, 그리기가 끝난 뒤(renderRisk·renderMacro 끝)에 처음 적용한다.
+function rkPage(pane, id) {
+  const P = document.getElementById(pane), secs = [...P.querySelectorAll(':scope > .rk-m')];
+  if (!id) { try { id = localStorage.getItem('cl-pg-' + pane); } catch (e) {} }
+  if (!secs.some(x => x.id === id)) id = secs[0].id;
+  secs.forEach(x => { x.hidden = x.id !== id; });
+  P.querySelectorAll('.rk-toc a').forEach(a => { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  try { localStorage.setItem('cl-pg-' + pane, id); } catch (e) {}
+}
+document.querySelector('#pane-risk .rk-toc').addEventListener('click', e => {   // 목차 = 페이지 전환 (주소 #는 안 바꿈 — 바꾸면 탭이 바뀜)
   const a = e.target.closest('a'); if (!a) return; e.preventDefault();
-  document.querySelector(a.getAttribute('href')).scrollIntoView({behavior: 'smooth', block: 'start'});
+  rkPage('pane-risk', a.getAttribute('href').slice(1));
 });
 fetch('data/risk.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
   RISK = d; if (!d) return;
@@ -943,6 +953,7 @@ function renderRisk() {
     if (x.hit) s.setMarkers([{time: `${x.hit.slice(0, 4)}-${x.hit.slice(4, 6)}-${x.hit.slice(6)}`, position: 'belowBar', shape: 'arrowUp', color: cv('--down'), text: '탈락'}]);
     ch.timeScale().fitContent();
   }
+  rkPage('pane-risk');                              // 다 그린 뒤 원칙 페이지 하나만 보이게 (12-04)
 }
 
 // ── 박세익의 리스크 관리 (사용자 요청 12-04) — data/risk.json park. 코스피 월봉 5개월선 탈출·재진입 + 코스닥 10년선
@@ -1038,7 +1049,7 @@ let MACRO = null, macroDrawn = false;
 const vixStage = v => v >= 40 ? {st: '공포 꼭대기 · 반등 자리', cls: 'rk-red', lv: 2} : v >= 30 ? {st: '공포 커짐', cls: 'rk-red', lv: 2} : v >= 25 ? {st: '조심 시작', cls: 'rk-amb', lv: 1} : {st: '평상', cls: 'rk-calm', lv: 0};
 document.querySelector('#pane-macro .rk-toc').addEventListener('click', e => {
   const a = e.target.closest('a'); if (!a) return; e.preventDefault();
-  document.querySelector(a.getAttribute('href')).scrollIntoView({behavior: 'smooth', block: 'start'});
+  rkPage('pane-macro', a.getAttribute('href').slice(1));
 });
 fetch('data/macro.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
   MACRO = d; if (!d || !d.vix) return;
@@ -1085,6 +1096,7 @@ function renderMacro() {
       + `최근 1년 범위 ${Math.min(...yr).toFixed(2)}~${Math.max(...yr).toFixed(2)}% · 3년 범위 ${Math.min(...v).toFixed(2)}~${Math.max(...v).toFixed(2)}%</span>`;
     line(document.getElementById('hyCh'), d, v);
   }
+  rkPage('pane-macro');                             // 다 그린 뒤 지표 페이지 하나만 (12-04)
 }
 
 // AI 분석 탭 (사용자 요청 11-26) — 포털에 올라가던 기업분석 리포트 목록을 옮김. data/ai_reports.json (tools/ai_reports.py, 갱신마다)

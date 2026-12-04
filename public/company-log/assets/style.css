@@ -2093,3 +2093,13 @@ body.nav-compact .gnav { display: none; }
   #pane-macro .mc-50 { display: none; }
   #pane-macro .mc-t span { font-size: 10.5px; }
 }
+
+/* 리스크 관리·MACRO 목차 = 페이지 전환 (사용자 요청 12-04) — 고른 페이지만 진하게, 나머지는 흐리게 */
+:is(#pane-risk, #pane-macro) .rk-toc { gap: 0; border-bottom: 1px solid var(--line); }
+:is(#pane-risk, #pane-macro) .rk-ti { padding: 8px 16px 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 15px; }
+:is(#pane-risk, #pane-macro) .rk-ti:first-child { padding-left: 2px; }
+:is(#pane-risk, #pane-macro) .rk-ti:hover { color: var(--text); border-bottom-color: var(--line); }
+:is(#pane-risk, #pane-macro) .rk-ti[aria-current="page"] { color: var(--text); font-weight: 700; border-bottom-color: var(--text); }
+:is(#pane-risk, #pane-macro) .rk-m { margin-top: 28px; }
+:is(#pane-risk, #pane-macro) .rk-m[hidden] { display: none; }
+:is(#pane-risk, #pane-macro) > .mk-hd { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }

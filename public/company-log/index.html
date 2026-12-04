@@ -1146,10 +1146,11 @@ function renderAi() {
   const cnt = g => AIR.items.filter(r => g === 'all' || r.group === g).length;
   document.getElementById('aiSub').textContent = `${AIR.items.length}편 · 기업 ${cnt('기업')} · 산업·테마 ${cnt('산업·테마')} · ${AIR.updated.slice(2).replace(/-/g, '.')} 갱신`;
   document.querySelectorAll('#aiSeg button').forEach(b => { const on = b.dataset.v === aiGroup; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  // 그림: 기업 = 네이버 증권 회사 로고(없으면 포털 픽셀 아이콘), 산업·테마 = Industry Log 산업 그림 글자 (사용자 요청 11-26)
+  // 그림: 기업 = 네이버 증권 회사 로고(없으면 포털 픽셀 아이콘)
+  //       산업·테마 = 주제 실물 픽셀 아이콘(포털 assets/px, 예: 탄소섬유=보빈) (사용자 요청 12-05) — 랜덤 타일뿐이면 Industry Log 산업 그림 글자(11-26)
   const pic = r => r.group === '기업' && r.logo
     ? `<img class="ai-ic ai-logo" src="${esc(r.logo)}" alt="" width="44" height="44" loading="lazy" onerror="this.onerror=null;this.classList.remove('ai-logo');this.src='${esc(r.icon)}'">`
-    : r.group === '기업' ? `<img class="ai-ic" src="${esc(r.icon)}" alt="" width="44" height="44" loading="lazy">`
+    : r.group === '기업' || /\/assets\/px\//.test(r.icon || '') ? `<img class="ai-ic" src="${esc(r.icon)}" alt="" width="44" height="44" loading="lazy">`
     : `<span class="ai-ic ai-emo" title="${esc(r.industry || '')}" aria-hidden="true">${r.emoji || '📁'}</span>`;
   const rows = AIR.items.filter(r => aiGroup === 'all' || r.group === aiGroup);
   el.innerHTML = rows.map(r => `<li class="ai-row">

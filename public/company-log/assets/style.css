@@ -2103,3 +2103,18 @@ body.nav-compact .gnav { display: none; }
 :is(#pane-risk, #pane-macro) .rk-m { margin-top: 28px; }
 :is(#pane-risk, #pane-macro) .rk-m[hidden] { display: none; }
 :is(#pane-risk, #pane-macro) > .mk-hd { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+
+/* 박세익 원칙 두 세트 (사용자 지적 12-04) — 코스피 ①→②→③ 한 묶음 | 코스닥 10년선 따로 */
+#pane-risk .pk-sets { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 0 32px; }
+#pane-risk .pk-sh { margin: 16px 0 0; padding-bottom: 8px; border-bottom: 1.5px solid var(--text); font-size: 15px; font-weight: 700; }
+#pane-risk .pk-sh span { margin-left: 6px; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+#pane-risk .rk-steps.pk-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#pane-risk .rk-steps.pk-1 { grid-template-columns: minmax(0, 1fr); }
+#pane-risk .rk-steps.pk-3 li + li { position: relative; }
+#pane-risk .rk-steps.pk-3 li + li::before { content: '→'; position: absolute; left: -7px; top: 15px; background: var(--bg); color: var(--muted); font-size: 12px; line-height: 1; padding: 2px 0; }
+@media (max-width: 760px) {
+  #pane-risk .pk-sets { grid-template-columns: minmax(0, 1fr); }
+  #pane-risk .rk-steps.pk-3 { grid-template-columns: minmax(0, 1fr); }
+  #pane-risk .rk-steps.pk-3 li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+  #pane-risk .rk-steps.pk-3 li + li::before { content: none; }
+}

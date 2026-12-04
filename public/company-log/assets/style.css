@@ -2147,3 +2147,15 @@ body.nav-compact .gnav { display: none; }
 #pane-risk .pk-st dd b { color: var(--text); }
 #pane-risk .pk-st dd b.rk-dn { color: var(--down); } #pane-risk .pk-st dd b.rk-up { color: var(--up); }
 #pane-risk .rk-key small { font-size: 11.5px; color: var(--muted); }
+
+/* 박세익 원칙 반반 (사용자 결정 12-04 「양쪽 3줄 세로」) — 아래 지수 신호와 같은 왼쪽 코스피 | 오른쪽 코스닥, 각 3줄 */
+#pane-risk .pk-sets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+#pane-risk .pk-set:first-child .pk-sh, #pane-risk .pk-set:last-child .pk-sh { margin: 16px 0 0; }
+#pane-risk .pk-rows { list-style: none; margin: 0; padding: 0; }
+#pane-risk .pk-rows li { display: grid; grid-template-columns: 11.5em minmax(0, 1fr); gap: 4px 14px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line); }
+#pane-risk .pk-rows b { font-size: 15px; }
+#pane-risk .pk-rows span { font-size: 13.5px; color: var(--text-2); }
+@media (max-width: 760px) {
+  #pane-risk .pk-sets { grid-template-columns: minmax(0, 1fr); }
+  #pane-risk .pk-rows li { grid-template-columns: minmax(0, 1fr); }
+}

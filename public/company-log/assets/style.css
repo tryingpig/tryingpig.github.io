@@ -2118,3 +2118,14 @@ body.nav-compact .gnav { display: none; }
   #pane-risk .rk-steps.pk-3 li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
   #pane-risk .rk-steps.pk-3 li + li::before { content: none; }
 }
+/* 두 세트 칸 크기 맞춤 (사용자 요청 12-04) — 사이 간격 없이 4칸을 같은 폭(1/4)으로, 세트 구분은 제목 밑줄 사이 틈으로. 아래 줄 높이도 맞춤 */
+#pane-risk .pk-sets { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 0; }
+#pane-risk .pk-set { display: flex; flex-direction: column; }
+#pane-risk .pk-set .rk-steps { flex: 1; }
+#pane-risk .pk-set:first-child .pk-sh { margin-right: 28px; }
+#pane-risk .pk-set:last-child .pk-sh { margin-left: 14px; }
+#pane-risk .pk-set:last-child .rk-steps li { padding-left: 14px; border-left: 1px solid var(--line); }
+@media (max-width: 760px) {
+  #pane-risk .pk-set:first-child .pk-sh, #pane-risk .pk-set:last-child .pk-sh { margin: 16px 0 0; }
+  #pane-risk .pk-set:last-child .rk-steps li { padding-left: 0; border-left: 0; }
+}

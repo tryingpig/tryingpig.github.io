@@ -2164,3 +2164,10 @@ body.nav-compact .gnav { display: none; }
 
 /* MACRO 한 탭 안 VIX·하이일드 두 칸 (사용자 요청 12-05) */
 #pane-macro .mc-part + .mc-part { margin-top: 48px; }
+/* VIX 바 밑 신호등 구간 띠 — 초록 <25 · 노랑 25~30 · 빨강 30+ (사용자 요청 12-05, 탭 신호등과 같은 색) */
+#pane-macro .mc-band { position: absolute; left: 0; right: 0; top: 13px; height: 5px; display: flex; gap: 2px; }
+#pane-macro .mc-band i { display: block; height: 100%; }
+#pane-macro .mc-band i:first-child { border-radius: 3px 0 0 3px; } #pane-macro .mc-band i:last-child { border-radius: 0 3px 3px 0; }
+#pane-macro .mc-b0 { background: var(--fl-i); } #pane-macro .mc-b1 { background: var(--imp-line); } #pane-macro .mc-b2 { background: var(--up); }
+#pane-macro .mc-t span, #pane-macro .mc-0, #pane-macro .mc-50 { top: 24px; }
+#pane-macro .mc-scale { margin-bottom: 40px; }

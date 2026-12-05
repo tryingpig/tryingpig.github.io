@@ -2173,3 +2173,6 @@ body.nav-compact .gnav { display: none; }
 #pane-macro .mc-dim { position: absolute; right: 0; top: 0; bottom: 0; background: var(--surface); opacity: .6; border-radius: 0 4px 4px 0; }
 #pane-macro .mc-t.mc-tz { background: none; }
 #pane-macro .mc-kr { color: var(--muted); }   /* 하이일드 차트 지수 범례 등락 (12-05) */
+/* MACRO 안 소제목(단계별로 본 S&P500)은 그 지표 칸 안의 작은 칸으로 — 진한 줄 대신 연한 줄, 간격·글자 줄임 (사용자 요청 12-05) */
+#pane-macro h3.rk-sec { margin-top: 28px; padding: 12px 0 10px; font-size: 17px; border-top: 1px solid var(--line); }
+#pane-macro .mc-part + .mc-part { margin-top: 64px; }

@@ -710,3 +710,5 @@ thead th:hover { color: var(--ink-2); }
 #rank thead th small { font-weight: 400; color: var(--muted); margin-left: 2px; }
 @media (max-width: 640px) { .sy-bar { width: 64px; } }
 #rank td.num span.sub { color: var(--muted); font-size: 12px; font-weight: 400; }
+.seg:disabled { color: var(--muted); opacity: .35; cursor: not-allowed; }
+.seg:disabled:hover { color: var(--muted); }

@@ -37,7 +37,7 @@ const VIEWS = [
   { id: "grid", label: "조망" },
   { id: "sync", label: "동조" },        // 코스피와 같이 움직이는 정도 (사용자 요청 12-05)
 ];
-const SYNC_W = [[60, "3개월"], [250, "1년"]];
+const SYNC_W = [[60, "3개월"], [250, "1년"]];   // 기간 버튼 3개월·1년과 짝
 
 const fmtPct = (v, d = 2) => (v === null || v === undefined ? "-" : `${v > 0 ? "+" : ""}${v.toFixed(d)}`);
 const store = {
@@ -75,27 +75,23 @@ function baseValues() {
 
 /* ── 렌더 ──────────────────────────────────────────────── */
 function renderControls() {
+  // 동조 보기에서도 메뉴는 그대로 두고, 쓸 수 없는 버튼만 흐리게 막는다 (사용자 요청 12-05 — 메뉴가 바뀌면 불편)
   const sy = state.view === "sync";
-  $("modes").style.display = sy ? "none" : "";   // .segs가 display를 정해서 hidden 속성이 안 먹음
-  if (sy) {   // 동조 보기: 기간은 3개월·1년 두 개, 절대/코스피 대비는 뜻이 없어 숨김
-    $("periods").innerHTML = SYNC_W.map(([w, l]) =>
-      `<button type="button" class="seg${w === state.syncW ? " on" : ""}" data-w="${w}">${l}</button>`).join("");
-    $("periods").querySelectorAll("button").forEach((b) => {
-      b.onclick = () => { state.syncW = +b.dataset.w; store.set("theme-map:main:syncw", state.syncW); draw(); };
-    });
-  } else {
-  $("periods").innerHTML = PERIODS.map((p) =>
-    `<button type="button" class="seg${p.id === state.period ? " on" : ""}" data-p="${p.id}">${p.label}</button>`
-  ).join("");
-  $("periods").querySelectorAll("button").forEach((b) => {
-    b.onclick = () => { state.period = b.dataset.p; store.set("theme-map:main:period", state.period); draw(); };
+  const SW = { "3m": 60, "1y": 250 };
+  $("periods").innerHTML = PERIODS.map((p) => {
+    const on = sy ? SW[p.id] === state.syncW : p.id === state.period, off = sy && !SW[p.id];
+    return `<button type="button" class="seg${on ? " on" : ""}" data-p="${p.id}"${off ? ' disabled title="동조 보기는 3개월·1년만"' : ""}>${p.label}</button>`;
+  }).join("");
+  $("periods").querySelectorAll("button:not([disabled])").forEach((b) => {
+    b.onclick = sy
+      ? () => { state.syncW = SW[b.dataset.p]; store.set("theme-map:main:syncw", state.syncW); draw(); }
+      : () => { state.period = b.dataset.p; store.set("theme-map:main:period", state.period); draw(); };
   });
-  }
 
   $("modes").innerHTML = [["abs", "절대 수익률"], ["rel", "코스피 대비"]].map(([id, label]) =>
-    `<button type="button" class="seg${id === state.mode ? " on" : ""}" data-m="${id}">${label}</button>`
+    `<button type="button" class="seg${!sy && id === state.mode ? " on" : ""}" data-m="${id}"${sy ? ' disabled title="동조 보기에서는 쓰지 않아요"' : ""}>${label}</button>`
   ).join("");
-  $("modes").querySelectorAll("button").forEach((b) => {
+  $("modes").querySelectorAll("button:not([disabled])").forEach((b) => {
     b.onclick = () => { state.mode = b.dataset.m; store.set("theme-map:main:mode", state.mode); draw(); };
   });
 

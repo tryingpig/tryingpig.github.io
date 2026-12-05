@@ -2161,3 +2161,6 @@ body.nav-compact .gnav { display: none; }
 }
 /* 진한 줄은 큰 구분(원칙·지수 신호 같은 칸 제목)에만 (사용자 요청 12-04) — 세트 제목 밑줄은 연한 줄 */
 #pane-risk .pk-sh { border-bottom: 1px solid var(--line); }
+
+/* MACRO 한 탭 안 VIX·하이일드 두 칸 (사용자 요청 12-05) */
+#pane-macro .mc-part + .mc-part { margin-top: 48px; }

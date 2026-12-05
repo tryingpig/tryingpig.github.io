@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261205a">
+<link rel="stylesheet" href="assets/style.css?v=20261205b">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -411,12 +411,14 @@
     </section>
   </div>
 
-  <!-- MACRO (사용자 요청 12-04) — VIX · 하이일드 스프레드 한 페이지(12-05 목차 나눔 없앰, 메뉴는 테마 다음). 데이터 tools/macro.py → data/macro.json (정규·가벼운 실행마다).
+  <!-- MACRO (사용자 요청 12-04) — VIX · 하이일드 스프레드 한 탭(12-05 VIX·하이일드 합침, 탭 방식은 확장용으로 유지, 메뉴는 테마 다음). 데이터 tools/macro.py → data/macro.json (정규·가벼운 실행마다).
        VIX 단계 기준은 박세익 「VIX 25 넘으면 S&P 떨어진다」 백테스트(12-04). 하이일드 분석은 나중에 따로(사용자 12-04) -->
   <div role="tabpanel" id="pane-macro" aria-labelledby="tab-macro" hidden>
     <div class="mk-hd"><p class="mk-eb" id="macroSub"></p><h2 class="mk-h1">MACRO</h2>
-      <p class="mk-lead">시장 전체의 공포와 신용 온도 — VIX · 하이일드 스프레드</p></div>
-    <section class="rk-m" id="mc-vix" aria-labelledby="mcVixT">
+      <p class="mk-lead">시장 전체의 공포와 신용 온도 — VIX · 하이일드 스프레드</p>
+      <nav class="rk-toc" aria-label="MACRO 지표"><a href="#mc-fear" class="rk-ti"><span class="rk-tn">①</span>VIX · 하이일드 스프레드<span class="rk-tc" id="mcTocVix"></span></a></nav></div>
+    <section class="rk-m" id="mc-fear" aria-label="VIX · 하이일드 스프레드">
+    <section class="mc-part" id="mc-vix" aria-labelledby="mcVixT">
     <header class="rk-mh"><h2 class="rk-mt" id="mcVixT">VIX <span class="rk-st" id="vixSt"></span></h2>
       <p class="rk-ml">S&amp;P500 옵션 값으로 잰 앞으로 30일 변동성 기대치 — 「공포 지수」. 25를 넘으면 조심 시작, 40을 넘으면 공포가 꼭대기</p></header>
     <div class="mc-now" id="vixNow"></div>
@@ -435,12 +437,13 @@
     </table>
     <p class="rk-note">25를 처음 넘은 날 S&amp;P500은 이미 직전 20일 -3.9%, 1년 고점 대비 -7.1%(중앙)였어요 — 25는 하락이 시작됐다는 확인, 40은 공포가 다 반영된 자리 · 자료 Yahoo Finance(^VIX·^GSPC 일봉)</p>
     </section>
-    <section class="rk-m" id="mc-hy" aria-labelledby="mcHyT">
+    <section class="mc-part" id="mc-hy" aria-labelledby="mcHyT">
     <header class="rk-mh"><h2 class="rk-mt" id="mcHyT">하이일드 스프레드</h2>
       <p class="rk-ml">미국 투기등급 회사채 금리가 국채보다 얼마나 높은지(ICE BofA US High Yield OAS) — 커지면 위험한 회사가 돈 빌리기 어려워지는 신호</p></header>
     <div class="mc-now" id="hyNow"></div>
     <div class="mc-ch" id="hyCh"></div>
     <p class="rk-note">검증(12-04, 대체 지표 HYG/IEF 2007~): 스프레드는 주가와 <b>같이</b> 움직였고(같은 20일 상관 +0.73) 다음 20일 주가를 미리 알려 주지는 못했어요(상관 -0.06) — 확인용 지표 · 자세한 분석은 나중에 따로 · 자료 FRED BAMLH0A0HYM2(최근 3년만 공개)</p>
+    </section>
     </section>
   </div>
 
@@ -1073,9 +1076,15 @@ function renderPark(D, opt, cv, nf) {
 
 // ── MACRO 탭 (사용자 요청 12-04) — data/macro.json. VIX 단계 · 하이일드 스프레드 추이. 차트는 탭을 처음 열 때
 let MACRO = null, macroDrawn = false;
+document.querySelector('#pane-macro .rk-toc').addEventListener('click', e => {      // 탭 방식 — 지표 묶음이 늘면 탭 추가 (12-05)
+  const a = e.target.closest('a'); if (!a) return; e.preventDefault();
+  rkPage('pane-macro', a.getAttribute('href').slice(1));
+});
 const vixStage = v => v >= 40 ? {st: '공포 꼭대기 · 반등 자리', cls: 'rk-red', lv: 2} : v >= 30 ? {st: '공포 커짐', cls: 'rk-red', lv: 2} : v >= 25 ? {st: '조심 시작', cls: 'rk-amb', lv: 1} : {st: '평상', cls: 'rk-calm', lv: 0};
 fetch('data/macro.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
   MACRO = d; if (!d || !d.vix) return;
+  const v = d.vix.v[d.vix.v.length - 1], s = vixStage(v), tc = document.getElementById('mcTocVix');   // 탭 신호등 = VIX 단계
+  tc.className = 'rk-tc rk-lv' + s.lv; tc.title = `VIX ${v} · ${s.st}`; tc.setAttribute('role', 'img'); tc.setAttribute('aria-label', 'VIX ' + s.st);
   if (!document.getElementById('pane-macro').hidden) renderMacro();
 }).catch(() => {});
 function renderMacro() {
@@ -1118,6 +1127,7 @@ function renderMacro() {
       + `최근 1년 범위 ${Math.min(...yr).toFixed(2)}~${Math.max(...yr).toFixed(2)}% · 3년 범위 ${Math.min(...v).toFixed(2)}~${Math.max(...v).toFixed(2)}%</span>`;
     line(document.getElementById('hyCh'), d, v);
   }
+  rkPage('pane-macro');
 }
 
 // AI 분석 탭 (사용자 요청 11-26) — 포털에 올라가던 기업분석 리포트 목록을 옮김. data/ai_reports.json (tools/ai_reports.py, 갱신마다)

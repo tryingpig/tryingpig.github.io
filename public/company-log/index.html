@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261205g">
+<link rel="stylesheet" href="assets/style.css?v=20261205h">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -256,13 +256,14 @@
     <div class="mk-hd"><p class="mk-eb" id="cypSub"></p><h2 class="mk-h1">이동평균선 대순환</h2>
       <p class="mk-lead">10·20·60일선이 위에서부터 어떤 순서인지로 지금 흐름의 자리를 봐요 · <b>신호가 아니라 지도</b>예요</p></div>
     <details class="sig-rule rule-top">
-      <summary class="rl-h">스테이지 ①~⑥과 순행·역행 — 읽는 법</summary>
+      <summary class="rl-h">스테이지 1~6과 순행·역행 — 읽는 법</summary>
       <ol class="rl">
-        <li>① 안정 상승 10&gt;20&gt;60 → ② 상승의 끝 20&gt;10&gt;60 → ③ 하락의 시작 20&gt;60&gt;10 → ④ 안정 하락 60&gt;20&gt;10 → ⑤ 하락의 끝 60&gt;10&gt;20 → ⑥ 상승의 시작 10&gt;60&gt;20 → ① 순서로 도는 게 <b>순행</b>(→), 거꾸로 가면 <b>역행</b>(↩), 하루에 두 칸 이상 바뀌면 건너뜀(⇢)이에요.</li>
-        <li>①·④는 오래(보통 2~3주), ②③⑤⑥은 이행기라 금방(보통 1주) 지나가요. 이행기가 10거래일 넘게 이어지면 「이행기 n일째」, 최근 60거래일 중 이행기가 6할을 넘으면 「박스권?」을 붙여요.</li>
-        <li>⚡ 급통과 = 지금 ①인데 ④에서 ⑤⑥을 합쳐 5일 안에 지나 올라온 종목이에요. 검증(12-02)에서 이렇게 빨리 넘어온 경우 60일 뒤 이긴 비율 39~41%(평소 46%) — 급반등 뒤 되돌림이 잦았어요.</li>
+        <li>1. 안정 상승 10&gt;20&gt;60 → 2. 상승의 끝 20&gt;10&gt;60 → 3. 하락의 시작 20&gt;60&gt;10 → 4. 안정 하락 60&gt;20&gt;10 → 5. 하락의 끝 60&gt;10&gt;20 → 6. 상승의 시작 10&gt;60&gt;20 → 1 순서로 도는 게 <b>순행</b>(→), 거꾸로 가면 <b>역행</b>(↩), 하루에 두 칸 이상 바뀌면 건너뜀(⇢)이에요.</li>
+        <li>1·4는 오래(보통 2~3주), 2·3·5·6은 이행기라 금방(보통 1주) 지나가요. 이행기가 10거래일 넘게 이어지면 「이행기 n일째」, 최근 60거래일 중 이행기가 6할을 넘으면 「박스권?」을 붙여요.</li>
+        <li>⚡ 급통과 = 지금 1인데 4에서 5·6을 합쳐 5일 안에 지나 올라온 종목이에요. 검증(12-02)에서 이렇게 빨리 넘어온 경우 60일 뒤 이긴 비율 39~41%(평소 46%) — 급반등 뒤 되돌림이 잦았어요.</li>
         <li>간격 = 10일선이 60일선보다 몇 % 위(+)·아래(−)인지예요(얼마나 벌어져 있나). 5일 전보다 벌어지는지·좁아지는지는 검증(12-03)에서 앞으로를 가르지 못해 표시하지 않아요.</li>
-        <li>검증(12-02, 전 보통주 2년): 머무는 기간은 위 설명대로였지만, 스테이지·전환이 20·60일 뒤 성과를 가르지는 못했어요(같은 시장 종목 중앙값을 이긴 비율 45~50%). ⑥ → ① 진입도 오히려 약간 약했어요. 그래서 매수·매도 신호로 쓰지 않아요.</li>
+        <li>5→6 주의 = 「5→6」을 눌렀을 때 <b>6에 들어온 날</b> 간격이 <b>2% 이상</b>이었으면 숫자를 주의 색으로 칠해요(이때 간격 칸은 6에 들어온 날 값을 보여 줘요). 6에 막 들어온 때는 10일선이 60일선을 갓 넘어 간격이 보통 0~1%인데, 벌써 2% 넘게 벌어졌다면 그만큼 급하게 올라온 거예요. 검증(12-05, 전 보통주 2023.08~2026.11 · 5→6 16,262번): 1로는 대부분(97%) 넘어갔지만 60일 뒤 같은 시장 종목 중앙값을 이긴 비율 33%(전체 48%), 중앙 -12%p였어요. 간격 1~2%도 39%로 약했어요.</li>
+        <li>검증(12-02, 전 보통주 2년): 머무는 기간은 위 설명대로였지만, 스테이지·전환이 20·60일 뒤 성과를 가르지는 못했어요(같은 시장 종목 중앙값을 이긴 비율 45~50%). 6 → 1 진입도 오히려 약간 약했어요. 그래서 매수·매도 신호로 쓰지 않아요.</li>
       </ol>
       <p class="rl-n">대상 = 이 사이트 종목 페이지가 있는 종목(리포트·차트) · 네이버 일봉 종가 · 저녁 정규 실행(20:05)에 다시 계산 · 종목 페이지 차트 아래 띠와 같은 기준</p>
     </details>
@@ -274,11 +275,11 @@
     <div class="cyp-ctl"><span class="cyp-lab">조건</span><div class="seg" role="group" aria-label="조건" id="cypCond">
       <button type="button" data-v="all" class="on" aria-pressed="true">전체</button>
       <button type="button" data-v="today" aria-pressed="false">오늘 바뀜</button>
-      <button type="button" data-v="56" aria-pressed="false" title="지금 ⑥ 상승의 시작인데 ⑤에서 최근 5거래일 안에 들어온 종목 (상승장 입구)">5→6</button>
-      <button type="button" data-v="61" aria-pressed="false" title="지금 ① 안정 상승인데 ⑥ 상승의 시작에서 최근 5거래일 안에 들어온 종목">6→1 진입</button>
-      <button type="button" data-v="fast" aria-pressed="false" title="지금 ①인데 ④에서 ⑤⑥을 합쳐 5일 안에 지나 올라온 종목 — 검증 12-02: 60일 뒤 이김 39~41%(평소 46%), 급반등 뒤 되돌림이 잦았음">⚡ 급통과</button>
+      <button type="button" data-v="56" aria-pressed="false" title="지금 6. 상승의 시작인데 5에서 최근 5거래일 안에 들어온 종목 (상승장 입구) · 간격 2% 이상은 주의 색 — 이미 급하게 벌어짐">5→6</button>
+      <button type="button" data-v="61" aria-pressed="false" title="지금 1. 안정 상승인데 6. 상승의 시작에서 최근 5거래일 안에 들어온 종목">6→1 진입</button>
+      <button type="button" data-v="fast" aria-pressed="false" title="지금 1인데 4에서 5·6을 합쳐 5일 안에 지나 올라온 종목 — 검증 12-02: 60일 뒤 이김 39~41%(평소 46%), 급반등 뒤 되돌림이 잦았음">⚡ 급통과</button>
       <button type="button" data-v="rev" aria-pressed="false" title="지금 스테이지에 최근 5거래일 안 역행으로 들어온 종목">역행</button>
-      <button type="button" data-v="long" aria-pressed="false" title="이행기(②③⑤⑥)가 10거래일 넘게 이어지는 종목">이행기 길어짐</button>
+      <button type="button" data-v="long" aria-pressed="false" title="이행기(2·3·5·6)가 10거래일 넘게 이어지는 종목">이행기 길어짐</button>
       <button type="button" data-v="box" aria-pressed="false" title="최근 60거래일 중 이행기가 6할 넘는 종목">박스권?</button>
     </div></div>
     <div class="cyp-ctl"><span class="cyp-lab">정렬</span><div class="seg" role="group" aria-label="정렬" id="cypSort">
@@ -318,17 +319,17 @@
   <div role="tabpanel" id="pane-risk" aria-labelledby="tab-risk" hidden>
     <div class="mk-hd"><p class="mk-eb" id="riskSub"></p><h2 class="mk-h1">리스크 관리</h2>
       <p class="mk-lead">원칙별로 지금 켜진 위험 신호를 봐요 · 위 목차로 원칙 페이지를 바꿔요</p>
-      <nav class="rk-toc" aria-label="리스크 관리 원칙"><a href="#rk-kimtak" class="rk-ti"><span class="rk-tn">①</span>김탁의 리스크 관리<span class="rk-tc" id="rkTocKim"></span></a><a href="#rk-park" class="rk-ti"><span class="rk-tn">②</span>박세익의 리스크 관리<span class="rk-tc" id="rkTocPark"></span></a></nav></div>
-    <!-- 원칙 ① 김탁 — 다른 리스크 관리 원칙은 이 section 을 본떠 아래에 이어 붙인다 (사용자 요청 11-25) -->
+      <nav class="rk-toc" aria-label="리스크 관리 원칙"><a href="#rk-kimtak" class="rk-ti"><span class="rk-tn">1</span>김탁의 리스크 관리<span class="rk-tc" id="rkTocKim"></span></a><a href="#rk-park" class="rk-ti"><span class="rk-tn">2</span>박세익의 리스크 관리<span class="rk-tc" id="rkTocPark"></span></a></nav></div>
+    <!-- 원칙 1 김탁 — 다른 리스크 관리 원칙은 이 section 을 본떠 아래에 이어 붙인다 (사용자 요청 11-25) -->
     <section class="rk-m" id="rk-kimtak" aria-labelledby="rkKimT">
     <header class="rk-mh"><h2 class="rk-mt" id="rkKimT">김탁의 리스크 관리</h2>
       <p class="rk-ml">폭락장을 피하는 원칙 — 장기 엔벨로프 상단에서 분기 음봉이 나오면 정해 둔 비중을 줄이고, 주도주가 고점 대비 30% 빠지면 비중을 크게 줄인다</p></header>
     <h3 class="rk-sec">원칙</h3>
     <ol class="rk-steps">
-      <li><b>① 장기 엔벨로프 상단</b><span class="rk-d">분기봉 차트에서 주가가 엔벨로프 상단에 있을 때</span></li>
-      <li><b>② 분기봉 음봉 출현</b><span class="rk-d">둔화 · 매도 압력</span></li>
-      <li><b>③ 사전 지정된 비중 축소</b><span class="rk-d">이유·논리 불문, 결과 확인 전 노출 경감</span></li>
-      <li><b>④ 재진입은 별도 판단</b><span class="rk-d">확실히 다시 상승세로 돌아온 것을 본 뒤</span></li>
+      <li><b>1 장기 엔벨로프 상단</b><span class="rk-d">분기봉 차트에서 주가가 엔벨로프 상단에 있을 때</span></li>
+      <li><b>2 분기봉 음봉 출현</b><span class="rk-d">둔화 · 매도 압력</span></li>
+      <li><b>3 사전 지정된 비중 축소</b><span class="rk-d">이유·논리 불문, 결과 확인 전 노출 경감</span></li>
+      <li><b>4 재진입은 별도 판단</b><span class="rk-d">확실히 다시 상승세로 돌아온 것을 본 뒤</span></li>
     </ol>
     <p class="rk-why">매도의 목적은 수익 극대화가 아니라 <b>대규모 낙폭에 대한 방어력</b> · 병행 규칙: 주도주가 고점 대비 30% 빠지면 주도주 탈락, 비중을 크게 줄인다</p>
     <p class="rk-src">「기계적 신호가 떴을 때가 논리적으로는 가장 그럴듯할 때」 · 출처 : <a href="https://youtu.be/UVRZnnQfmCo" target="_blank" rel="noopener">복기는 주식 전략의 기본! 여러분 분기 음봉을 조심하세요</a></p>
@@ -361,25 +362,25 @@
       </table>
     </details>
     </section>
-    <!-- 원칙 ② 박세익 (사용자 요청 12-04, 백테스트 12-04 확인 뒤) — 데이터 tools/risk.py park() → data/risk.json park -->
+    <!-- 원칙 2 박세익 (사용자 요청 12-04, 백테스트 12-04 확인 뒤) — 데이터 tools/risk.py park() → data/risk.json park -->
     <section class="rk-m" id="rk-park" aria-labelledby="rkParkT">
     <header class="rk-mh"><h2 class="rk-mt" id="rkParkT">박세익의 리스크 관리</h2>
       <p class="rk-ml">지수 월봉으로 큰 하락을 피하는 원칙</p>
       <ol class="pk-ml"><li>코스피가 5개월선을 두 달 못 뚫으면 탈출하고, 다시 올라오면 들어간다.</li><li>코스닥이 10년선 아래로 내려가면 반드시 다시 올라온다.</li></ol></header>
     <h3 class="rk-sec">원칙</h3>
-    <!-- 원칙은 두 세트 (사용자 지적 12-04): 코스피 ①→②→③ 이 한 흐름, 코스닥 10년선은 따로 — 1~4 순서가 아님 -->
+    <!-- 원칙은 두 세트 (사용자 지적 12-04): 코스피 1→2→3 이 한 흐름, 코스닥 10년선은 따로 — 1~4 순서가 아님 -->
     <div class="pk-sets">
       <div class="pk-set"><p class="pk-sh">코스피 · 월봉 5개월선 <span>탈출과 재진입</span></p>
         <ol class="pk-rows">
-          <li><b>① 5개월선과 비교</b><span>월말 종가를 최근 5개월 평균과 비교</span></li>
-          <li><b>② 두 달 못 뚫으면 탈출</b><span>월말 종가가 2개월 연속 5개월선 아래</span></li>
-          <li><b>③ 다시 올라오면 재진입</b><span>월말 종가가 5개월선 위로 마감</span></li>
+          <li><b>1 5개월선과 비교</b><span>월말 종가를 최근 5개월 평균과 비교</span></li>
+          <li><b>2 두 달 못 뚫으면 탈출</b><span>월말 종가가 2개월 연속 5개월선 아래</span></li>
+          <li><b>3 다시 올라오면 재진입</b><span>월말 종가가 5개월선 위로 마감</span></li>
         </ol></div>
       <div class="pk-set"><p class="pk-sh">코스닥 · 월봉 10년선 <span>바닥 확인</span></p>
         <ol class="pk-rows">
-          <li><b>① 10년선과 비교</b><span>월말 종가를 최근 120개월 평균과 비교</span></li>
-          <li><b>② 아래로 마감 = 이탈</b><span>월말 종가가 10년선 아래로 마감</span></li>
-          <li><b>③ 반드시 다시 올라온다</b><span>다시 10년선 위로 마감 = 복귀</span></li>
+          <li><b>1 10년선과 비교</b><span>월말 종가를 최근 120개월 평균과 비교</span></li>
+          <li><b>2 아래로 마감 = 이탈</b><span>월말 종가가 10년선 아래로 마감</span></li>
+          <li><b>3 반드시 다시 올라온다</b><span>다시 10년선 위로 마감 = 복귀</span></li>
         </ol></div>
     </div>
     <p class="rk-why" id="parkWhy"></p>
@@ -416,7 +417,7 @@
   <div role="tabpanel" id="pane-macro" aria-labelledby="tab-macro" hidden>
     <div class="mk-hd"><p class="mk-eb" id="macroSub"></p><h2 class="mk-h1">MACRO</h2>
       <p class="mk-lead">시장 전체의 공포와 신용 온도 — VIX · 하이일드 스프레드</p>
-      <nav class="rk-toc" aria-label="MACRO 지표"><a href="#mc-fear" class="rk-ti"><span class="rk-tn">①</span>VIX · 하이일드 스프레드<span class="rk-tc" id="mcTocVix"></span></a></nav></div>
+      <nav class="rk-toc" aria-label="MACRO 지표"><a href="#mc-fear" class="rk-ti"><span class="rk-tn">1</span>VIX · 하이일드 스프레드<span class="rk-tc" id="mcTocVix"></span></a></nav></div>
     <section class="rk-m" id="mc-fear" aria-label="VIX · 하이일드 스프레드">
     <section class="mc-part" id="mc-vix" aria-labelledby="mcVixT">
     <header class="rk-mh"><h2 class="rk-mt" id="mcVixT">VIX <span class="rk-st" id="vixSt"></span></h2>
@@ -2882,6 +2883,6 @@ function dayBoxes(ol) {
   fix();
 })();
 </script>
-<script src="assets/cycpage.js?v=20261203a"></script>
+<script src="assets/cycpage.js?v=20261205c"></script>
 </body>
 </html>

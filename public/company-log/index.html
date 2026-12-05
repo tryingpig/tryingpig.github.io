@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261205d">
+<link rel="stylesheet" href="assets/style.css?v=20261205f">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -442,6 +442,7 @@
       <p class="rk-ml">미국 투기등급 회사채 금리가 국채보다 얼마나 높은지(ICE BofA US High Yield OAS) — 커지면 위험한 회사가 돈 빌리기 어려워지는 신호</p></header>
     <div class="mc-now" id="hyNow"></div>
     <div class="mc-ch" id="hyCh"></div>
+    <p class="rk-key" id="hyKey"></p>
     <p class="rk-note">검증(12-04, 대체 지표 HYG/IEF 2007~): 스프레드는 주가와 <b>같이</b> 움직였고(같은 20일 상관 +0.73) 다음 20일 주가를 미리 알려 주지는 못했어요(상관 -0.06) — 확인용 지표 · 자세한 분석은 나중에 따로 · 자료 FRED BAMLH0A0HYM2(최근 3년만 공개)</p>
     </section>
     </section>
@@ -1101,7 +1102,7 @@ function renderMacro() {
     const s = ch.addLineSeries({color: cv('--text'), lineWidth: 2, priceLineVisible: false});
     s.setData(d.map((t, i) => ({time: t, value: v[i]})));
     ch.timeScale().fitContent();
-    return s;
+    s.ch = ch; return s;
   };
   if (D.vix) {
     const {d, v} = D.vix, n = v.length, cur = v[n - 1], s = vixStage(cur);
@@ -1127,7 +1128,24 @@ function renderMacro() {
     const bp = Math.round((cur - b20) * 100);
     document.getElementById('hyNow').innerHTML = `<span class="mc-v">${cur.toFixed(2)}%</span><span class="mc-ln">${md(d[n - 1])} · 한 달(20거래일) 전 ${b20.toFixed(2)}% → <b>${bp > 0 ? '+' : ''}${bp}bp ${bp > 0 ? '벌어짐' : bp < 0 ? '좁아짐' : '그대로'}</b><br>`
       + `최근 1년 범위 ${Math.min(...yr).toFixed(2)}~${Math.max(...yr).toFixed(2)}% · 3년 범위 ${Math.min(...v).toFixed(2)}~${Math.max(...v).toFixed(2)}%</span>`;
-    line(document.getElementById('hyCh'), d, v);
+    const hs = line(document.getElementById('hyCh'), d, v);
+    // S&P500·나스닥·코스피를 연하게 겹침 (사용자 요청 12-05) — 지수마다 자기 3년 범위에 맞춘 모양만(숨은 눈금 각자), 눈금은 하이일드 것만(오른쪽)
+    // 한 눈금에 같이 두면 코스피 +121% 가 S&P·나스닥을 납작하게 눌러 모양 비교가 안 됨
+    const IX = [['spx', 'S&P500', '--ma20'], ['ndx', '나스닥', '--ma10'], ['ks', '코스피', '--ma5']], key = [];
+    const rgba = (h, a) => { h = h.replace('#', ''); return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`; };
+    if (D.idx) {
+      IX.forEach(([k, nm, c]) => {
+        const x = D.idx[k]; if (!x) return;
+        const i0 = x.d.findIndex(t => t >= d[0]); if (i0 < 0) return;
+        const b = x.v[i0], col = cv(c);
+        hs.ch.addLineSeries({priceScaleId: 'ix_' + k, color: rgba(col, .5), lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false})
+          .setData(x.d.slice(i0).map((t, j) => ({time: t, value: x.v[i0 + j]})));
+        hs.ch.priceScale('ix_' + k).applyOptions({visible: false, scaleMargins: {top: 0.08, bottom: 0.08}});
+        const r = Math.round((x.v[x.v.length - 1] / b - 1) * 100);
+        key.push(`<span style="color:${col}">━ ${nm} <span class="mc-kr">${r > 0 ? '+' : ''}${r}%</span></span>`);
+      });
+    }
+    document.getElementById('hyKey').innerHTML = `<span>━ 하이일드 스프레드 (오른쪽 눈금)</span>` + key.join('') + (key.length ? `<span>지수는 각자 범위에 맞춘 모양만(눈금 없음) · 숫자는 ${d[0].slice(2, 4)}.${+d[0].slice(5, 7)}월 이후 등락</span>` : '');
   }
   rkPage('pane-macro');
 }

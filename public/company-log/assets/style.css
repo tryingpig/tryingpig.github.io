@@ -2172,3 +2172,4 @@ body.nav-compact .gnav { display: none; }
 #pane-macro .mc-b0 { background: var(--fl-i); } #pane-macro .mc-b1 { background: var(--imp-line); } #pane-macro .mc-b2 { background: var(--up); }
 #pane-macro .mc-dim { position: absolute; right: 0; top: 0; bottom: 0; background: var(--surface); opacity: .6; border-radius: 0 4px 4px 0; }
 #pane-macro .mc-t.mc-tz { background: none; }
+#pane-macro .mc-kr { color: var(--muted); }   /* 하이일드 차트 지수 범례 등락 (12-05) */

@@ -38,7 +38,7 @@
     <button type="button" role="tab" id="tab-signals" aria-controls="pane-signals" aria-selected="false" data-tab="signals">거래량 신호 <span class="tn up" id="tnSig" title="마지막 거래일 매수 우위"></span><span class="tn dn" id="tnSell" title="마지막 거래일 매도 우위"></span></button>
     <button type="button" role="tab" id="tab-edge" aria-controls="pane-edge" aria-selected="false" data-tab="edge">에지 <span class="tn up" id="tnEdge" title="마지막 종가 기준 새로 켜진 매수 에지"></span></button>
     <button type="button" role="tab" id="tab-cycle" aria-controls="pane-cycle" aria-selected="false" data-tab="cycle">대순환 <span class="tn up" id="tnCycle"></span></button>
-    <button type="button" role="tab" id="tab-theme" aria-controls="pane-theme" aria-selected="false" data-tab="theme">테마 <span class="tn up" id="tnTheme" title="마지막 종가에 코스피를 이기기 시작한(우위 전환) 테마"></span></button>
+    <button type="button" role="tab" id="tab-theme" aria-controls="pane-theme" aria-selected="false" data-tab="theme">테마 <span class="tn up" id="tnTheme" title="마지막 종가 하루 수익률이 코스피보다 높은 테마 수"></span></button>
     <button type="button" role="tab" id="tab-earn" aria-controls="pane-earn" aria-selected="false" data-tab="earn">실적 캘린더 <span class="tn" id="tnEarn" title="오늘 발표"></span></button>
     <button type="button" role="tab" id="tab-scr" aria-controls="pane-scr" aria-selected="false" data-tab="scr">실적 스크리닝</button>
     <button type="button" role="tab" id="tab-watch" aria-controls="pane-watch" aria-selected="false" data-tab="watch">관심 <span class="tn" id="tnWatch" title="관심 종목 수"></span></button>
@@ -1532,8 +1532,11 @@ function thTag(code) {
 }
 fetch('data/theme/temp.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => { TH = d; if (d && sigs.length) renderSig(); }).catch(() => {});
 fetch('data/theme/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
-  const n = (d?.themes || []).filter(t => t.rs && t.rs.state === 'above' && t.rs.days === 0).length;
-  document.getElementById('tnTheme').textContent = n || '';
+  // 탭 숫자 = 마지막 종가 하루 코스피를 이긴 테마 수 (12-05 사용자: 우위 전환 수는 직관적이지 않음)
+  const k = (d?.markets || []).find(m => m.id === 'KOSPI')?.r1d, th = d?.themes || [];
+  const n = k == null ? 0 : th.filter(t => t.r1d != null && t.r1d > k).length;
+  const el = document.getElementById('tnTheme'); el.textContent = n || '';
+  if (n) el.title = `${d.as_of || ''} 하루 코스피(${k > 0 ? '+' : ''}${k}%)보다 많이 오른 테마 ${n}개 / ${th.length}개`;
 }).catch(() => {});
 
 // 폰 메뉴: 탭 버튼을 그대로 옮겨 '현재 메뉴 ▾' 와 펼침 목록을 만든다 (숫자 배지는 탭 버튼 것을 복사)

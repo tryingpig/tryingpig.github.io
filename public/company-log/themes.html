@@ -15,7 +15,7 @@
     if (window.parent !== window) document.documentElement.classList.add('embed');
   })();
 </script>
-<link rel="stylesheet" href="assets/tm/style.css?v=20261129c">
+<link rel="stylesheet" href="assets/tm/style.css?v=20261205a">
 <script>
   // 예전 링크(index.html?theme=원자력)는 이제 상세 화면이다.
   (function () {
@@ -67,17 +67,18 @@
 <main>
   <section class="card">
     <div class="card-head">
-      <h2>시장 대비 테마 수익률</h2>
+      <h2 id="chartTitle">시장 대비 테마 수익률</h2>
       <span class="card-note" id="chartNote"></span>
     </div>
     <div id="chart" class="chart-host"></div>
     <div id="grid" class="mini-grid" hidden></div>
+    <div id="sync" class="sync-host" hidden></div>
     <div id="legend" class="chips" aria-label="계열 표시 전환"></div>
   </section>
 
   <section class="card" id="rankCard">
     <div class="card-head">
-      <h2>순위</h2>
+      <h2 id="rankTitle">순위</h2>
       <span class="card-note" id="rankNote">테마 이름을 누르면 구성종목 화면으로 갑니다</span>
     </div>
     <div class="tablewrap">
@@ -87,7 +88,20 @@
       </table>
     </div>
   </section>
-  <details class="cl-rule notes">
+  <!-- 동조 보기 읽는 법 (사용자 요청 12-05 — 코스피와 같이 움직이는 정도) -->
+  <details class="cl-rule notes" id="syncNotes" hidden open>
+    <summary>동조 읽는 법</summary>
+    <div class="cl-rule-b"><ul>
+      <li><b>동조</b>(상관) — 날마다 코스피와 같은 방향·리듬으로 움직였나. 1에 가까우면 거의 같이, 0이면 무관, 음수면 반대.</li>
+      <li><b>베타</b> — 코스피가 1% 움직일 때 테마가 평균 몇 % 움직였나. 1.5면 코스피보다 1.5배 세게, 0.3이면 훨씬 덜.</li>
+      <li>동조가 높고 베타가 1보다 크면 <b>코스피가 오를 때 더 오르고 내릴 때 더 빠지는</b> 테마. 동조가 낮으면 시장보다 그 테마 자체 이슈로 움직입니다.</li>
+      <li><b>코스피 내린 날에 오른 비율</b>이 높을수록 하락장에서 버티는 테마입니다. 진짜로 반대로 가는 테마는 드물고, 대개는 <b>덜 빠지는</b> 쪽입니다.</li>
+      <li>과거 일별 등락으로 잰 값이라 <b>앞으로도 그렇다는 보장은 없어요</b>. 3개월과 1년이 크게 다르면 성격이 바뀌는 중일 수 있습니다.</li>
+    </ul>
+    <p class="fine">계산: 테마 지수와 코스피의 일간 수익률(최근 60 또는 250거래일). 동조 = 상관계수, 베타 = 공분산 ÷ 코스피 분산. 묶음 기준 — 동조 0.6 이상이면 같이(베타 1 이상이면 「세게」), 0.4~0.6 느슨하게, 0.4 미만 따로.</p>
+    </div>
+  </details>
+  <details class="cl-rule notes" id="mainNotes">
     <summary>읽는 법 · 계산 규칙</summary>
     <div class="cl-rule-b">
     <p><strong>읽는 법</strong> — 차트의 0%는 선택한 기간의 첫 거래일 종가입니다. <em>코스피 대비</em>로 바꾸면 코스피가 0% 평평한 선이 되고, 그 위로 올라간 테마가 그 기간 동안 시장을 이긴 테마입니다. 선이 위에 있다는 건 코스피보다 나았다는 뜻이지, 그 테마가 올랐다는 뜻은 아닙니다.</p>
@@ -98,6 +112,6 @@
 </main>
 
 <script src="assets/tm/chart.js?v=20261129a"></script>
-<script src="assets/tm/main.js?v=20261129b"></script>
+<script src="assets/tm/main.js?v=20261205a"></script>
 </body>
 </html>

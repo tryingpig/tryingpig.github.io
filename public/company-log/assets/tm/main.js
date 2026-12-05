@@ -27,7 +27,7 @@ function tempChip(id, long) {
 
 
 const $ = (id) => document.getElementById(id);
-const state = { index: null, series: null, period: "2w", mode: "rel", view: "overlay", visible: null, markets: null };
+const state = { index: null, series: null, period: "2w", mode: "rel", view: "overlay", visible: null, markets: null, syncW: 60 };
 
 /* 보기 방식 — 같은 데이터를 두 가지로 본다.
    겹쳐보기는 테마끼리 직접 비교하는 화면이고, 조망은 "누가 시장을 이기나"를
@@ -35,7 +35,9 @@ const state = { index: null, series: null, period: "2w", mode: "rel", view: "ove
 const VIEWS = [
   { id: "overlay", label: "겹쳐보기" },
   { id: "grid", label: "조망" },
+  { id: "sync", label: "동조" },        // 코스피와 같이 움직이는 정도 (사용자 요청 12-05)
 ];
+const SYNC_W = [[60, "3개월"], [250, "1년"]];
 
 const fmtPct = (v, d = 2) => (v === null || v === undefined ? "-" : `${v > 0 ? "+" : ""}${v.toFixed(d)}`);
 const store = {
@@ -73,12 +75,22 @@ function baseValues() {
 
 /* ── 렌더 ──────────────────────────────────────────────── */
 function renderControls() {
+  const sy = state.view === "sync";
+  $("modes").style.display = sy ? "none" : "";   // .segs가 display를 정해서 hidden 속성이 안 먹음
+  if (sy) {   // 동조 보기: 기간은 3개월·1년 두 개, 절대/코스피 대비는 뜻이 없어 숨김
+    $("periods").innerHTML = SYNC_W.map(([w, l]) =>
+      `<button type="button" class="seg${w === state.syncW ? " on" : ""}" data-w="${w}">${l}</button>`).join("");
+    $("periods").querySelectorAll("button").forEach((b) => {
+      b.onclick = () => { state.syncW = +b.dataset.w; store.set("theme-map:main:syncw", state.syncW); draw(); };
+    });
+  } else {
   $("periods").innerHTML = PERIODS.map((p) =>
     `<button type="button" class="seg${p.id === state.period ? " on" : ""}" data-p="${p.id}">${p.label}</button>`
   ).join("");
   $("periods").querySelectorAll("button").forEach((b) => {
     b.onclick = () => { state.period = b.dataset.p; store.set("theme-map:main:period", state.period); draw(); };
   });
+  }
 
   $("modes").innerHTML = [["abs", "절대 수익률"], ["rel", "코스피 대비"]].map(([id, label]) =>
     `<button type="button" class="seg${id === state.mode ? " on" : ""}" data-m="${id}">${label}</button>`
@@ -262,11 +274,111 @@ function buildRows(from) {
   return rows;
 }
 
+/* ── 동조 보기 (12-05) — 테마 지수와 코스피의 일간 수익률로 상관(동조)·베타를 잰다.
+   칩으로 끈 테마도 다 보여 준다 — '어느 테마가 코스피와 같이 가나'는 전체를 봐야 답이 된다. */
+function syncStats(w) {
+  const ret = (v) => v.slice(1).map((x, i) => (x == null || v[i] == null || !v[i]) ? NaN : x / v[i] - 1);
+  const K = ret(baseValues()).slice(-w);
+  return allSeries().themes.map((t) => {
+    const T = ret(t.values).slice(-w), p = [];
+    T.forEach((x, i) => { if (Number.isFinite(x) && Number.isFinite(K[i])) p.push([x, K[i]]); });
+    if (p.length < 20) return null;
+    const n = p.length, mx = p.reduce((a, q) => a + q[0], 0) / n, mk = p.reduce((a, q) => a + q[1], 0) / n;
+    let cv = 0, vx = 0, vk = 0;
+    p.forEach(([x, k]) => { cv += (x - mx) * (k - mk); vx += (x - mx) ** 2; vk += (k - mk) ** 2; });
+    const up = p.filter((q) => q[1] > 0), dn = p.filter((q) => q[1] < 0);
+    const avg = (a, j) => a.length ? a.reduce((s, q) => s + q[j], 0) / a.length * 100 : null;
+    return { id: t.id, name: t.name, color: t.color, n,
+      c: vx && vk ? cv / Math.sqrt(vx * vk) : 0, b: vk ? cv / vk : 0,
+      same: p.filter((q) => Math.sign(q[0]) === Math.sign(q[1])).length / n * 100,
+      up: avg(up, 0), dn: avg(dn, 0), dnUp: dn.length ? dn.filter((q) => q[0] > 0).length / dn.length * 100 : null,
+      ku: avg(up, 1), kd: avg(dn, 1), nu: up.length, nd: dn.length };
+  }).filter(Boolean).sort((a, b) => b.c - a.c);
+}
+const SYNC_G = [
+  ["세게 같이", "코스피보다 크게 움직임", (x) => x.c >= 0.6 && x.b >= 1],
+  ["같이, 덜 크게", "코스피와 같이 가되 덜 움직임", (x) => x.c >= 0.6 && x.b < 1],
+  ["느슨하게 같이", "", (x) => x.c >= 0.4 && x.c < 0.6],
+  ["따로", "시장과 거의 무관하거나 반대", (x) => x.c < 0.4],
+];
+function syncFocus(id) {
+  $("sync").classList.toggle("on-focus", !!id);
+  $("sync").querySelectorAll("[data-t]").forEach((e) => e.classList.toggle("on", e.dataset.t === id));
+}
+function renderSync() {
+  const R = syncStats(state.syncW), wl = SYNC_W.find((x) => x[0] === state.syncW)[1];
+  if (!R.length) { $("sync").innerHTML = '<p class="chart-empty">계산할 데이터가 모자랍니다</p>'; return; }
+  const k0 = R[0];
+  $("chartNote").textContent = `최근 ${wl} ${state.syncW}거래일 · 코스피 오른 날 ${k0.nu}일(평균 ${fmtPct(k0.ku)}%) · 내린 날 ${k0.nd}일(평균 ${fmtPct(k0.kd)}%)`;
+  // 산점도: 가로 = 베타, 세로 = 동조. 눈금은 값에 맞춰 넓히되 0·1 기준선은 늘 보이게.
+  // 폭에 맞춰 그린다 — 고정 680을 휴대폰에 줄이면 글자가 깨알이 된다
+  const W = Math.max(340, Math.min(680, $("sync").clientWidth || 680)), H = W < 500 ? 300 : 340, L = 34, B = 34, T = 18, RR = W < 500 ? 64 : 90;
+  const bmin = Math.min(-0.2, ...R.map((x) => x.b)) - 0.05, bmax = Math.max(1.6, ...R.map((x) => x.b)) + 0.05;
+  const cmin = Math.min(-0.3, ...R.map((x) => x.c)) - 0.05;
+  const xs = (b) => L + (b - bmin) / (bmax - bmin) * (W - L - RR), ys = (c) => T + (1 - (c - cmin) / (1 - cmin)) * (H - B - T);
+  let s = `<line class="sy-ax" x1="${L}" x2="${W - RR}" y1="${ys(0)}" y2="${ys(0)}"/>
+    <line class="sy-one" x1="${xs(1)}" x2="${xs(1)}" y1="${T}" y2="${H - B}"/>`;
+  for (let b = Math.ceil(bmin * 2) / 2; b <= bmax; b += 0.5) s += `<text class="sy-tk" x="${xs(b)}" y="${H - B + 16}" text-anchor="middle">${+b.toFixed(1)}</text>`;
+  [0, 0.5, 1].forEach((c) => { s += `<text class="sy-tk" x="${L - 8}" y="${ys(c) + 4}" text-anchor="end">${c}</text>`; });
+  s += `<text class="sy-tk" x="${xs(1) + 4}" y="${T + 2}">베타 1 = 코스피만큼</text>
+    <text class="sy-tk" x="${W - RR}" y="${H - 2}" text-anchor="end">베타 → 코스피보다 세게</text>
+    <text class="sy-tk" x="${L}" y="${T - 2}">↑ 동조 (1 = 같이)</text>
+    <text class="sy-q" x="${L + 6}" y="${ys(0) - 8}">따로</text>`;
+  // 이름 자리: 점(모두)과 앞서 놓은 이름을 피해서 오른쪽 → 왼쪽 → 조금씩 아래 순으로 찾는다
+  const dots = R.map((x) => ({ x: xs(x.b) - 7, y: ys(x.c) + 4, w: 14 }));
+  const placed = [];
+  const hits = (lx, y, w) => [...placed, ...dots].some((p) => lx < p.x + p.w && lx + w > p.x && Math.abs(y - p.y) < 13);
+  [...R].sort((a, b) => ys(a.c) - ys(b.c)).forEach((x) => {
+    const cx = xs(x.b), cy = ys(x.c), w = x.name.length * 12 + 2;
+    let lx = cx + 10, y = cy + 4;
+    found: for (let k = 0; k < 16; k++) for (const sx of [cx + 10, cx - 10 - w]) {
+      const yy = cy + 4 + k * 13;
+      if (sx >= 2 && sx + w <= W && !hits(sx, yy, w)) { lx = sx; y = yy; break found; }
+    }
+    placed.push({ x: lx, y, w });
+    s += `<g class="sy-pt" data-t="${x.id}">${Math.abs(y - cy - 4) > 2 ? `<line class="sy-ld" x1="${lx > cx ? cx + 5 : cx - 5}" y1="${cy}" x2="${lx > cx ? lx - 2 : lx + w}" y2="${y - 4}"/>` : ""}
+      <circle cx="${cx}" cy="${cy}" r="6" fill="${x.color}" class="sy-dot"/><circle class="sy-hit" cx="${cx}" cy="${cy}" r="12"/>
+      <text class="sy-lb" x="${lx}" y="${y}">${x.name}</text>
+      <title>${x.name} — 동조 ${x.c.toFixed(2)} · 베타 ${x.b.toFixed(2)} · 같은 방향 ${x.same.toFixed(0)}%</title></g>`;
+  });
+  $("sync").innerHTML = `<svg class="sy-sc" viewBox="0 0 ${W} ${H}" role="img" aria-label="테마별 동조(세로)와 베타(가로)">${s}</svg>`;
+  // 표 — 순위표 자리를 빌려 쓴다(다른 보기로 가면 순위표가 다시 그려진다)
+  const bar = (c) => { const z = 20, w = Math.min(1, Math.abs(c)) * 80;
+    return `<span class="sy-bar" aria-hidden="true"><span class="zero"></span><i class="${c < 0 ? "neg" : ""}" style="left:${c < 0 ? z - w : z}%;width:${w}%"></i></span><span class="sy-v">${c.toFixed(2)}</span>`; };
+  $("rankHead").innerHTML = `<tr><th>테마</th><th>동조 <small>상관</small></th><th>베타 <small>코스피 1%일 때</small></th><th>같은 방향 날</th>
+    <th>코스피 오른 날 <small>테마 평균</small></th><th>코스피 내린 날 <small>테마 평균</small></th><th>코스피 내린 날에 오른 비율</th></tr>`;
+  $("rankBody").innerHTML = SYNC_G.map(([g, sub, fn]) => {
+    const a = R.filter(fn); if (!a.length) return "";
+    return `<tr class="group"><td colspan="7">${g}${sub ? ` <span class="gcount">· ${sub}</span>` : ""}<span class="gcount">${a.length}</span></td></tr>` +
+      a.map((x) => `<tr class="theme" data-t="${x.id}">
+        <td class="name"><a class="go-link" href="theme.html?theme=${encodeURIComponent(x.id)}"><i class="dot" style="background:${x.color}"></i>${x.name}</a>${tempChip(x.id)}</td>
+        <td class="num sy-cc">${bar(x.c)}</td><td class="num"><b>${x.b.toFixed(2)}</b><span class="sub"> %</span></td>
+        <td class="num">${x.same.toFixed(0)}%</td><td class="num">${vtxt(x.up)}%</td><td class="num">${vtxt(x.dn)}%</td>
+        <td class="num">${x.dnUp == null ? "-" : x.dnUp.toFixed(0) + "%"}</td></tr>`).join("");
+  }).join("");
+  $("rankNote").textContent = `${state.series.as_of} 종가까지 ${wl} · 동조 높은 순 · 이름을 누르면 구성종목`;
+  $("rankBody").querySelectorAll("tr[data-t]").forEach((tr) => {
+    tr.onclick = (e) => { if (!e.target.closest("a")) location.href = `theme.html?theme=${encodeURIComponent(tr.dataset.t)}`; };
+    tr.onpointerenter = (e) => { if (e.pointerType === "mouse") syncFocus(tr.dataset.t); };
+    tr.onpointerleave = (e) => { if (e.pointerType === "mouse") syncFocus(null); };
+  });
+  $("sync").querySelectorAll(".sy-pt").forEach((g) => {
+    g.onpointerenter = (e) => { if (e.pointerType === "mouse") syncFocus(g.dataset.t); };
+    g.onpointerleave = (e) => { if (e.pointerType === "mouse") syncFocus(null); };
+    g.onclick = () => { location.href = `theme.html?theme=${encodeURIComponent(g.dataset.t)}`; };
+  });
+}
+
 function draw() {
   const dates = state.series.dates;
   const from = Chart.fromIndex(dates, PERIODS.find((p) => p.id === state.period));
 
   renderControls();
+  const sy = state.view === "sync";
+  $("sync").hidden = !sy; $("legend").hidden = sy; $("syncNotes").hidden = !sy; $("mainNotes").hidden = sy;
+  $("chartTitle").textContent = sy ? "코스피와 얼마나 같이 움직이나" : "시장 대비 테마 수익률";
+  $("rankTitle").textContent = sy ? "테마별 동조" : "순위";
+  if (sy) { $("chart").hidden = true; $("grid").hidden = true; renderSync(); return; }
   renderLegend();
   // 전환 마커 — 지금 코스피를 이기고 있는 테마가 "언제부터" 이겼는지를 선 위의 점으로 찍는다.
   const marks = (state.index.themes || [])
@@ -356,6 +468,8 @@ async function init() {
   if (!PERIODS.some((p) => p.id === state.period)) state.period = "2w";
   if (!["abs", "rel"].includes(state.mode)) state.mode = "rel";
   if (!VIEWS.some((v) => v.id === state.view)) state.view = "overlay";
+  state.syncW = +store.get("theme-map:main:syncw", 60);
+  if (!SYNC_W.some((x) => x[0] === state.syncW)) state.syncW = 60;
 
   const ids = series.themes.map((t) => t.id);
   let saved = null;

@@ -687,3 +687,26 @@ thead th:hover { color: var(--ink-2); }
 }
 .tm-detail .hero-tmp { flex-wrap: wrap; row-gap: 2px; }
 .tm-detail .hero-tmp .tmp { white-space: nowrap; }
+
+/* 동조 보기 (12-05) — 산점도(가로 베타 · 세로 동조) + 묶음 표 */
+.sync-host { position: relative; }
+.sy-sc { display: block; width: 100%; max-width: 760px; margin: 4px auto 0; overflow: visible; }
+.sy-ax { stroke: var(--rule); stroke-width: 1; }
+.sy-one { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 4 3; }
+.sy-tk { fill: var(--muted); font-size: 11.5px; }
+.sy-q { fill: var(--muted); font-size: 12px; font-weight: 700; }
+.sy-lb { fill: var(--ink-2); font-size: 12px; font-weight: 600; }
+.sy-ld { stroke: var(--rule); stroke-width: 1; }
+.sy-dot { stroke: var(--card); stroke-width: 2; }
+.sy-hit { fill: transparent; }
+.sy-pt { cursor: pointer; transition: opacity .12s ease; }
+.sync-host.on-focus .sy-pt { opacity: .2; }
+.sync-host.on-focus .sy-pt.on { opacity: 1; }
+.sy-bar { position: relative; display: inline-block; width: 110px; height: 14px; vertical-align: middle; margin-right: 8px; }
+.sy-bar .zero { position: absolute; left: 20%; top: -3px; bottom: -3px; width: 1px; background: var(--rule); }
+.sy-bar i { position: absolute; top: 2px; height: 10px; border-radius: 3px; background: var(--ink-2); opacity: .5; }
+.sy-bar i.neg { background: var(--dn-4); opacity: .85; }
+.sy-v { display: inline-block; min-width: 38px; text-align: right; font-weight: 700; }
+#rank thead th small { font-weight: 400; color: var(--muted); margin-left: 2px; }
+@media (max-width: 640px) { .sy-bar { width: 64px; } }
+#rank td.num span.sub { color: var(--muted); font-size: 12px; font-weight: 400; }

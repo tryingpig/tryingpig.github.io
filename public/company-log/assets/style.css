@@ -2178,3 +2178,6 @@ body.nav-compact .gnav { display: none; }
 #pane-macro .mc-part + .mc-part { margin-top: 64px; }
 /* 대순환 5→6 에서 간격 2%↑ 주의 색 (사용자 요청 12-05) */
 .cyp-gp.hot { color: var(--sig); font-weight: 700; }
+/* 대순환 날짜별 분포 — PC 는 원 높이에 맞춰 크게, 휴대폰은 작게 (사용자 요청 12-05) */
+.cyp-dsv { height: 280px; }
+@media (max-width: 760px) { .cyp-dsv { height: 200px; } }

@@ -1931,6 +1931,12 @@ Promise.all([
     document.getElementById('estDlgX').onclick = () => dlg0.close();
     // 창 바깥(어두운 배경)을 누르면 닫기 — 배경 클릭은 dialog 자신이 target 으로 온다
     dlg0.addEventListener('click', e => { if (e.target === dlg0) dlg0.close(); });
+    // 칸(iframe) 밖 — 바깥 페이지의 흰 여백·메뉴를 눌러도 닫기 (사용자 12-06). 바깥 문서의 클릭은 칸 안 클릭과 겹치지 않는다
+    if (IN_FRAME) try {
+      const outside = () => { if (dlg0.open) dlg0.close(); };
+      TOPW.document.addEventListener('pointerdown', outside, true);
+      window.addEventListener('pagehide', () => TOPW.document.removeEventListener('pointerdown', outside, true));
+    } catch (e) {}
   }).catch(() => { box.innerHTML = '<div class="ai-note" style="margin:0">추정치를 불러오지 못했어요</div>'; });
 })();
 </script>

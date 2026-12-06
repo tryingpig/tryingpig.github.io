@@ -43,7 +43,9 @@
 #estimates tr.rng td{color:var(--muted,#888);font-size:12px}
 #estimates .bk{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline dotted;cursor:pointer}
 #estimates .old td{opacity:.55}
-.est-dlg.rep-dlg{width:min(1000px,calc(100vw - 32px))}
+.est-dlg.rep-dlg{width:fit-content;min-width:min(480px,calc(100vw - 32px));max-width:min(1000px,calc(100vw - 32px))}
+/* 창 너비는 그림이 정한다 — 긴 제목·출처·설명 줄은 너비 계산에서 빼고 그 안에서 줄바꿈 (사용자 12-06: 오른쪽 여백) */
+.est-dlg .rd-hd>div,.est-dlg .src,.est-dlg figcaption{contain:inline-size;flex:1 1 auto}
 .est-dlg .rd-body{flex:1 1 auto;min-height:0}
 .est-dlg.flat,.est-dlg.flat .rd-body{overflow:visible}
 .est-dlg .rd-hd small{display:block;font-size:13px;font-weight:400;color:var(--muted,#888);margin-top:2px}
@@ -1904,7 +1906,7 @@ Promise.all([
       // 그림 이름 p88_2 = 88쪽의 2번째 그림 → 사람이 읽는 출처로
       const pg = (fid) => { const m = /^p(\d+)(?:_(\d+))?$/.exec(fid || ''); return m ? `${m[1]}쪽${m[2] ? ` · ${m[2]}번째 표` : ''}` : (fid || ''); };
       body.innerHTML = `<p class="src">출처: ${H(it.broker)} ${H(it.date)} 리포트 「${H(it.title)}」${it.pages ? ` (전체 ${it.pages}쪽)` : ''}</p>` +
-        (it.imgs.length ? it.imgs.map((im, i) => `<figure style="margin:0"><img data-i="${i}" alt="원문 표 불러오는 중"><figcaption>원문 ${H(pg(im.fid))}${im.title ? ` · ${H(im.title)}` : ''}</figcaption></figure>`).join('')
+        (it.imgs.length ? it.imgs.map((im, i) => `<figure style="margin:0"><img data-i="${i}" alt="원문 표 불러오는 중"><figcaption>원문 ${H(pg(im.fid))}${im.title ? ` · ${H(im.title.replace(/^[•·\s]+/, ''))}` : ''}</figcaption></figure>`).join('')
           : '<p style="color:var(--muted,#888)">3개월 지난 리포트라 원문 표 그림은 보관하지 않아요(숫자만)</p>');
       // 비공개 저장소 그림은 <img src> 로 못 읽어서 fetch(토큰) → blob 으로 붙인다
       it.imgs.forEach((im, i) => fetch(`${DIR}${im.file}`).then(r => r.ok ? r.blob() : null).then(b => {

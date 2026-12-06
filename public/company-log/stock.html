@@ -1902,7 +1902,16 @@ Promise.all([
       it.imgs.forEach((im, i) => fetch(`${DIR}${im.file}`).then(r => r.ok ? r.blob() : null).then(b => {
         const el = body.querySelector(`img[data-i="${i}"]`); if (el && b) el.src = URL.createObjectURL(b); else if (el) el.alt = '그림을 불러오지 못했어요';
       }).catch(() => {}));
-      document.getElementById('estDlg').showModal();
+      const dlg = document.getElementById('estDlg');
+      // 칸(iframe) 안에서는 칸이 페이지 길이만큼 길어 showModal 이 칸 한가운데(화면 밖)에 띄운다 → 지금 보이는 곳에 붙인다
+      if (IN_FRAME) {
+        // 바깥 페이지의 상단 메뉴·종목 바(고정)에 가리지 않게 그 아래부터
+        let hd = 0; try { const v = TOPW.document.querySelector('#pane-stock .st-vbar') || TOPW.document.querySelector('.appbar'); if (v) hd = Math.max(0, v.getBoundingClientRect().bottom); } catch (e) {}
+        const fTop = frameTop() - TOPW.scrollY;                  // 칸 윗변의 화면 위치(스크롤하면 음수)
+        const top = Math.max(0, hd - fTop) + 12, vh = TOPW.innerHeight - Math.max(hd, fTop) - 24;
+        dlg.style.cssText = `position:fixed;margin:0 auto;inset:auto 0 auto 0;top:${top}px;max-height:${Math.max(240, vh)}px;overflow:auto`;
+      }
+      dlg.showModal();
     });
   }).catch(() => { box.innerHTML = '<div class="ai-note" style="margin:0">추정치를 불러오지 못했어요</div>'; });
 })();

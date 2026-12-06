@@ -28,6 +28,27 @@
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<!-- est:css -->
+<style>
+#estimates .est-seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+#estimates .est-seg button{border:1px solid var(--line,#ddd);background:transparent;color:inherit;border-radius:999px;padding:3px 11px;font-size:13px;cursor:pointer}
+#estimates .est-seg button.on{background:var(--text,#111);color:var(--bg,#fff);border-color:transparent}
+#estimates table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13.5px}
+#estimates th,#estimates td{padding:6px 8px;border-bottom:1px solid var(--line,#e5e5ea);text-align:right;white-space:nowrap}
+#estimates th:first-child,#estimates td:first-child{text-align:left}
+#estimates td .d{color:var(--muted,#888);font-size:11.5px;margin-left:4px}
+#estimates td .chg{display:block;font-size:11px;line-height:1.2}
+#estimates td .chg.up{color:var(--up,#d63b3b)}#estimates td .chg.dn{color:var(--down,#2f6fd6)}
+#estimates tr.avg td{font-weight:600;border-top:2px solid var(--line,#ddd)}
+#estimates tr.rng td{color:var(--muted,#888);font-size:12px}
+#estimates .bk{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline dotted;cursor:pointer}
+#estimates .old td{opacity:.55}
+.est-dlg{max-width:min(1100px,96vw);border:0;border-radius:12px;padding:14px;background:var(--bg,#fff);color:var(--text,#111)}
+.est-dlg img{max-width:100%;display:block;margin:0 0 6px;background:#fff;border-radius:4px}
+.est-dlg figcaption{font-size:12px;color:var(--muted,#888);margin:0 0 14px}
+.est-dlg::backdrop{background:rgba(0,0,0,.55)}
+</style>
+<!-- /est:css -->
 </head>
 <body class="t3">
 <!-- 위쪽 줄 = AI 분석 리포트 페이지와 같은 모양: 로고 · ← 종목 목록 · 종목 이름 (사용자 요청 11-26) -->
@@ -182,6 +203,10 @@
   <h2 class="sec" id="secFwd">앞을 보는 숫자 <span class="sub">27E·28E 추정치 변화 · 목표가 근거 · 앞으로의 일정</span></h2>
   <div class="panel pad" id="forward"></div>
 
+<!-- est:sec -->
+  <h2 class="sec" id="secEst">증권사별 추정치 <span class="sub" id="estSub">리포트 원문 재무표</span></h2>
+  <div class="panel pad" id="estimates"><div class="ai-note" style="margin:0">불러오는 중…</div></div>
+<!-- /est:sec -->
   <h2 class="sec" id="secBrk">증권사별 의견 <span class="sub" id="brkSub"></span></h2>
   <div class="panel" id="brokers"></div>
 
@@ -1745,7 +1770,9 @@ Promise.all([
     <a href="#relHead" data-opt>시장 대비 성과</a>
     <a href="#secCons">투자 포인트</a>
     <a href="#secFwd">앞을 보는 숫자</a>
-    <a href="#secBrk">증권사별 의견</a>
+    <!-- est:fab --><a href="#secEst">증권사별 추정치</a>
+    <!-- /est:fab -->
+<a href="#secBrk">증권사별 의견</a>
     <a href="#secLog">리포트 로그</a>
   </div>
   <button type="button" class="fab-btn fab-back" id="fabBack" hidden title="증권사를 누르기 전 읽던 자리로">↩ 읽던 곳으로</button>
@@ -1801,5 +1828,85 @@ Promise.all([
   try { d.open = localStorage.getItem('cl-key') === '1'; } catch (e) {}
   d.addEventListener('toggle', () => { try { localStorage.setItem('cl-key', d.open ? '1' : '0'); } catch (e) {} }); })();
 </script>
+<!-- est:js -->
+<dialog class="est-dlg" id="estDlg"><div id="estDlgBody"></div><form method="dialog" style="text-align:right"><button>닫기</button></form></dialog>
+<script>
+/* 5-2 미리보기: 증권사별 추정치 (리포트 마커 PDF 재무표 → broker_estimates.py) */
+(() => {
+  const code = new URLSearchParams(location.search).get('code');
+  const box = document.getElementById('estimates');
+  const H = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const M = [['sales', '매출액', 'm'], ['op', '영업이익', 'm'], ['np', '순이익', 'm'], ['eps', 'EPS', 'w'], ['per', 'PER', 'x'], ['roe', 'ROE', 'p']];
+  let JO = false;                                          // 금액 단위: 이 항목 최댓값이 1조 이상이면 전부 조
+  const fmtV = (v, t) => v == null ? '' : t === 'm' ? (JO ? (v / 10000).toFixed(2) + '조' : Math.round(v).toLocaleString() + '억')
+    : t === 'w' ? Math.round(v).toLocaleString() + '원' : t === 'x' ? v.toFixed(1) + '배' : v.toFixed(1) + '%';
+  const days = d => (Date.now() - new Date(d + 'T00:00:00+09:00')) / 864e5;
+  const DIR = 'data/est/';
+  const hide = () => { ['secEst', 'estimates'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+    document.querySelectorAll('#fabMenu a[href="#secEst"]').forEach(a => a.remove()); };
+  fetch(`${DIR}${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || !d.items.length) { hide(); return; }       // 리포트 마커에 이 종목 재무표가 없으면 칸을 숨긴다
+    const items = d.items;                                   // 최신순
+    const latest = {}, prev = {};
+    for (const it of items) {
+      if (days(it.date) > 183) continue;
+      if (!latest[it.broker]) latest[it.broker] = it; else if (!prev[it.broker]) prev[it.broker] = it;
+    }
+    const rows = Object.values(latest).sort((a, b) => b.date.localeCompare(a.date));
+    const recent = rows.filter(r => days(r.date) <= 92);
+    const have = M.filter(([k]) => rows.some(r => r.vals[k]));
+    const Y0 = new Date().getFullYear();
+    let cur = have.find(m => m[0] === 'op') ? 'op' : have[0][0];
+    document.getElementById('estSub').textContent = `리포트 원문 재무표 · 최근 3개월 ${recent.length}곳` + (rows.length > recent.length ? ` (+ 3~6개월 ${rows.length - recent.length}곳 흐리게)` : '');
+    const draw = () => {
+      const [k, , t] = M.find(m => m[0] === cur);
+      const years = [Y0 - 1, Y0, Y0 + 1, Y0 + 2].filter(y => rows.some(r => r.vals[k]?.[y] != null));
+      const shown = rows.filter(r => years.some(y => r.vals[k]?.[y] != null));
+      JO = t === 'm' && Math.max(...shown.flatMap(r => years.map(y => Math.abs(r.vals[k]?.[y] ?? 0)))) >= 10000;
+      const ylab = y => y >= Y0 ? `${String(y).slice(2)}E` : `${String(y).slice(2)}A`;
+      let h = `<div class="est-seg">${have.map(([kk, lab]) => `<button data-k="${kk}" class="${kk === cur ? 'on' : ''}">${lab}</button>`).join('')}</div>`;
+      h += `<div class="tbl-wrap"><table><thead><tr><th>증권사</th>${years.map(y => `<th>${ylab(y)}</th>`).join('')}</tr></thead><tbody>`;
+      for (const r of shown) {
+        const p = prev[r.broker], old = days(r.date) > 92;
+        h += `<tr class="${old ? 'old' : ''}"><td><button class="bk" data-rid="${H(r.report_id)}" title="${H(r.title)}">${H(r.broker)}</button><span class="d">${r.date.slice(5).replace('-', '.')}</span></td>`;
+        for (const y of years) {
+          const v = r.vals[k]?.[y], pv = p?.vals[k]?.[y];
+          let chg = '';
+          if (v != null && pv != null && pv !== 0 && t !== 'x' && t !== 'p') {
+            const c = (v - pv) / Math.abs(pv) * 100;
+            if (Math.abs(c) >= 0.5) chg = `<span class="chg ${c > 0 ? 'up' : 'dn'}" title="같은 증권사 ${p.date} 리포트 ${fmtV(pv, t)} 대비">${c > 0 ? '▲' : '▼'}${Math.abs(c).toFixed(1)}%</span>`;
+          }
+          h += `<td>${fmtV(v, t)}${chg}</td>`;
+        }
+        h += '</tr>';
+      }
+      // 최근 가중 평균(반감기 30일) — 3개월 안 증권사별 최신 1건만
+      const avg = y => { let s = 0, w = 0; for (const r of recent) { const v = r.vals[k]?.[y]; if (v == null) continue; const ww = Math.pow(0.5, days(r.date) / 30); s += v * ww; w += ww; } return w ? s / w : null; };
+      const cnt = y => recent.filter(r => r.vals[k]?.[y] != null).length;
+      h += `<tr class="avg"><td>최근 가중 평균</td>${years.map(y => `<td title="${cnt(y)}곳">${cnt(y) >= 2 ? fmtV(avg(y), t) : ''}</td>`).join('')}</tr>`;
+      h += `<tr class="rng"><td>범위 · 곳 수</td>${years.map(y => { const vs = recent.map(r => r.vals[k]?.[y]).filter(v => v != null);
+        return `<td>${vs.length >= 2 ? `${fmtV(Math.min(...vs), t)}~${fmtV(Math.max(...vs), t)} · ${vs.length}곳` : vs.length ? '1곳' : ''}</td>`; }).join('')}</tr>`;
+      h += `</tbody></table></div>${rows.length > shown.length ? `<p class="d" style="margin:6px 0 0;font-size:12px;color:var(--muted,#888)">이 항목이 표에 없는 증권사 ${rows.length - shown.length}곳: ${rows.filter(r => !shown.includes(r)).map(r => H(r.broker)).join(', ')}</p>` : ''}<div class="ai-note">리포트 마커에 올라온 증권사 PDF의 재무표 숫자를 그대로 옮김(AI가 만든 숫자 아님) · 금액은 억원 기준 · 증권사 이름을 누르면 원문 표 · ▲▼ = 같은 증권사 직전 리포트 대비 · 가중 평균은 최근 3개월 증권사별 최신 1건, 반감기 30일 · 증권사마다 연결/지배 기준이 다를 수 있음</div>`;
+      box.innerHTML = h;
+    };
+    draw();
+    box.addEventListener('click', e => {
+      const b = e.target.closest('.est-seg button'); if (b) { cur = b.dataset.k; draw(); return; }
+      const bk = e.target.closest('.bk'); if (!bk) return;
+      const it = items.find(x => x.report_id === bk.dataset.rid);
+      const body = document.getElementById('estDlgBody');
+      body.innerHTML = `<h3 style="margin:0 0 4px">${H(it.broker)} · ${H(it.date)}</h3><p style="margin:0 0 12px;color:var(--muted,#888)">${H(it.title)}</p>` +
+        (it.imgs.length ? it.imgs.map((im, i) => `<figure style="margin:0"><img data-i="${i}" alt="원문 표 불러오는 중"><figcaption>${H(im.fid)} · ${H(im.title || '')}</figcaption></figure>`).join('')
+          : '<p style="color:var(--muted,#888)">3개월 지난 리포트라 원문 표 그림은 보관하지 않아요(숫자만)</p>');
+      // 비공개 저장소 그림은 <img src> 로 못 읽어서 fetch(토큰) → blob 으로 붙인다
+      it.imgs.forEach((im, i) => fetch(`${DIR}${im.file}`).then(r => r.ok ? r.blob() : null).then(b => {
+        const el = body.querySelector(`img[data-i="${i}"]`); if (el && b) el.src = URL.createObjectURL(b); else if (el) el.alt = '그림을 불러오지 못했어요';
+      }).catch(() => {}));
+      document.getElementById('estDlg').showModal();
+    });
+  }).catch(() => { box.innerHTML = '<div class="ai-note" style="margin:0">추정치를 불러오지 못했어요</div>'; });
+})();
+</script>
+<!-- /est:js -->
 </body>
 </html>

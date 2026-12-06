@@ -124,7 +124,7 @@
             : `<div class="hl-text">${mark(esc(displayText(h)), Q)}</div>`;
           return `
           <div class="hl-item ${esc(h.color || "yellow")}" data-rid="${esc(rep.id)}" data-hid="${esc(h.hid)}" data-page="${h.page}">
-            <div class="hl-head"><span class="pg">p.${h.page}${isImg ? " · ✂️ 캡처" : ""}</span></div>
+            <div class="hl-head"><span class="pg">p.${h.page}${isImg ? " · ✂️ 캡처" : (h.ocr ? " · OCR" : "")}</span></div>
             ${body}
           </div>`;
         }).join("");

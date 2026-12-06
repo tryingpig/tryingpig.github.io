@@ -70,7 +70,7 @@
         const body = (h.type === "image")
           ? `<div class="hl-img-wrap" data-hid="${esc(h.hid)}"><div class="hl-img-ph">🖼 이미지 불러오는 중…</div></div>`
           : `<div class="hl-text">${esc(displayText(h))}</div>`;
-        const tag = (h.type === "image") ? ` · ✂️ 캡처` : "";
+        const tag = (h.type === "image") ? ` · ✂️ 캡처` : (h.ocr ? ` · OCR` : "");
         return `
         <div class="hl-item ${esc(h.color || "yellow")}${delMode ? " selectable" : ""}${SELECTED.has(h.hid) ? " sel" : ""}" data-hid="${esc(h.hid)}" data-page="${h.page}">
           <div class="hl-head">

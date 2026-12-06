@@ -45,6 +45,7 @@
 #estimates .old td{opacity:.55}
 .est-dlg.rep-dlg{width:min(1000px,calc(100vw - 32px))}
 .est-dlg .rd-body{flex:1 1 auto;min-height:0}
+.est-dlg.flat,.est-dlg.flat .rd-body{overflow:visible}
 .est-dlg .rd-hd small{display:block;font-size:13px;font-weight:400;color:var(--muted,#888);margin-top:2px}
 .est-dlg .src{font-size:12.5px;color:var(--muted,#888);margin:0 0 12px;line-height:1.6}
 .est-dlg img{max-width:100%;display:block;margin:0 0 6px;background:#fff;border-radius:4px}
@@ -1902,7 +1903,7 @@ Promise.all([
       document.getElementById('estDlgS').textContent = it.title;
       // 그림 이름 p88_2 = 88쪽의 2번째 그림 → 사람이 읽는 출처로
       const pg = (fid) => { const m = /^p(\d+)(?:_(\d+))?$/.exec(fid || ''); return m ? `${m[1]}쪽${m[2] ? ` · ${m[2]}번째 표` : ''}` : (fid || ''); };
-      body.innerHTML = `<p class="src">출처: ${H(it.broker)} ${H(it.date)} 리포트 「${H(it.title)}」${it.pages ? ` (전체 ${it.pages}쪽)` : ''} — 리포트 마커에 올라온 PDF에서 잘라 낸 재무표</p>` +
+      body.innerHTML = `<p class="src">출처: ${H(it.broker)} ${H(it.date)} 리포트 「${H(it.title)}」${it.pages ? ` (전체 ${it.pages}쪽)` : ''}</p>` +
         (it.imgs.length ? it.imgs.map((im, i) => `<figure style="margin:0"><img data-i="${i}" alt="원문 표 불러오는 중"><figcaption>원문 ${H(pg(im.fid))}${im.title ? ` · ${H(im.title)}` : ''}</figcaption></figure>`).join('')
           : '<p style="color:var(--muted,#888)">3개월 지난 리포트라 원문 표 그림은 보관하지 않아요(숫자만)</p>');
       // 비공개 저장소 그림은 <img src> 로 못 읽어서 fetch(토큰) → blob 으로 붙인다
@@ -1915,10 +1916,16 @@ Promise.all([
         // 바깥 페이지의 상단 메뉴·종목 바(고정)에 가리지 않게 그 아래부터
         let hd = 0; try { const v = TOPW.document.querySelector('#pane-stock .st-vbar') || TOPW.document.querySelector('.appbar'); if (v) hd = Math.max(0, v.getBoundingClientRect().bottom); } catch (e) {}
         const fTop = frameTop() - TOPW.scrollY;                  // 칸 윗변의 화면 위치(스크롤하면 음수)
-        const top = Math.max(0, hd - fTop) + 12, vh = TOPW.innerHeight - Math.max(hd, fTop) - 24;
-        dlg.style.cssText = `position:fixed;margin:0 auto;inset:auto 0 auto 0;top:${top}px;max-height:${Math.max(240, vh)}px`;
-      }
-      dlg.showModal();
+        const top0 = Math.max(0, hd - fTop) + 12;
+        // 창 안 스크롤 없이 표를 다 펼치고, 넘치는 부분은 바깥 페이지 스크롤 하나로 본다(사용자 12-06: 스크롤 두 개 헷갈림)
+        dlg.style.cssText = `position:fixed;margin:0 auto;inset:auto 0 auto 0;top:${top0}px;max-height:none`;
+        dlg.classList.add('flat');
+        // 페이지 끝 근처면 창이 칸 아래로 잘리지 않게 위로 당김 — 그림이 늦게 들어와 높이가 바뀌면 다시
+        const fit = () => { const h = dlg.offsetHeight, lim = document.documentElement.scrollHeight - 12;
+          dlg.style.top = Math.max(0, Math.min(top0, lim - h)) + 'px'; };
+        body.querySelectorAll('img').forEach(im => im.addEventListener('load', fit));
+        dlg.showModal(); fit();
+      } else dlg.showModal();
     });
     const dlg0 = document.getElementById('estDlg');
     document.getElementById('estDlgX').onclick = () => dlg0.close();

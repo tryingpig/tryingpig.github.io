@@ -866,9 +866,11 @@
       // PDF 확보(캐시 우선)
       let buf;
       try {
-        const hit = await pdfCacheGet(REPORT_ID);
+        // pdf_rev: 스캔형에 OCR 글자층을 넣어 PDF가 바뀌면 붙는다(12-06) → 옛 캐시 대신 새로 받는다
+        const pdfKey = report.pdf_rev ? REPORT_ID + "@" + report.pdf_rev : REPORT_ID;
+        const hit = await pdfCacheGet(pdfKey);
         if (hit && hit.buf) buf = hit.buf;
-        else { buf = await loadPdf(report.pdf_path); pdfCachePut(REPORT_ID, buf.slice(0)); }
+        else { buf = await loadPdf(report.pdf_path); pdfCachePut(pdfKey, buf.slice(0)); }
       } catch (e) { return fail("PDF 로드 실패: " + (e.message || e)); }
 
       const host = document.getElementById("host");
@@ -1118,6 +1120,7 @@
             text: (an.contents || sel.text || "").trim(),
             rects: toNormRects(an.segmentRects, size),
             segs: sel.segs || undefined,
+            ocr: (REPORT && REPORT.ocr_layer) ? true : undefined,   // 스캔형: 글자는 OCR로 읽은 것(틀릴 수 있음)
             color: nearestColorName(an.color),
             created_at: nowKst(),
           });

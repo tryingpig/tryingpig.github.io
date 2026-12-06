@@ -415,7 +415,7 @@
       const cardHtml = (r) => {
         const marked = (r.highlight_count || 0) > 0;
         const sector = r.sector ? `<span class="tag">${esc(r.sector)}</span>` : "";
-        const scan = r.has_text_layer === false ? `<span class="tag warn">스캔본</span>` : "";
+        const scan = r.has_text_layer === false ? (r.ocr_layer ? `<span class="tag">스캔본·OCR</span>` : `<span class="tag warn">스캔본</span>`) : "";
         // 삭제예정 칩 = 연장 버튼(탭하면 보관기간을 오늘부터 다시 30일)
         const pend = r.pending_deletion
           ? `<button class="tag warn pend-ext" data-id="${esc(r.id)}" title="탭하면 ${RV.RETENTION_DAYS}일 연장">🗑 삭제예정 ~${esc((r.delete_after || "").slice(5))}</button>`

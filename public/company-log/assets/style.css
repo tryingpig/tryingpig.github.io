@@ -1622,6 +1622,7 @@ body.t3 #watchList .list li:hover { background: var(--surface) !important; }
 .tabs { column-gap: 16px; }
 /* AI 분석 목록 회사 로고(네이버 증권 종목 로고) — 네이버처럼 흰 동그라미 안에 (사용자 요청 11-26) */
 #pane-ai .ai-ic.ai-logo { border-radius: 50%; background: #fff; border: 1px solid var(--line); padding: 6px; image-rendering: auto; box-sizing: border-box; }
+#pane-ai .ai-ic.ai-new { padding: 7px; }   /* 동그라미 실물 아이콘 (12-07) */
 /* AI 분석: 학습글 전부(11-26) — 기업/산업·테마 거르기, 산업 그림 글자 타일, 종류 꼬리표 */
 #pane-ai #aiSeg { margin-top: 18px; }
 #pane-ai .ai-list { margin-top: 12px; }

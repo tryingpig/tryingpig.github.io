@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261205i">
+<link rel="stylesheet" href="assets/style.css?v=20261207a">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -1171,8 +1171,11 @@ function renderAi() {
   document.querySelectorAll('#aiSeg button').forEach(b => { const on = b.dataset.v === aiGroup; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   // 그림: 기업 = 네이버 증권 회사 로고(없으면 포털 픽셀 아이콘)
   //       산업·테마 = 주제 실물 픽셀 아이콘(포털 assets/px, 예: 탄소섬유=보빈) (사용자 요청 12-05) — 랜덤 타일뿐이면 Industry Log 산업 그림 글자(11-26)
+  //       12-07: 픽셀 대신 동그라미 실물 아이콘(assets/ic — Fluent 3D + 직접 그린 그림)을 기업 로고와 같은 흰 동그라미에
+  const isNew = r => /^assets\/ic\//.test(r.icon || '');
   const pic = r => r.group === '기업' && r.logo
-    ? `<img class="ai-ic ai-logo" src="${esc(r.logo)}" alt="" width="44" height="44" loading="lazy" onerror="this.onerror=null;this.classList.remove('ai-logo');this.src='${esc(r.icon)}'">`
+    ? `<img class="ai-ic ai-logo" src="${esc(r.logo)}" alt="" width="44" height="44" loading="lazy" onerror="this.onerror=null;${isNew(r) ? '' : "this.classList.remove('ai-logo');"}this.src='${esc(r.icon)}'">`
+    : isNew(r) ? `<img class="ai-ic ai-logo ai-new" src="${esc(r.icon)}" alt="" width="44" height="44" loading="lazy">`
     : r.group === '기업' || /\/assets\/px\//.test(r.icon || '') ? `<img class="ai-ic" src="${esc(r.icon)}" alt="" width="44" height="44" loading="lazy">`
     : `<span class="ai-ic ai-emo" title="${esc(r.industry || '')}" aria-hidden="true">${r.emoji || '📁'}</span>`;
   const rows = AIR.items.filter(r => aiGroup === 'all' || r.group === aiGroup);

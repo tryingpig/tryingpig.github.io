@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261207e">
+<link rel="stylesheet" href="assets/style.css?v=20261207f">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -311,7 +311,8 @@
        목록은 data/watch.json(봇이 GitHub 에 바로 저장). 리포트 없는 종목도 넣을 수 있고, 그런 종목은 있는 정보만 보여 줌 -->
   <div role="tabpanel" id="pane-watch" aria-labelledby="tab-watch" hidden>
     <div class="mk-hd"><p class="mk-eb" id="watchSub"></p><h2 class="mk-h1">편입 종목</h2>
-      <p class="mk-lead">소곤소곤 방에서 <b>/편입 종목명</b>으로 넣고 <b>/편출 종목명</b>으로 빼요(<b>/편출</b>만 보내면 버튼) · <b>/목록</b> · 이슬이 봇이 바로 처리</p></div>
+      <p class="mk-lead">아래 칸에서 바로 넣고 빼거나, 소곤소곤 방에서 <b>/편입 종목명</b>으로 넣고 <b>/편출 종목명</b>으로 빼요(<b>/편출</b>만 보내면 버튼) · <b>/목록</b> · 이슬이 봇이 바로 처리</p></div>
+    <div class="w-add" data-list="watch"><div class="w-addin"><input type="search" placeholder="편입할 종목 이름·코드" autocomplete="off" aria-label="편입할 종목 이름·코드"><ul class="w-sug" role="listbox" hidden></ul></div><button type="button" class="w-addb">추가</button><span class="w-msg" role="status"></span></div>
     <div id="watchScore"></div>
     <div id="watchList"></div>
   </div>
@@ -319,7 +320,8 @@
   <!-- 관심 종목 (사용자 요청 12-07) — 앞으로 지켜볼 종목. 성적표·평균 없이 종목 줄만. /추가 · /제거 · /목록, 목록은 data/interest.json -->
   <div role="tabpanel" id="pane-interest" aria-labelledby="tab-interest" hidden>
     <div class="mk-hd"><p class="mk-eb" id="intSub"></p><h2 class="mk-h1">관심 종목</h2>
-      <p class="mk-lead">앞으로 지켜볼 종목 · 소곤소곤 방에서 <b>/추가 종목명</b>으로 넣고 <b>/제거 종목명</b>으로 빼요(<b>/제거</b>만 보내면 버튼) · <b>/목록</b></p></div>
+      <p class="mk-lead">앞으로 지켜볼 종목 · 아래 칸에서 바로 넣고 빼거나, 소곤소곤 방에서 <b>/추가 종목명</b>으로 넣고 <b>/제거 종목명</b>으로 빼요(<b>/제거</b>만 보내면 버튼) · <b>/목록</b></p></div>
+    <div class="w-add" data-list="interest"><div class="w-addin"><input type="search" placeholder="관심 종목 이름·코드로 추가" autocomplete="off" aria-label="관심 종목 이름·코드로 추가"><ul class="w-sug" role="listbox" hidden></ul></div><button type="button" class="w-addb">추가</button><span class="w-msg" role="status"></span></div>
     <div id="intList"></div>
   </div>
 
@@ -693,15 +695,15 @@ function watchRow(w, star = '★', tt = '편입 종목') {
 }
 // 편입·관심이 같이 쓰는 목록 그리기. sum=평균(같은 금액씩 샀다고 본 성적) 줄을 보일지 — 관심은 안 보임 (사용자 결정 12-07)
 const LISTV = {
-  watch: () => ({items: watchItems, upd: watchDocUpd, box: 'watchList', sub: 'watchSub', tn: 'tnWatch', sum: true, nm: '편입', star: '★', cmd: '/편입'}),
-  interest: () => ({items: intItems, upd: intDocUpd, box: 'intList', sub: 'intSub', tn: 'tnInt', sum: false, nm: '관심', star: '☆', cmd: '/추가'})};
+  watch: () => ({k: 'watch', items: watchItems, upd: watchDocUpd, box: 'watchList', sub: 'watchSub', tn: 'tnWatch', sum: true, nm: '편입', star: '★', cmd: '/편입'}),
+  interest: () => ({k: 'interest', items: intItems, upd: intDocUpd, box: 'intList', sub: 'intSub', tn: 'tnInt', sum: false, nm: '관심', star: '☆', cmd: '/추가'})};
 function renderWatch() { renderList(LISTV.watch()); renderList(LISTV.interest()); }
 function renderList(V) {
   const box = document.getElementById(V.box), watchItems = V.items, watchDocUpd = V.upd;
   if (!box) return;
   document.getElementById(V.tn).textContent = watchItems.length || '';
   if (!watchItems.length) {
-    box.innerHTML = `<div class="panel"><ul class="list"><li class="empty">아직 ${V.nm} 종목이 없어요 — 소곤소곤 방에서 ${V.cmd} 종목명</li></ul></div>`;
+    box.innerHTML = `<div class="panel"><ul class="list"><li class="empty">아직 ${V.nm} 종목이 없어요 — 위 칸에서 넣거나 소곤소곤 방에서 ${V.cmd} 종목명</li></ul></div>`;
     document.getElementById(V.sub).textContent = '';
     return;
   }
@@ -719,7 +721,7 @@ function renderList(V) {
       const ws = days[d].sort((a, b) => (watchRet(b)?.r ?? -1e9) - (watchRet(a)?.r ?? -1e9));
       const dt = d ? new Date(d + 'T00:00:00') : null;
       return `<section class="w-grp"><h3 class="w-day">${d ? `${d.slice(5).replace('-', '.')} (${WD[dt.getDay()]}) 추가` : '추가한 날 기록 없음'} <span class="w-n">${ws.length}종목</span> <span class="w-sum">${sumTxt(ws)}</span></h3>` +
-        `<div class="panel"><ul class="list">${ws.map(w => watchRow(w, V.star, `${V.nm} 종목`)).join('')}</ul></div></section>`;
+        `<div class="panel"><ul class="list">${ws.map(w => watchRow(w, V.star, `${V.nm} 종목`).replace(/<\/li>\s*$/, `${wActs(V, w)}</li>`)).join('')}</ul></div></section>`;
     }).join('');
   // 맨 위 한 줄: 이미 받은 데이터에서 센 것만 (새 기준 없음)
   const eon = watchItems.filter(w => (inLog(w)?.edge?.s === 1) || edges.some(x => x.code === w.code && x.s === 1)).length;
@@ -785,6 +787,130 @@ Promise.all(['data/watch.json', 'data/interest.json'].map(u => fetch(u, {cache: 
   })]);
   MKT = mk; watchHist = hist; renderWatch(); renderWatchScore();
 }).catch(() => renderWatch());
+
+// ── 편입·관심 페이지에서 바로 넣고 빼기 (사용자 요청 12-07 '바로 저장') ──
+// 저장소의 목록 파일(data/watch.json · data/interest.json)을 GitHub API 로 바로 고친다 — 텔레그램 명령(tools/watch_cmd.py)과 같은 모양
+// (편입을 빼면 removed 칸에 뺀 날을 붙여 성적표로). 토큰: 쓰기용 'cl_write_pat' → 없으면 읽기 토큰 rv_pat 로 시도,
+// 그걸로 못 쓰면 쓰기 토큰을 물어본다. 토큰은 이 기기 localStorage 에만.
+const WL = {watch: {path: 'data/watch.json', nm: '편입', hist: true}, interest: {path: 'data/interest.json', nm: '관심', hist: false}};
+function wActs(V, w) {
+  return `<span class="w-act">${V.k === 'interest' && !WATCH.has(w.code) ? `<button type="button" data-wa="move" data-l="interest" data-c="${w.code}" title="관심에서 빼고 편입에 넣기">편입으로</button>` : ''}` +
+    `<button type="button" data-wa="del" data-l="${V.k}" data-c="${w.code}" title="${V.nm}에서 빼기">빼기</button></span>`;
+}
+const wTok = () => { try { return localStorage.getItem('cl_write_pat') || localStorage.getItem('rv_pat') || ''; } catch (e) { return ''; } };
+const kstNow = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+const b64 = t => { let s = ''; new TextEncoder().encode(t).forEach(c => { s += String.fromCharCode(c); }); return btoa(s); };
+const unb64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
+function askWriteTok(why) {
+  const v = prompt(`${why}\n\n저장할 수 있는 GitHub 토큰을 넣어 주세요.\n(GitHub › Settings › Developer settings › Fine-grained tokens · 저장소 tryingpig/company-log 만 · Contents: Read and write)\n토큰은 이 기기에만 저장돼요.`);
+  if (!v || !/^[\x21-\x7e]+$/.test(v.trim())) return false;
+  try { localStorage.setItem('cl_write_pat', v.trim()); } catch (e) {}
+  return true;
+}
+// 목록 파일 하나를 읽어 고치고(mutate 가 false 면 안 고침) 저장. 그 사이 봇이 고쳐 sha 가 어긋나면 다시 읽어서
+async function wSave(k, mutate, msg) {
+  const url = `https://api.github.com/repos/tryingpig/company-log/contents/${WL[k].path}`;
+  for (let t = 0; t < 4; t++) {
+    if (!wTok() && !askWriteTok('토큰이 없어요.')) throw new Error('토큰이 없어 저장하지 못했어요');
+    const H = {'Authorization': 'Bearer ' + wTok(), 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
+    const g = await fetch(url, {headers: H, cache: 'no-store'});
+    let doc = {items: []}, sha;
+    if (g.ok) { const j = await g.json(); doc = JSON.parse(unb64(j.content)); sha = j.sha; }
+    else if (g.status === 401) {
+      try { localStorage.removeItem('cl_write_pat'); } catch (e) {}
+      if (!askWriteTok('토큰이 만료됐거나 잘못됐어요.')) throw new Error('토큰이 거절돼 저장하지 못했어요'); continue;
+    } else if (g.status !== 404) throw new Error(`목록 읽기 실패 (${g.status})`);
+    doc.items ||= [];
+    if (mutate(doc) === false) return doc;
+    doc.updated = kstNow();
+    const r = await fetch(url, {method: 'PUT', headers: {...H, 'Content-Type': 'application/json'},
+      body: JSON.stringify({message: msg, content: b64(JSON.stringify(doc, null, 1)), ...(sha ? {sha} : {})})});
+    if (r.ok) return doc;
+    if (r.status === 409 || r.status === 422) continue;
+    if (r.status === 403 || r.status === 404) {          // 읽기 전용 토큰 → 쓰기 토큰 받기
+      let had = false; try { had = !!localStorage.getItem('cl_write_pat'); localStorage.removeItem('cl_write_pat'); } catch (e) {}
+      if (!askWriteTok(had ? '이 토큰으로는 저장할 수 없어요 (권한 부족).' : '지금 토큰은 읽기 전용이라 저장할 수 없어요.')) throw new Error('쓰기 권한이 없어 저장하지 못했어요');
+      continue;
+    }
+    throw new Error(`저장 실패 (${r.status})`);
+  }
+  throw new Error('저장 실패 — 잠시 뒤 다시 해 주세요');
+}
+async function wApply(k, doc) {          // 저장한 목록을 화면에 바로 반영 (새 종목은 종가·차트 여부도 받아 옴)
+  if (k === 'watch') { watchItems = doc.items; watchDocUpd = doc.updated || ''; watchRemoved = doc.removed || []; WATCH = new Set(watchItems.map(w => w.code)); }
+  else { intItems = doc.items; intDocUpd = doc.updated || ''; INTEREST = new Set(intItems.map(w => w.code)); }
+  const j = u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
+  await Promise.all(doc.items.filter(w => !(w.code in watchChart)).map(async w => {
+    watchChart[w.code] = await fetch(`data/charts/${w.code}.json`, {method: 'HEAD', cache: 'no-cache'}).then(r => r.ok).catch(() => false);
+    const d = (await j(`data/stocks/${w.code}.json`)) || (watchChart[w.code] ? await j(`data/charts/${w.code}.json`) : null);
+    if (d?.prices?.length) watchPx[w.code] = d.prices.map(b => ({d: b.d, c: b.c}));
+  }));
+  renderWatch(); renderWatchScore(); if (stocks.length) render();
+}
+const wToday = () => kstNow().slice(0, 10);
+async function wAdd(k, it) {
+  const doc = await wSave(k, d => { if (d.items.some(x => x.code === it.code)) return false;
+    d.items.push({...it, added: wToday()}); d.items.sort((a, b) => (a.added || '').localeCompare(b.added || '')); },
+    `${WL[k].nm} 종목 추가: ${it.name} (페이지)`);
+  await wApply(k, doc); return doc;
+}
+async function wDel(k, code) {
+  const doc = await wSave(k, d => { const x = d.items.find(y => y.code === code); if (!x) return false;
+    if (WL[k].hist) (d.removed ||= []).push({...x, removed: wToday()}); d.items = d.items.filter(y => y.code !== code); },
+    `${WL[k].nm} 종목 제거: ${code} (페이지)`);
+  await wApply(k, doc); return doc;
+}
+// 이름표(data/universe.json, [코드, 이름, P|Q]) — 입력칸을 처음 누를 때 받음
+let UNI = null;
+const uniLoad = () => UNI ||= fetch('data/universe.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => []);
+const nzs = t => String(t || '').toLowerCase().replace(/\s+/g, '');
+function uniFind(rows, q) {
+  q = nzs(q); if (!q) return [];
+  const sc = r => { const n = nzs(r[1]); return (r[0].toLowerCase() === q || n === q ? 0 : n.startsWith(q) ? 1 : 2) * 10 + (r[0].slice(-1) !== '0' ? 1 : 0); };
+  return rows.filter(r => r[0].toLowerCase() === q || nzs(r[1]).includes(q))
+    .sort((a, b) => sc(a) - sc(b) || a[1].length - b[1].length).slice(0, 8);
+}
+document.querySelectorAll('.w-add').forEach(bar => {
+  const k = bar.dataset.list, inp = bar.querySelector('input'), sug = bar.querySelector('.w-sug'), msg = bar.querySelector('.w-msg'), btn = bar.querySelector('.w-addb');
+  let hits = [], busy = false;
+  const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
+  const show = () => { sug.innerHTML = hits.map((r, i) => `<li role="option" data-i="${i}"><b>${esc(r[1])}</b><small>${r[0]}</small><span class="mk">${r[2] === 'P' ? '코스피' : r[2] === 'Q' ? '코스닥' : ''}</span></li>`).join(''); sug.hidden = !hits.length; };
+  inp.addEventListener('focus', uniLoad);
+  inp.addEventListener('input', async () => { hits = uniFind(await uniLoad(), inp.value); show(); say(''); });
+  async function go(r) {
+    if (busy) return;
+    if (!r) { say(inp.value.trim() ? '그런 종목을 못 찾았어요' : '종목 이름을 넣어 주세요', true); return; }
+    if ((k === 'watch' ? WATCH : INTEREST).has(r[0])) { say(`${r[1]} 은(는) 이미 있어요`, true); return; }
+    busy = true; btn.disabled = true; say(`${r[1]} 저장 중…`); sug.hidden = true;
+    try { await wAdd(k, {code: r[0], name: r[1], market: r[2] === 'P' ? 'KOSPI' : r[2] === 'Q' ? 'KOSDAQ' : null}); inp.value = ''; hits = []; say(`${WL[k].nm}에 ${r[1]} 추가됨`); }
+    catch (e) { say(e.message, true); }
+    busy = false; btn.disabled = false;
+  }
+  sug.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); go(hits[+li.dataset.i]); } });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(hits[0]); } else if (e.key === 'Escape') sug.hidden = true; });
+  inp.addEventListener('blur', () => setTimeout(() => { sug.hidden = true; }, 150));
+  btn.addEventListener('click', async () => { hits = uniFind(await uniLoad(), inp.value); go(hits[0]); });
+});
+// 줄의 [빼기] · [편입으로] — 줄 전체가 링크라 버튼은 링크 밖(li 안)에 둔다
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.w-act button'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const code = b.dataset.c, k = b.dataset.l, nm = [...watchItems, ...intItems].find(w => w.code === code)?.name || code;
+  const box = b.closest('[role=tabpanel]')?.querySelector('.w-msg');
+  const say = (t, bad) => { if (box) { box.textContent = t; box.classList.toggle('bad', !!bad); } };
+  try {
+    if (b.dataset.wa === 'del') {
+      if (!confirm(`${nm} 을(를) ${WL[k].nm}에서 뺄까요?${WL[k].hist ? '\n(뺀 날 종가로 성적표에 남아요)' : ''}`)) return;
+      b.disabled = true; say(`${nm} 빼는 중…`); await wDel(k, code); say(`${WL[k].nm}에서 ${nm} 뺌`);
+    } else {
+      if (!confirm(`${nm} 을(를) 관심에서 빼고 편입에 넣을까요?\n(오늘 종가부터 성적을 매겨요)`)) return;
+      b.disabled = true; say(`${nm} 옮기는 중…`);
+      const w = intItems.find(x => x.code === code);
+      await wAdd('watch', {code, name: w?.name || nm, market: w?.market || null}); await wDel('interest', code);
+      say(`${nm} 편입으로 옮김`);
+    }
+  } catch (er) { b.disabled = false; say(er.message, true); }
+}, true);
 
 function dayHead(day, rows) {
   const d = new Date(day + 'T00:00:00');

@@ -2185,3 +2185,24 @@ body.nav-compact .gnav { display: none; }
 /* 대순환 날짜별 분포 — PC 는 원 높이에 맞춰 크게, 휴대폰은 작게 (사용자 요청 12-05) */
 .cyp-dsv { height: 280px; }
 @media (max-width: 760px) { .cyp-dsv { height: 200px; } }
+
+/* 편입·관심 페이지에서 바로 넣고 빼기 (12-07) */
+.w-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 18px 0 14px; }
+.w-add .w-addin { position: relative; flex: 1 1 180px; max-width: 340px; min-width: 0; }
+.w-add input { width: 100%; box-sizing: border-box; padding: 9px 12px; font: inherit; font-size: 14.5px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
+.w-add .w-addb { padding: 9px 16px; font: inherit; font-size: 14.5px; font-weight: 700; border: 0; border-radius: 8px; background: var(--text); color: var(--bg); cursor: pointer; }
+.w-add .w-addb:disabled { opacity: .5; cursor: default; }
+.w-add .w-msg { font-size: 13px; color: var(--text-2); }
+.w-add .w-msg.bad { color: var(--down); }
+.w-add .w-sug { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+.w-add .w-sug li { display: flex; align-items: baseline; gap: 8px; padding: 7px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+.w-add .w-sug li:hover { background: var(--surface); }
+.w-add .w-sug small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.w-add .w-sug .mk { margin-left: auto; font-size: 12px; color: var(--muted); }
+:is(#watchList, #intList) .list > li { position: relative; }
+:is(#watchList, #intList) .w-act { position: absolute; right: 8px; bottom: 10px; display: flex; gap: 6px; }
+:is(#watchList, #intList) .w-act button { padding: 3px 10px; font: inherit; font-size: 12.5px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--text-2); cursor: pointer; }
+:is(#watchList, #intList) .w-act button:hover { color: var(--text); border-color: var(--text-2); }
+:is(#watchList, #intList) .w-act button:disabled { opacity: .5; }
+:is(#watchList, #intList) .list > li > a { padding-bottom: 40px !important; }
+@media (min-width: 1000px) { :is(#watchList, #intList) .list > li > a { padding-bottom: 12px !important; } :is(#watchList, #intList) .w-act { bottom: 12px; } }

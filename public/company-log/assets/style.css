@@ -2218,3 +2218,11 @@ body.nav-compact .gnav { display: none; }
 .w-dlg .w-err::before, .w-add .w-msg.bad::before { content: "⚠ "; }
 .w-dlg .w-ok { margin-top: 4px; padding: 11px; font: inherit; font-size: 15px; font-weight: 700; border: 0; border-radius: 99px; background: var(--text); color: var(--bg); cursor: pointer; }
 .w-dlg .w-ok:disabled { opacity: .5; cursor: default; }
+
+/* 머리줄 로그인 아이디 · 로그아웃 (12-07) */
+.who { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; padding: 6px 12px; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--text-2); cursor: pointer; white-space: nowrap; }
+.who .who-id { font-weight: 700; color: var(--text); }
+.who .who-x { color: var(--muted); }
+.who:hover { border-color: var(--text-2); }
+.who:hover .who-x { color: var(--text); }
+@media (max-width: 560px) { .who .who-x { display: none; } .who { padding: 6px 10px; margin-right: 6px; } }

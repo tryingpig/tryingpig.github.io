@@ -1086,7 +1086,8 @@ details.sig-rule > summary:focus-visible, details.sc-card > summary:focus-visibl
 .tr-c .base { stroke: var(--line); stroke-width: 1; }
 .tr-c .hl { fill: var(--text); opacity: .08; pointer-events: none; }
 @media (max-width: 720px) { .trend { padding: 14px 12px 10px; } .tr-t .nt { display: block; margin: 2px 0 0; } }
-.tr-c .off { fill: var(--text); opacity: .06; }   /* 주말·휴장일 칸 (12-07) — 한 주 경계가 보이게 */
+.tr-c .off { fill: url(#ixOff); }   /* 주말·휴장일 칸 (12-07) — 빗금: 마우스 올린 날 표시(회색 면)와 구분 */
+.tr-c .offh { stroke: var(--text); stroke-width: 1.2; opacity: .18; }
 .tr-c .ixl { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 
 /* ── 디자인 v2 · 조정 ⑧ 폰에서 정렬 버튼 묶음(.seg) — 글자가 세 줄로 접히던 것 → 버튼은 한 줄 글자, 넘치면 다음 줄로 (사용자 요청 11-23) ── */

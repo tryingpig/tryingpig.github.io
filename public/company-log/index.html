@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261207c">
+<link rel="stylesheet" href="assets/style.css?v=20261207d">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -2715,12 +2715,13 @@ document.getElementById('sumTiles').addEventListener('click', e => {
       const pc = v => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
       const [k, q] = S;
       const lab = (x, y, a, t) => `<text x="${x}" y="${y}" text-anchor="${a}" class="ax ixa">${t}</text>`;
-      ix.innerHTML = `<div class="tr-t"><b>코스피 · 코스닥</b> <span class="u">(종가)</span> <span class="nt">같은 기간 ${k ? `코스피 ${pc(k.chg)}` : ''}${k && q ? ' · ' : ''}${q ? `코스닥 ${pc(q.chg)}` : ''} · 거래일만 잇는 선 · 회색 칸 = 주말·휴장일</span></div>
+      ix.innerHTML = `<div class="tr-t"><b>코스피 · 코스닥</b> <span class="u">(종가)</span> <span class="nt">같은 기간 ${k ? `코스피 ${pc(k.chg)}` : ''}${k && q ? ' · ' : ''}${q ? `코스닥 ${pc(q.chg)}` : ''} · 거래일만 잇는 선 · 빗금 칸 = 주말·휴장일</span></div>
         <div class="tr-lg"><span class="lg"><i class="ixk"></i>코스피 (왼쪽 눈금)</span><span class="lg"><i class="ixq"></i>코스닥 (오른쪽 눈금)</span></div>
         <svg width="${W}" height="${H + 2}" role="img" aria-label="코스피·코스닥 종가 선">
           <line x1="${L}" x2="${W - R}" y1="${top}" y2="${top}" class="base"/><line x1="${L}" x2="${W - R}" y1="${bot}" y2="${bot}" class="base"/>
           ${k ? lab(L - 6, top + 4, 'end', f(k.hi)) + lab(L - 6, bot + 4, 'end', f(k.lo)) : ''}
           ${q ? lab(W - R + 6, top + 4, 'start', f(q.hi)) + lab(W - R + 6, bot + 4, 'start', f(q.lo)) : ''}
+          <defs><pattern id="ixOff" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" class="offh"/></pattern></defs>
           ${T.map((r, i) => KI[r.d] == null && QI[r.d] == null ? `<rect class="off" x="${(L + i * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}"/>` : '').join('')}
           ${S.filter(Boolean).map(s => `<polyline class="${s.cls}" points="${s.pts.map(p => `${X(p[0]).toFixed(1)},${Y(s, p[1]).toFixed(1)}`).join(' ')}"/>`).join('')}
           <rect class="hl" x="0" y="0" width="${Math.max(2, bw).toFixed(1)}" height="${H}" style="display:none"/>

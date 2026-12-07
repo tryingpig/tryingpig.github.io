@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261207g">
+<link rel="stylesheet" href="assets/style.css?v=20261207h">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -814,14 +814,17 @@ async function pwOk(pw, L) {
 // 작은 입력 창 — fields: [{id, label, type}] (fields.check = 틀리면 이유를 돌려주는 함수) · 돌려줌: {id: 값} 또는 null(취소)
 function wDialog(title, msg, fields) {
   return new Promise(res => {
-    const d = document.createElement('dialog'); d.className = 'w-dlg';
-    d.innerHTML = `<form method="dialog"><h3>${title}</h3>${msg ? `<p>${msg}</p>` : ''}` +
-      fields.map(f => `<label>${f.label}<input name="${f.id}" type="${f.type || 'password'}" autocomplete="off" spellcheck="false"></label>`).join('') +
-      `<p class="w-err" hidden></p><div class="w-btns"><button type="button" class="w-no">취소</button><button class="w-ok">확인</button></div></form>`;
+    // 생김새는 기존 팝업(원문 표 창 .rep-dlg — 머리줄 + ✕, 바깥 누르면 닫힘)과 같게 (사용자 요청 12-07)
+    const d = document.createElement('dialog'); d.className = 'rep-dlg w-dlg';
+    d.innerHTML = `<div class="rd-hd"><b>${title}</b><button type="button" class="rd-x" aria-label="닫기">✕</button></div>` +
+      `<form class="rd-body" method="dialog">${msg ? `<p class="w-msg2">${msg}</p>` : ''}` +
+      fields.map(f => `<label>${f.label}<input name="${f.id}" type="${f.type || 'password'}" autocomplete="${f.type === 'text' ? 'username' : 'off'}" spellcheck="false"></label>`).join('') +
+      `<p class="w-err" hidden></p><button class="w-ok">확인</button></form>`;
     document.body.appendChild(d);
     const done = v => { d.close(); d.remove(); res(v); };
     const err = d.querySelector('.w-err'), ok = d.querySelector('.w-ok');
-    d.querySelector('.w-no').onclick = () => done(null);
+    d.querySelector('.rd-x').onclick = () => done(null);
+    d.addEventListener('click', e => { if (e.target === d) done(null); });
     d.addEventListener('cancel', e => { e.preventDefault(); done(null); });
     d.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault(); ok.disabled = true;
@@ -848,7 +851,7 @@ async function wUnlock() {
     if (!L?.users || !Object.keys(L.users).length) throw new Error('아이디·비밀번호가 아직 등록되지 않았어요 — PC 에서 등록해 주세요');
     const f = [{id: 'u', label: '아이디', type: 'text'}, {id: 'p', label: '비밀번호'}];
     f.check = async v => { const u = L.users[v.u.trim()]; return u && await pwOk(v.p, {...u, it: L.it}) ? '' : '아이디 또는 비밀번호가 달라요'; };
-    const v = await wDialog('로그인', '넣고 빼기 전에 한 번 확인해요. 이 창을 닫을 때까지 다시 묻지 않아요.', f);
+    const v = await wDialog('로그인', '', f);
     if (!v) return null;
     ss.set('cl_w_ok', '1'); ss.set('cl_w_user', v.u.trim());
   }

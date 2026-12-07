@@ -2193,7 +2193,7 @@ body.nav-compact .gnav { display: none; }
 .w-add .w-addb { padding: 9px 16px; font: inherit; font-size: 14.5px; font-weight: 700; border: 0; border-radius: 8px; background: var(--text); color: var(--bg); cursor: pointer; }
 .w-add .w-addb:disabled { opacity: .5; cursor: default; }
 .w-add .w-msg { font-size: 13px; color: var(--text-2); }
-.w-add .w-msg.bad { color: var(--down); }
+.w-add .w-msg.bad { color: var(--text); font-weight: 600; }
 .w-add .w-sug { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
 .w-add .w-sug li { display: flex; align-items: baseline; gap: 8px; padding: 7px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; }
 .w-add .w-sug li:hover { background: var(--surface); }
@@ -2207,14 +2207,14 @@ body.nav-compact .gnav { display: none; }
 :is(#watchList, #intList) .list > li > a { padding-bottom: 40px !important; }
 @media (min-width: 1000px) { :is(#watchList, #intList) .list > li > a { padding-bottom: 12px !important; } :is(#watchList, #intList) .w-act { bottom: 12px; } }
 
-/* 넣고 빼기 비밀번호 창 (12-07) */
-.w-dlg { border: 1px solid var(--line); border-radius: 12px; padding: 22px; width: min(400px, calc(100vw - 32px)); background: var(--bg); color: var(--text); }
-.w-dlg::backdrop { background: rgba(0,0,0,.35); }
-.w-dlg h3 { margin: 0 0 8px; font-size: 17px; }
-.w-dlg p { margin: 0 0 12px; font-size: 13.5px; color: var(--text-2); line-height: 1.6; }
-.w-dlg label { display: block; margin-bottom: 10px; font-size: 13px; color: var(--text-2); }
-.w-dlg input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 9px 11px; font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
-.w-dlg .w-err { color: var(--down); margin: 4px 0 0; }
-.w-dlg .w-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
-.w-dlg .w-btns button { padding: 8px 16px; font: inherit; font-size: 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; }
-.w-dlg .w-btns .w-ok { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 700; }
+/* 넣고 빼기 로그인 창 (12-07) — 틀은 .rep-dlg(머리줄 + ✕), 여기선 폭과 입력칸만 */
+.rep-dlg.w-dlg { width: min(380px, calc(100vw - 32px)); }
+.w-dlg .rd-body { display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+.w-dlg .w-msg2 { margin: 0; font-size: 13.5px; color: var(--text-2); line-height: 1.6; }
+.w-dlg label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.w-dlg input { width: 100%; box-sizing: border-box; padding: 10px 16px; font: inherit; font-size: 15px; font-weight: 400; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--text); }
+.w-dlg input:focus { outline: none; border-color: var(--text-2); }
+.w-dlg .w-err { margin: -4px 0 0; font-size: 13px; font-weight: 600; color: var(--text); }
+.w-dlg .w-err::before, .w-add .w-msg.bad::before { content: "⚠ "; }
+.w-dlg .w-ok { margin-top: 4px; padding: 11px; font: inherit; font-size: 15px; font-weight: 700; border: 0; border-radius: 99px; background: var(--text); color: var(--bg); cursor: pointer; }
+.w-dlg .w-ok:disabled { opacity: .5; cursor: default; }

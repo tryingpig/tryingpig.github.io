@@ -2218,4 +2218,3 @@ body.nav-compact .gnav { display: none; }
 .w-dlg .w-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 .w-dlg .w-btns button { padding: 8px 16px; font: inherit; font-size: 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; }
 .w-dlg .w-btns .w-ok { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 700; }
-.w-dlg .w-btns .w-x2 { margin-right: auto; border: 0; color: var(--muted); padding-left: 0; }

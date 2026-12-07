@@ -790,92 +790,69 @@ Promise.all(['data/watch.json', 'data/interest.json'].map(u => fetch(u, {cache: 
 
 // ── 편입·관심 페이지에서 바로 넣고 빼기 (사용자 요청 12-07 '바로 저장') ──
 // 저장소의 목록 파일(data/watch.json · data/interest.json)을 GitHub API 로 바로 고친다 — 텔레그램 명령(tools/watch_cmd.py)과 같은 모양
-// (편입을 빼면 removed 칸에 뺀 날을 붙여 성적표로). 저장 토큰은 비밀번호로 잠가 둔다(아래 wUnlock).
+// (편입을 빼면 removed 칸에 뺀 날을 붙여 성적표로). 저장 전에 PC 에서 등록한 비밀번호를 묻는다(아래 wUnlock).
 const WL = {watch: {path: 'data/watch.json', nm: '편입', hist: true}, interest: {path: 'data/interest.json', nm: '관심', hist: false}};
 function wActs(V, w) {
   return `<span class="w-act">${V.k === 'interest' && !WATCH.has(w.code) ? `<button type="button" data-wa="move" data-l="interest" data-c="${w.code}" title="관심에서 빼고 편입에 넣기">편입으로</button>` : ''}` +
     `<button type="button" data-wa="del" data-l="${V.k}" data-c="${w.code}" title="${V.nm}에서 빼기">빼기</button></span>`;
 }
-// 비밀번호 잠금 (사용자 요청 12-07): 저장용 토큰을 기기마다 정한 비밀번호로 암호화(PBKDF2 → AES-GCM)해 localStorage 'cl_write_enc' 에 둔다.
-// 비밀번호는 어디에도 저장하지 않는다. 맞게 넣으면 풀린 토큰을 이 탭에만(sessionStorage) 두어, 탭을 닫을 때까지 다시 안 묻는다.
-// 처음 설정 때 토큰은: 예전 평문 'cl_write_pat' → 없으면 읽기 토큰 rv_pat(쓰기 권한이 있으면 그대로 씀). 평문 cl_write_pat 은 지운다.
+// 비밀번호 (사용자 요청 12-07 — 사용자가 PC 에서 직접 등록·관리): 자격 증명 관리자의 ClaudeCode/company-log/write_pw 를
+// tools/write_lock.py 가 확인용 값(PBKDF2-SHA256)으로 바꿔 data/wlock.json 에 올린다. 페이지는 넣은 비밀번호로 같은 계산을 해 맞는지만 본다.
+// 맞으면 이 탭(sessionStorage)에서는 다시 안 묻는다. 저장 토큰은 'cl_write_pat' → 없으면 읽기 토큰 rv_pat(쓰기 권한이 있으면 그대로).
 const kstNow = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 const b64 = t => { let s = ''; new TextEncoder().encode(t).forEach(c => { s += String.fromCharCode(c); }); return btoa(s); };
 const unb64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
 const ls = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
-const ss = {get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} }};
-const bin = a => btoa(String.fromCharCode(...new Uint8Array(a))), unbin = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function pwKey(pw, salt) {
-  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+const ss = {get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }};
+ls.del('cl_write_enc');                  // 기기에서 정하던 방식(12-07 잠깐)의 흔적 지움
+async function pwOk(pw, L) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name: 'PBKDF2', salt: Uint8Array.from(atob(L.s), c => c.charCodeAt(0)), iterations: L.it, hash: 'SHA-256'}, base, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits))) === L.h;
 }
-async function lockTok(tok, pw) {
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const c = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await pwKey(pw, salt), new TextEncoder().encode(tok));
-  ls.set('cl_write_enc', JSON.stringify({s: bin(salt), iv: bin(iv), c: bin(c)}));
-}
-async function unlockTok(pw) {          // 틀리면 null
-  try { const e = JSON.parse(ls.get('cl_write_enc'));
-    const p = await crypto.subtle.decrypt({name: 'AES-GCM', iv: unbin(e.iv)}, await pwKey(pw, unbin(e.s)), unbin(e.c));
-    return new TextDecoder().decode(p); } catch (er) { return null; }
-}
-// 작은 입력 창 — fields: [{id, label, type}] · 돌려줌: {id: 값} 또는 null(취소)
-function wDialog(title, msg, fields, extra) {
+// 작은 입력 창 — fields: [{id, label, type}] (fields.check = 틀리면 이유를 돌려주는 함수) · 돌려줌: {id: 값} 또는 null(취소)
+function wDialog(title, msg, fields) {
   return new Promise(res => {
     const d = document.createElement('dialog'); d.className = 'w-dlg';
     d.innerHTML = `<form method="dialog"><h3>${title}</h3>${msg ? `<p>${msg}</p>` : ''}` +
       fields.map(f => `<label>${f.label}<input name="${f.id}" type="${f.type || 'password'}" autocomplete="off" spellcheck="false"></label>`).join('') +
-      `<p class="w-err" hidden></p><div class="w-btns">${extra ? `<button type="button" class="w-x2">${extra.label}</button>` : ''}<button value="no" type="button" class="w-no">취소</button><button value="ok" class="w-ok">확인</button></div></form>`;
+      `<p class="w-err" hidden></p><div class="w-btns"><button type="button" class="w-no">취소</button><button class="w-ok">확인</button></div></form>`;
     document.body.appendChild(d);
     const done = v => { d.close(); d.remove(); res(v); };
-    const err = d.querySelector('.w-err');
+    const err = d.querySelector('.w-err'), ok = d.querySelector('.w-ok');
     d.querySelector('.w-no').onclick = () => done(null);
-    if (extra) d.querySelector('.w-x2').onclick = () => { d.close(); d.remove(); res({__extra: true}); };
     d.addEventListener('cancel', e => { e.preventDefault(); done(null); });
     d.querySelector('form').addEventListener('submit', async e => {
-      e.preventDefault();
+      e.preventDefault(); ok.disabled = true;
       const v = Object.fromEntries(fields.map(f => [f.id, d.querySelector(`[name="${f.id}"]`).value]));
       const bad = fields.check ? await fields.check(v) : '';
+      ok.disabled = false;
       if (bad) { err.textContent = bad; err.hidden = false; return; }
       done(v);
     });
     d.showModal(); d.querySelector('input')?.focus();
   });
 }
-async function newPassword(tok, why) {    // 토큰을 새 비밀번호로 잠근다
-  const f = [{id: 'a', label: '새 비밀번호 (4자 이상)'}, {id: 'b', label: '한 번 더'}];
-  f.check = v => v.a.length < 4 ? '4자 이상으로 정해 주세요' : v.a !== v.b ? '두 칸이 달라요' : '';
-  const v = await wDialog('비밀번호 정하기', `${why ? why + '<br>' : ''}이 기기에서 넣고 빼기 전에 물어볼 비밀번호예요. 기기마다 따로 정하고, 비밀번호는 저장하지 않아요.`, f);
-  if (!v) return null;
-  await lockTok(tok, v.a); ls.del('cl_write_pat'); ss.set('cl_write_tok', tok);
-  return tok;
-}
-async function askToken(why) {            // 쓰기 토큰을 새로 받아 비밀번호로 잠근다
+async function askToken(why) {            // 쓰기 토큰을 새로 받는다 (이 기기 localStorage)
   const f = [{id: 't', label: 'GitHub 토큰 (저장소 tryingpig/company-log · Contents: Read and write)'}];
   f.check = v => /^[\x21-\x7e]{20,}$/.test(v.t.trim()) ? '' : 'GitHub 에서 복사한 토큰을 그대로 붙여 넣어 주세요';
-  const v = await wDialog('저장용 토큰', `${why}<br>GitHub › Settings › Developer settings › Fine-grained tokens 에서 만들어요. 이 기기에만 비밀번호로 잠가 둬요.`, f);
-  return v ? newPassword(v.t.trim()) : null;
-}
-// 저장에 쓸 토큰 — 이 탭에서 이미 풀었으면 그대로, 아니면 비밀번호를 물어 푼다(처음이면 비밀번호 정하기)
-async function wUnlock() {
-  const t = ss.get('cl_write_tok'); if (t) return t;
-  if (!ls.get('cl_write_enc')) {
-    const old = ls.get('cl_write_pat') || ls.get('rv_pat');
-    return old ? newPassword(old, '넣고 빼기를 비밀번호로 잠가요.') : askToken('저장할 토큰이 없어요.');
-  }
-  const f = [{id: 'p', label: '비밀번호'}];
-  let tok = null;
-  f.check = async v => { tok = await unlockTok(v.p); return tok ? '' : '비밀번호가 달라요'; };
-  const v = await wDialog('비밀번호', '이 창을 닫을 때까지 다시 묻지 않아요.', f, {label: '잊었어요'});
-  if (v?.__extra) {
-    if (!confirm('이 기기의 잠금을 지우고 비밀번호를 새로 정할까요?')) return null;
-    ls.del('cl_write_enc');
-    return wUnlock();
-  }
+  const v = await wDialog('저장용 토큰', `${why}<br>GitHub › Settings › Developer settings › Fine-grained tokens 에서 만들어요. 이 기기에만 저장돼요.`, f);
   if (!v) return null;
-  ss.set('cl_write_tok', tok); return tok;
+  ls.set('cl_write_pat', v.t.trim()); return v.t.trim();
 }
-function wForget() { ss.del('cl_write_tok'); ls.del('cl_write_enc'); }
+// 저장 전에: 이 탭에서 아직 비밀번호를 안 넣었으면 묻고, 저장 토큰을 돌려준다
+async function wUnlock() {
+  if (ss.get('cl_w_ok') !== '1') {
+    const L = await fetch('data/wlock.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!L?.h) throw new Error('비밀번호가 아직 등록되지 않았어요 — PC 에서 등록해 주세요');
+    const f = [{id: 'p', label: '비밀번호'}];
+    f.check = async v => (await pwOk(v.p, L)) ? '' : '비밀번호가 달라요';
+    if (!await wDialog('비밀번호', '이 창을 닫을 때까지 다시 묻지 않아요.', f)) return null;
+    ss.set('cl_w_ok', '1');
+  }
+  return ls.get('cl_write_pat') || ls.get('rv_pat') || askToken('저장할 토큰이 없어요.');
+}
+function wForget() { ls.del('cl_write_pat'); }
 // 목록 파일 하나를 읽어 고치고(mutate 가 false 면 안 고침) 저장. 그 사이 봇이 고쳐 sha 가 어긋나면 다시 읽어서
 async function wSave(k, mutate, msg) {
   const url = `https://api.github.com/repos/tryingpig/company-log/contents/${WL[k].path}`;

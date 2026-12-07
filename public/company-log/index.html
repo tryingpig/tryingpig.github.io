@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261207f">
+<link rel="stylesheet" href="assets/style.css?v=20261207g">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -790,36 +790,103 @@ Promise.all(['data/watch.json', 'data/interest.json'].map(u => fetch(u, {cache: 
 
 // ── 편입·관심 페이지에서 바로 넣고 빼기 (사용자 요청 12-07 '바로 저장') ──
 // 저장소의 목록 파일(data/watch.json · data/interest.json)을 GitHub API 로 바로 고친다 — 텔레그램 명령(tools/watch_cmd.py)과 같은 모양
-// (편입을 빼면 removed 칸에 뺀 날을 붙여 성적표로). 토큰: 쓰기용 'cl_write_pat' → 없으면 읽기 토큰 rv_pat 로 시도,
-// 그걸로 못 쓰면 쓰기 토큰을 물어본다. 토큰은 이 기기 localStorage 에만.
+// (편입을 빼면 removed 칸에 뺀 날을 붙여 성적표로). 저장 토큰은 비밀번호로 잠가 둔다(아래 wUnlock).
 const WL = {watch: {path: 'data/watch.json', nm: '편입', hist: true}, interest: {path: 'data/interest.json', nm: '관심', hist: false}};
 function wActs(V, w) {
   return `<span class="w-act">${V.k === 'interest' && !WATCH.has(w.code) ? `<button type="button" data-wa="move" data-l="interest" data-c="${w.code}" title="관심에서 빼고 편입에 넣기">편입으로</button>` : ''}` +
     `<button type="button" data-wa="del" data-l="${V.k}" data-c="${w.code}" title="${V.nm}에서 빼기">빼기</button></span>`;
 }
-const wTok = () => { try { return localStorage.getItem('cl_write_pat') || localStorage.getItem('rv_pat') || ''; } catch (e) { return ''; } };
+// 비밀번호 잠금 (사용자 요청 12-07): 저장용 토큰을 기기마다 정한 비밀번호로 암호화(PBKDF2 → AES-GCM)해 localStorage 'cl_write_enc' 에 둔다.
+// 비밀번호는 어디에도 저장하지 않는다. 맞게 넣으면 풀린 토큰을 이 탭에만(sessionStorage) 두어, 탭을 닫을 때까지 다시 안 묻는다.
+// 처음 설정 때 토큰은: 예전 평문 'cl_write_pat' → 없으면 읽기 토큰 rv_pat(쓰기 권한이 있으면 그대로 씀). 평문 cl_write_pat 은 지운다.
 const kstNow = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 const b64 = t => { let s = ''; new TextEncoder().encode(t).forEach(c => { s += String.fromCharCode(c); }); return btoa(s); };
 const unb64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
-function askWriteTok(why) {
-  const v = prompt(`${why}\n\n저장할 수 있는 GitHub 토큰을 넣어 주세요.\n(GitHub › Settings › Developer settings › Fine-grained tokens · 저장소 tryingpig/company-log 만 · Contents: Read and write)\n토큰은 이 기기에만 저장돼요.`);
-  if (!v || !/^[\x21-\x7e]+$/.test(v.trim())) return false;
-  try { localStorage.setItem('cl_write_pat', v.trim()); } catch (e) {}
-  return true;
+const ls = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
+const ss = {get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} }};
+const bin = a => btoa(String.fromCharCode(...new Uint8Array(a))), unbin = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function pwKey(pw, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
 }
+async function lockTok(tok, pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await pwKey(pw, salt), new TextEncoder().encode(tok));
+  ls.set('cl_write_enc', JSON.stringify({s: bin(salt), iv: bin(iv), c: bin(c)}));
+}
+async function unlockTok(pw) {          // 틀리면 null
+  try { const e = JSON.parse(ls.get('cl_write_enc'));
+    const p = await crypto.subtle.decrypt({name: 'AES-GCM', iv: unbin(e.iv)}, await pwKey(pw, unbin(e.s)), unbin(e.c));
+    return new TextDecoder().decode(p); } catch (er) { return null; }
+}
+// 작은 입력 창 — fields: [{id, label, type}] · 돌려줌: {id: 값} 또는 null(취소)
+function wDialog(title, msg, fields, extra) {
+  return new Promise(res => {
+    const d = document.createElement('dialog'); d.className = 'w-dlg';
+    d.innerHTML = `<form method="dialog"><h3>${title}</h3>${msg ? `<p>${msg}</p>` : ''}` +
+      fields.map(f => `<label>${f.label}<input name="${f.id}" type="${f.type || 'password'}" autocomplete="off" spellcheck="false"></label>`).join('') +
+      `<p class="w-err" hidden></p><div class="w-btns">${extra ? `<button type="button" class="w-x2">${extra.label}</button>` : ''}<button value="no" type="button" class="w-no">취소</button><button value="ok" class="w-ok">확인</button></div></form>`;
+    document.body.appendChild(d);
+    const done = v => { d.close(); d.remove(); res(v); };
+    const err = d.querySelector('.w-err');
+    d.querySelector('.w-no').onclick = () => done(null);
+    if (extra) d.querySelector('.w-x2').onclick = () => { d.close(); d.remove(); res({__extra: true}); };
+    d.addEventListener('cancel', e => { e.preventDefault(); done(null); });
+    d.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = Object.fromEntries(fields.map(f => [f.id, d.querySelector(`[name="${f.id}"]`).value]));
+      const bad = fields.check ? await fields.check(v) : '';
+      if (bad) { err.textContent = bad; err.hidden = false; return; }
+      done(v);
+    });
+    d.showModal(); d.querySelector('input')?.focus();
+  });
+}
+async function newPassword(tok, why) {    // 토큰을 새 비밀번호로 잠근다
+  const f = [{id: 'a', label: '새 비밀번호 (4자 이상)'}, {id: 'b', label: '한 번 더'}];
+  f.check = v => v.a.length < 4 ? '4자 이상으로 정해 주세요' : v.a !== v.b ? '두 칸이 달라요' : '';
+  const v = await wDialog('비밀번호 정하기', `${why ? why + '<br>' : ''}이 기기에서 넣고 빼기 전에 물어볼 비밀번호예요. 기기마다 따로 정하고, 비밀번호는 저장하지 않아요.`, f);
+  if (!v) return null;
+  await lockTok(tok, v.a); ls.del('cl_write_pat'); ss.set('cl_write_tok', tok);
+  return tok;
+}
+async function askToken(why) {            // 쓰기 토큰을 새로 받아 비밀번호로 잠근다
+  const f = [{id: 't', label: 'GitHub 토큰 (저장소 tryingpig/company-log · Contents: Read and write)'}];
+  f.check = v => /^[\x21-\x7e]{20,}$/.test(v.t.trim()) ? '' : 'GitHub 에서 복사한 토큰을 그대로 붙여 넣어 주세요';
+  const v = await wDialog('저장용 토큰', `${why}<br>GitHub › Settings › Developer settings › Fine-grained tokens 에서 만들어요. 이 기기에만 비밀번호로 잠가 둬요.`, f);
+  return v ? newPassword(v.t.trim()) : null;
+}
+// 저장에 쓸 토큰 — 이 탭에서 이미 풀었으면 그대로, 아니면 비밀번호를 물어 푼다(처음이면 비밀번호 정하기)
+async function wUnlock() {
+  const t = ss.get('cl_write_tok'); if (t) return t;
+  if (!ls.get('cl_write_enc')) {
+    const old = ls.get('cl_write_pat') || ls.get('rv_pat');
+    return old ? newPassword(old, '넣고 빼기를 비밀번호로 잠가요.') : askToken('저장할 토큰이 없어요.');
+  }
+  const f = [{id: 'p', label: '비밀번호'}];
+  let tok = null;
+  f.check = async v => { tok = await unlockTok(v.p); return tok ? '' : '비밀번호가 달라요'; };
+  const v = await wDialog('비밀번호', '이 창을 닫을 때까지 다시 묻지 않아요.', f, {label: '잊었어요'});
+  if (v?.__extra) {
+    if (!confirm('이 기기의 잠금을 지우고 비밀번호를 새로 정할까요?')) return null;
+    ls.del('cl_write_enc');
+    return wUnlock();
+  }
+  if (!v) return null;
+  ss.set('cl_write_tok', tok); return tok;
+}
+function wForget() { ss.del('cl_write_tok'); ls.del('cl_write_enc'); }
 // 목록 파일 하나를 읽어 고치고(mutate 가 false 면 안 고침) 저장. 그 사이 봇이 고쳐 sha 가 어긋나면 다시 읽어서
 async function wSave(k, mutate, msg) {
   const url = `https://api.github.com/repos/tryingpig/company-log/contents/${WL[k].path}`;
   for (let t = 0; t < 4; t++) {
-    if (!wTok() && !askWriteTok('토큰이 없어요.')) throw new Error('토큰이 없어 저장하지 못했어요');
-    const H = {'Authorization': 'Bearer ' + wTok(), 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
+    const tok = await wUnlock(); if (!tok) throw new Error('취소했어요 — 저장 안 함');
+    const H = {'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
     const g = await fetch(url, {headers: H, cache: 'no-store'});
     let doc = {items: []}, sha;
     if (g.ok) { const j = await g.json(); doc = JSON.parse(unb64(j.content)); sha = j.sha; }
-    else if (g.status === 401) {
-      try { localStorage.removeItem('cl_write_pat'); } catch (e) {}
-      if (!askWriteTok('토큰이 만료됐거나 잘못됐어요.')) throw new Error('토큰이 거절돼 저장하지 못했어요'); continue;
-    } else if (g.status !== 404) throw new Error(`목록 읽기 실패 (${g.status})`);
+    else if (g.status === 401) { wForget(); if (!await askToken('토큰이 만료됐거나 잘못됐어요.')) throw new Error('토큰이 거절돼 저장하지 못했어요'); continue; }
+    else if (g.status !== 404) throw new Error(`목록 읽기 실패 (${g.status})`);
     doc.items ||= [];
     if (mutate(doc) === false) return doc;
     doc.updated = kstNow();
@@ -828,8 +895,7 @@ async function wSave(k, mutate, msg) {
     if (r.ok) return doc;
     if (r.status === 409 || r.status === 422) continue;
     if (r.status === 403 || r.status === 404) {          // 읽기 전용 토큰 → 쓰기 토큰 받기
-      let had = false; try { had = !!localStorage.getItem('cl_write_pat'); localStorage.removeItem('cl_write_pat'); } catch (e) {}
-      if (!askWriteTok(had ? '이 토큰으로는 저장할 수 없어요 (권한 부족).' : '지금 토큰은 읽기 전용이라 저장할 수 없어요.')) throw new Error('쓰기 권한이 없어 저장하지 못했어요');
+      wForget(); if (!await askToken('지금 토큰으로는 저장할 수 없어요 (읽기 전용).')) throw new Error('쓰기 권한이 없어 저장하지 못했어요');
       continue;
     }
     throw new Error(`저장 실패 (${r.status})`);

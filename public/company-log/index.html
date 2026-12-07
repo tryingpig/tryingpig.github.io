@@ -23,7 +23,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261207i">
+<link rel="stylesheet" href="assets/style.css?v=20261207k">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -44,6 +44,7 @@
     <button type="button" role="tab" id="tab-scr" aria-controls="pane-scr" aria-selected="false" data-tab="scr">실적 스크리닝</button>
     <button type="button" role="tab" id="tab-watch" aria-controls="pane-watch" aria-selected="false" data-tab="watch">편입 종목 <span class="tn" id="tnWatch" title="편입 종목 수"></span></button>
     <button type="button" role="tab" id="tab-interest" aria-controls="pane-interest" aria-selected="false" data-tab="interest">관심 종목 <span class="tn" id="tnInt" title="관심 종목 수"></span></button>
+    <button type="button" role="tab" id="tab-admin" aria-controls="pane-admin" aria-selected="false" data-tab="admin" hidden>관리</button>
     <button type="button" role="tab" id="tab-macro" aria-controls="pane-macro" aria-selected="false" data-tab="macro">MACRO</button>
     <button type="button" role="tab" id="tab-risk" aria-controls="pane-risk" aria-selected="false" data-tab="risk">리스크 관리 <span class="tn imp" id="tnRisk" title="지금 켜진 경보 수"></span></button>
     <button type="button" role="tab" id="tab-ai" aria-controls="pane-ai" aria-selected="false" data-tab="ai">AI 분석 <span class="tn" id="tnAi" title="최근 7일 올라온 리포트 수"></span></button>
@@ -325,6 +326,21 @@
       <p class="mk-lead">앞으로 지켜볼 종목 · 아래 칸에서 바로 넣고 빼거나, 소곤소곤 방에서 <b>/추가 종목명</b>으로 넣고 <b>/제거 종목명</b>으로 빼요(<b>/제거</b>만 보내면 버튼) · <b>/목록</b></p></div>
     <div class="w-add" data-list="interest"><div class="w-addin"><input type="search" placeholder="관심 종목 이름·코드로 추가" autocomplete="off" aria-label="관심 종목 이름·코드로 추가"><ul class="w-sug" role="listbox" hidden></ul></div><button type="button" class="w-addb">추가</button><span class="w-msg" role="status"></span></div>
     <div id="intList"></div>
+  </div>
+
+  <!-- 관리: 사용자 계정 (사용자 요청 12-07) — 관리자만. 비밀번호는 이 화면에서 확인용 값으로 바뀌어 data/wlock.json 에 저장 -->
+  <div role="tabpanel" id="pane-admin" aria-labelledby="tab-admin" hidden>
+    <div class="mk-hd"><p class="mk-eb" id="admSub"></p><h2 class="mk-h1">사용자 관리</h2>
+      <p class="mk-lead">사용자를 등록하고 비밀번호를 바꿔요. 비밀번호는 이 화면에서 되돌릴 수 없는 확인용 값으로 바뀌어 저장되고, 비밀번호 자체는 어디에도 남지 않아요 — 잊으면 여기서 새로 정하면 돼요.</p></div>
+    <form id="admForm" class="adm-form" autocomplete="off">
+      <label>아이디<input name="uid" type="text" placeholder="영문·숫자 2~20자" spellcheck="false" autocapitalize="off"></label>
+      <label>비밀번호<input name="pw" type="password" autocomplete="new-password"></label>
+      <label>비밀번호 확인<input name="pw2" type="password" autocomplete="new-password"></label>
+      <label>메모<input name="memo" type="text" placeholder="예: 테스트용"></label>
+      <button>등록</button>
+    </form>
+    <p class="adm-msg"><span class="w-msg" id="admMsg" role="status"></span></p>
+    <div class="tbl-wrap"><table class="adm-t"><thead><tr><th>아이디</th><th>역할</th><th>메모</th><th class="r">편입</th><th class="r">관심</th><th>등록일</th><th></th></tr></thead><tbody id="admBody"></tbody></table></div>
   </div>
 
   <!-- 리스크 관리 (사용자 요청 11-25) — 탁튜브 김탁 11-22 영상 원칙: 장기 엔벨로프 상단에서 분기 음봉이면 비중 축소 + 주도주 고점 -30% 탈락.
@@ -859,7 +875,7 @@ async function wUnlock() {
 function wForget() { ls.del('cl_write_pat'); }
 // 목록 파일 하나를 읽어 고치고(mutate 가 false 면 안 고침) 저장. 그 사이 봇이 고쳐 sha 가 어긋나면 다시 읽어서
 async function wSave(k, mutate, msg) {
-  const url = `https://api.github.com/repos/tryingpig/company-log/contents/${WL[k].path}`;
+  const url = `https://api.github.com/repos/tryingpig/company-log/contents/${WL[k]?.path || k}`;   // k = 'watch'·'interest' 또는 파일 경로
   for (let t = 0; t < 4; t++) {
     const tok = await wUnlock(); if (!tok) throw new Error('취소했어요 — 저장 안 함');
     const H = {'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
@@ -868,7 +884,7 @@ async function wSave(k, mutate, msg) {
     if (g.ok) { const j = await g.json(); doc = JSON.parse(unb64(j.content)); sha = j.sha; }
     else if (g.status === 401) { wForget(); if (!await askToken('토큰이 만료됐거나 잘못됐어요.')) throw new Error('토큰이 거절돼 저장하지 못했어요'); continue; }
     else if (g.status !== 404) throw new Error(`목록 읽기 실패 (${g.status})`);
-    doc.items ||= [];
+    if (WL[k]) doc.items ||= [];
     if (mutate(doc) === false) return doc;
     doc.updated = kstNow();
     const r = await fetch(url, {method: 'PUT', headers: {...H, 'Content-Type': 'application/json'},
@@ -958,6 +974,84 @@ document.addEventListener('click', async e => {
     }
   } catch (er) { b.disabled = false; say(er.message, true); }
 }, true);
+
+// ── 관리: 사용자 계정 (사용자 요청 12-07 — 관리 페이지로 일원화) ──
+// data/wlock.json 의 users 를 이 화면에서 바로 고친다. 비밀번호는 브라우저에서 확인용 값(PBKDF2-SHA256 30만, 소금 무작위)으로
+// 바꿔 그 값만 저장 — 비밀번호 자체는 어디에도 남지 않는다(다시 볼 수 없음, 잊으면 여기서 새로 정함).
+// 주 사용자(dir '' · role admin)만 메뉴가 보이고 고칠 수 있다. admin 비밀번호를 잊으면 PC 에서 tools/write_lock.py admin.
+let ADM = null;                           // 지금 wlock.json
+const admIsAdmin = (L, id) => { const u = L?.users?.[id]; return !!u && (u.role === 'admin' || u.dir === ''); };
+async function hashPw(pw, it = 300000) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256'}, base, 256);
+  const enc = a => btoa(String.fromCharCode(...new Uint8Array(a)));
+  return {s: enc(salt), h: enc(bits)};
+}
+async function admRender() {
+  const body = document.getElementById('admBody'); if (!body || !ADM) return;
+  const us = Object.entries(ADM.users || {});
+  const cnt = async (d, b) => { const j = await fetch(`data/${d ? d + '/' : ''}${b}`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null); return j?.items?.length ?? 0; };
+  const counts = await Promise.all(us.map(async ([, u]) => [await cnt(u.dir || '', 'watch.json'), await cnt(u.dir || '', 'interest.json')]));
+  body.innerHTML = us.map(([id, u], i) => {
+    const main = (u.dir || '') === '', me = id === ME.id;
+    return `<tr><td><b>${esc(id)}</b>${me ? ' <small class="adm-me">나</small>' : ''}</td>
+      <td>${main ? '관리자 · 주 사용자' : u.role === 'admin' ? '관리자' : '사용자'}</td>
+      <td class="adm-memo">${esc(u.memo || '')}</td>
+      <td class="r" data-k="편입">${counts[i][0]}</td><td class="r" data-k="관심">${counts[i][1]}</td>
+      <td class="adm-d">${esc(u.created || '-')}</td>
+      <td class="adm-act"><button type="button" data-adm="pw" data-id="${esc(id)}">비밀번호 바꾸기</button>${main || me ? '' : `<button type="button" data-adm="del" data-id="${esc(id)}">삭제</button>`}</td></tr>`;
+  }).join('');
+  document.getElementById('admSub').textContent = `사용자 ${us.length}명` + (ADM.updated ? ` · ${ADM.updated.slice(5).replace('-', '.')} 갱신` : '');
+}
+const admSay = (t, bad) => { const m = document.getElementById('admMsg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!bad); } };
+const admSave = (mutate, msg) => wSave('data/wlock.json', d => { d.alg ||= 'PBKDF2-SHA256'; d.it ||= 300000; d.users ||= {}; return mutate(d); }, msg);
+CL_USER.then(async u => {
+  if (!u?.id) return;
+  ADM = await fetch('data/wlock.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!admIsAdmin(ADM, u.id)) return;
+  document.getElementById('tab-admin').hidden = false; menuSync(); if (typeof navFit === 'function') navFit();
+  admRender();
+  const f = document.getElementById('admForm');
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = f.uid.value.trim(), pw = f.pw.value, pw2 = f.pw2.value, memo = f.memo.value.trim();
+    if (!/^[A-Za-z0-9_-]{2,20}$/.test(id)) return admSay('아이디는 영문·숫자·_- 2~20자', true);
+    if (ADM.users?.[id]) return admSay(`${id} 는 이미 있어요`, true);
+    if (pw.length < 4) return admSay('비밀번호는 4자 이상 (8자 이상 권장)', true);
+    if (pw !== pw2) return admSay('비밀번호 두 칸이 달라요', true);
+    const btn = f.querySelector('button'); btn.disabled = true; admSay(`${id} 등록 중…`);
+    try {
+      const hp = await hashPw(pw);
+      ADM = await admSave(d => { if (d.users[id]) return false; d.users[id] = {...hp, dir: `u/${id}`, role: 'user', memo, created: kstNow().slice(0, 10)}; },
+        `사용자 등록: ${id} (관리 페이지 · {who})`);
+      f.reset(); admSay(`${id} 등록됨 — 이제 그 아이디로 로그인할 수 있어요`); admRender();
+    } catch (er) { admSay(er.message, true); }
+    btn.disabled = false;
+  });
+  document.getElementById('admBody').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-adm]'); if (!b) return;
+    const id = b.dataset.id;
+    try {
+      if (b.dataset.adm === 'del') {
+        if (!confirm(`${id} 사용자를 삭제할까요?\n(그 사람은 더 로그인 못 해요. 그 사람의 편입·관심 기록 파일은 남겨 둬요)`)) return;
+        b.disabled = true; admSay(`${id} 삭제 중…`);
+        ADM = await admSave(d => { if (!d.users[id] || (d.users[id].dir || '') === '') return false; delete d.users[id]; }, `사용자 삭제: ${id} (관리 페이지 · {who})`);
+        admSay(`${id} 삭제됨`);
+      } else {
+        const fl = [{id: 'a', label: '새 비밀번호 (8자 이상 권장)'}, {id: 'b', label: '한 번 더'}];
+        fl.check = v => v.a.length < 4 ? '4자 이상으로 정해 주세요' : v.a !== v.b ? '두 칸이 달라요' : '';
+        const v = await wDialog(`${id} 비밀번호 바꾸기`, '', fl); if (!v) return;
+        admSay(`${id} 비밀번호 바꾸는 중…`);
+        const hp = await hashPw(v.a);
+        ADM = await admSave(d => { if (!d.users[id]) return false; Object.assign(d.users[id], hp, {changed: kstNow().slice(0, 10)}); }, `비밀번호 변경: ${id} (관리 페이지 · {who})`);
+        if (id === ME.id) try { localStorage.setItem('cl_user', JSON.stringify({id, h: hp.h.slice(0, 12)})); } catch (er) {}   // 내 비밀번호면 이 기기는 로그인 유지
+        admSay(`${id} 비밀번호 바뀜${id === ME.id ? '' : ' — 그 사람은 다음 접속 때 새 비밀번호로 로그인'}`);
+      }
+      admRender();
+    } catch (er) { b.disabled = false; admSay(er.message, true); }
+  });
+});
 
 function dayHead(day, rows) {
   const d = new Date(day + 'T00:00:00');
@@ -1640,7 +1734,7 @@ document.getElementById('stToc')?.addEventListener('click', e => {
 });
 
 // 탭: 종목 목록 / 의견 전환 / 강도·거래량 신호 / 실적 캘린더 (주소 끝 #flips · #signals · #earn 으로 바로 열기)
-const TABS = ['home', 'list', 'flips', 'signals', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'interest', 'macro', 'risk', 'ai', 'stock'];
+const TABS = ['home', 'list', 'flips', 'signals', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'interest', 'admin', 'macro', 'risk', 'ai', 'stock'];
 var UPDATED = '';   // 데이터 갱신 시각 — 종목 목록 개수 옆에 표시
 let stOrigin = 'list', stInApp = false;            // 종목 칸을 열기 전 보던 탭 · 앱 안에서 눌러 연 것인지(돌아가기 = 뒤로)
 function showTab(t) {
@@ -1741,12 +1835,13 @@ fetch('data/theme/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : 
 }).catch(() => {});
 
 // 폰 메뉴: 탭 버튼을 그대로 옮겨 '현재 메뉴 ▾' 와 펼침 목록을 만든다 (숫자 배지는 탭 버튼 것을 복사)
-const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '산 것으로 보고 성적을 매기는 종목 · 성적표', interest: '앞으로 지켜볼 종목', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래',
+const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '산 것으로 보고 성적을 매기는 종목 · 성적표', interest: '앞으로 지켜볼 종목', admin: '사용자 계정 등록 · 비밀번호', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래',
   edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '김탁 분기봉 경보 · 박세익 월봉 5개월선·10년선', macro: 'VIX 단계 · 하이일드 스프레드', ai: '기업분석·입문 가이드·산업분석 리포트', cycle: '10·20·60일선 순서로 본 스테이지 ①~⑥'};
 // 메뉴 아이콘 — 막연한 은유 말고 그 화면의 실물 모양: 리포트 문서 · 상향↔하향 화살표 · 거래량 막대 · 올라가는 이평선 · 달력 · 거르는 깔때기
 const MENU_ICON = {
   list: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/>',
   watch: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  admin: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M16 14.2c3 .2 5.5 2.3 5.5 5.3"/>',   // 관리: 사람 둘(사용자 계정)
   interest: '<circle cx="6.5" cy="15.5" r="3.5"/><circle cx="17.5" cy="15.5" r="3.5"/><path d="M10 15h4M4 13l2-7h3l1 6M20 13l-2-7h-3l-1 6"/>',   // 관심: 쌍안경(지켜보기)
   flips: '<path d="M8 20V5M4 9l4-4 4 4"/><path d="M16 4v15M12 15l4 4 4-4"/>',
   signals: '<path d="M3 21h18"/><path d="M6 18v-3M10 18v-6M14 18V5M18 18v-4"/>',
@@ -1784,6 +1879,7 @@ const MENU_GROUPS = [
   {g: 'earn', nm: '실적', ico: 'earn', tabs: ['earn', 'scr']},
   {g: 'mkt', nm: '시장', ico: 'theme', tabs: ['theme', 'macro', 'risk']},
   {g: 'watch', nm: '관심', ico: 'watch', tabs: ['watch', 'interest']},   // 관심 ▸ 편입 종목 · 관심 종목 (사용자 요청 12-07)
+  {g: 'admin', tabs: ['admin']},            // 관리 — 관리자만 (탭 버튼 hidden 이면 메뉴에 안 나옴, 12-07)
 ];
 let menuOpenG = null;                       // 펼친 대메뉴 (좁은 화면·누른 경우)
 function menuSync() {
@@ -1793,7 +1889,7 @@ function menuSync() {
   document.getElementById('pick').innerHTML = cur
     ? `${micon(cur.dataset.tab)}<span class="nm">${curG && curG.nm ? `<span class="pg">${curG.nm} ›</span> ` : ''}${tabName(cur)}</span>${tabBadges(cur)}<span class="car">▾</span>`
     : `${micon('home')}<span class="nm">처음 화면</span><span class="car">▾</span>`;
-  const item = (t, sub) => { const b = byT[t]; if (!b) return '';
+  const item = (t, sub) => { const b = byT[t]; if (!b || b.hidden) return '';
     return `<a href="#${t}" data-tab="${t}" class="${b === cur ? 'on' : ''}${sub ? ' sub' : ''}">${micon(t)}
       <span class="mx"><span class="mt"><span class="nm">${tabName(b)}</span>${tabBadges(b)}</span><span class="md">${MENU_DESC[t] || ''}</span></span></a>`; };
   let h = `<a href="./" data-tab="home" class="${cur ? '' : 'on'}">${micon('home')}<span class="mx"><span class="mt"><span class="nm">처음 화면</span></span><span class="md">오늘 요약 · 일자별 추세</span></span></a>`;
@@ -1812,7 +1908,7 @@ function menuSync() {
     return `<a class="gn-b${(t === 'home' ? !cur : b === cur) ? ' on' : ''}" href="${href}" data-tab="${t}">${micon(t)}<span class="nm">${nm || tabName(b)}</span>${b ? tabBadges(b) : ''}</a>`; };
   let g = gi('home', '처음 화면', './');
   MENU_GROUPS.forEach(G => {
-    if (!G.nm) { g += gi(G.tabs[0], null, '#' + G.tabs[0]); return; }
+    if (!G.nm) { if (byT[G.tabs[0]] && !byT[G.tabs[0]].hidden) g += gi(G.tabs[0], null, '#' + G.tabs[0]); return; }
     g += `<div class="gn-i${curG === G ? ' cur' : ''}" data-g="${G.g}"><button type="button" class="gn-b" aria-haspopup="true" aria-expanded="false">${micon(G.ico)}<span class="nm">${G.nm}</span><span class="gn-car" aria-hidden="true">▾</span></button>
       <div class="gn-dd"><div class="gn-box">${G.tabs.map(t => item(t, true)).join('')}</div></div></div>`;
   });

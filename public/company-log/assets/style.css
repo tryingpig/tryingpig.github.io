@@ -2226,3 +2226,38 @@ body.nav-compact .gnav { display: none; }
 .who:hover { border-color: var(--text-2); }
 .who:hover .who-x { color: var(--text); }
 @media (max-width: 560px) { .who .who-x { display: none; } .who { padding: 6px 10px; margin-right: 6px; } }
+
+/* 관리: 사용자 계정 (12-07) */
+.adm-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin: 18px 0 6px; }
+.adm-form label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 150px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.adm-form input { width: 100%; box-sizing: border-box; padding: 9px 14px; font: inherit; font-size: 14.5px; font-weight: 400; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--text); }
+.adm-form input:focus { outline: none; border-color: var(--text-2); }
+.adm-form button { padding: 10px 22px; font: inherit; font-size: 14.5px; font-weight: 700; border: 0; border-radius: 99px; background: var(--text); color: var(--bg); cursor: pointer; }
+.adm-form button:disabled { opacity: .5; }
+.adm-msg { margin: 6px 0 14px; min-height: 1.2em; }
+.adm-t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.adm-t th { text-align: left; font-size: 13px; color: var(--text-2); font-weight: 700; padding: 10px 8px; border-bottom: 1.5px solid var(--text); white-space: nowrap; }
+.adm-t td { padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.adm-t .r { text-align: right; font-variant-numeric: tabular-nums; }
+.adm-t .adm-memo { color: var(--text-2); }
+.adm-t .adm-d { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-t .adm-me { font-size: 11.5px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-weight: 400; }
+.adm-t .adm-act { text-align: right; white-space: nowrap; }
+.adm-t .adm-act button { margin-left: 6px; padding: 4px 12px; font: inherit; font-size: 12.5px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--text-2); cursor: pointer; }
+.adm-t .adm-act button:hover { color: var(--text); border-color: var(--text-2); }
+.adm-msg .w-msg { font-size: 13px; color: var(--text-2); }
+.adm-msg .w-msg.bad { color: var(--text); font-weight: 600; }
+.adm-msg .w-msg.bad::before { content: "⚠ "; }
+@media (max-width: 640px) {   /* 관리 표 → 사용자 카드 */
+  .adm-t thead { display: none; }
+  .adm-t tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  .adm-t td { padding: 0; border: 0; }
+  .adm-t td:nth-child(1) { grid-column: 1; } .adm-t td:nth-child(2) { grid-column: 2; text-align: right; color: var(--text-2); font-size: 13px; }
+  .adm-t td.adm-memo { grid-column: 1 / -1; font-size: 13px; }
+  .adm-t td.adm-memo:empty { display: none; }
+  .adm-t td[data-k] { display: inline; text-align: left; font-size: 13px; color: var(--text-2); }
+  .adm-t td[data-k]::before { content: attr(data-k) " "; color: var(--muted); }
+  .adm-t td.adm-d { grid-column: 1; font-size: 12.5px; }
+  .adm-t td.adm-act { grid-column: 1 / -1; text-align: left; margin-top: 4px; }
+  .adm-t td.adm-act button { margin: 0 6px 0 0; }
+}

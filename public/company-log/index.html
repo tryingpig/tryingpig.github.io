@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261207a">
+<link rel="stylesheet" href="assets/style.css?v=20261207b">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -454,6 +454,7 @@
     <div id="aiListBox">
     <div class="mk-hd"><p class="mk-eb" id="aiSub"></p><h2 class="mk-h1">AI 분석</h2>
       <p class="mk-lead">기업분석 · 입문 가이드 · 투자 안내서 · 밸류체인 · 산업분석 — 텔레그램 리포트 봇이 만들어요 · 누르면 새 탭으로 열려요</p></div>
+    <div class="toolbar ai-tb"><input id="aiQ" type="search" placeholder="제목·종목명·코드·산업 검색 (예: 탄소섬유, 삼성, 반도체)" autocomplete="off" aria-label="AI 분석 검색"></div>
     <div class="seg" role="group" aria-label="글 종류" id="aiSeg">
       <button type="button" data-v="all" class="on" aria-pressed="true">전체</button>
       <button type="button" data-v="기업" aria-pressed="false">기업</button>
@@ -1178,7 +1179,12 @@ function renderAi() {
     : isNew(r) ? `<img class="ai-ic ai-logo ai-new" src="${esc(r.icon)}" alt="" width="44" height="44" loading="lazy">`
     : r.group === '기업' || /\/assets\/px\//.test(r.icon || '') ? `<img class="ai-ic" src="${esc(r.icon)}" alt="" width="44" height="44" loading="lazy">`
     : `<span class="ai-ic ai-emo" title="${esc(r.industry || '')}" aria-hidden="true">${r.emoji || '📁'}</span>`;
-  const rows = AIR.items.filter(r => aiGroup === 'all' || r.group === aiGroup);
+  // 검색 (12-07 사용자 요청): 띄어쓰기로 나눈 낱말이 모두 들어 있는 글만 — 제목·종목명·코드·산업·종류에서, 대소문자·띄어쓰기 무시
+  const nz = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+  const qs = (document.getElementById('aiQ')?.value || '').trim().split(/\s+/).map(nz).filter(Boolean);
+  const hit = r => { const h = nz([r.title, r.name, r.code, r.ticker, r.industry, r.kind, r.sub].join(' ')); return qs.every(q => h.includes(q)); };
+  const rows = AIR.items.filter(r => (aiGroup === 'all' || r.group === aiGroup) && (!qs.length || hit(r)));
+  if (qs.length) document.getElementById('aiSub').textContent = `검색 결과 ${rows.length}편 · 전체 ${AIR.items.length}편`;
   el.innerHTML = rows.map(r => `<li class="ai-row">
     <a class="ai-main" href="${esc(r.url)}" data-file="${esc(decodeURIComponent(r.url.split('/').pop()))}">
       ${pic(r)}
@@ -1255,6 +1261,7 @@ document.getElementById('aiShare')?.addEventListener('click', () => {
     location.reload();
   });
 })();
+document.getElementById('aiQ')?.addEventListener('input', () => renderAi());
 document.getElementById('aiSeg')?.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   aiGroup = b.dataset.v; try { localStorage.setItem('cl-ai-g', aiGroup); } catch (er) {}

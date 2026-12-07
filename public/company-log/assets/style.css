@@ -1624,7 +1624,8 @@ body.t3 #watchList .list li:hover { background: var(--surface) !important; }
 #pane-ai .ai-ic.ai-logo { border-radius: 50%; background: #fff; border: 1px solid var(--line); padding: 6px; image-rendering: auto; box-sizing: border-box; }
 #pane-ai .ai-ic.ai-new { padding: 7px; }   /* 동그라미 실물 아이콘 (12-07) */
 /* AI 분석: 학습글 전부(11-26) — 기업/산업·테마 거르기, 산업 그림 글자 타일, 종류 꼬리표 */
-#pane-ai #aiSeg { margin-top: 18px; }
+#pane-ai #aiSeg { margin-top: 4px; }
+#pane-ai .ai-tb { margin: 18px 0 10px; } #pane-ai .ai-tb input { flex: 1 1 260px; }   /* AI 분석 검색 (12-07) */
 #pane-ai .ai-list { margin-top: 12px; }
 #pane-ai .ai-ic.ai-emo { display: inline-flex; align-items: center; justify-content: center; font-size: 24px; line-height: 1;
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }

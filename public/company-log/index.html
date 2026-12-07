@@ -22,7 +22,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261207d">
+<link rel="stylesheet" href="assets/style.css?v=20261207e">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -41,7 +41,8 @@
     <button type="button" role="tab" id="tab-theme" aria-controls="pane-theme" aria-selected="false" data-tab="theme">테마 <span class="tn up" id="tnTheme" title="마지막 종가 하루 수익률이 코스피보다 높은 테마 수"></span></button>
     <button type="button" role="tab" id="tab-earn" aria-controls="pane-earn" aria-selected="false" data-tab="earn">실적 캘린더 <span class="tn" id="tnEarn" title="오늘 발표"></span></button>
     <button type="button" role="tab" id="tab-scr" aria-controls="pane-scr" aria-selected="false" data-tab="scr">실적 스크리닝</button>
-    <button type="button" role="tab" id="tab-watch" aria-controls="pane-watch" aria-selected="false" data-tab="watch">관심 <span class="tn" id="tnWatch" title="관심 종목 수"></span></button>
+    <button type="button" role="tab" id="tab-watch" aria-controls="pane-watch" aria-selected="false" data-tab="watch">편입 <span class="tn" id="tnWatch" title="편입 종목 수"></span></button>
+    <button type="button" role="tab" id="tab-interest" aria-controls="pane-interest" aria-selected="false" data-tab="interest">관심 <span class="tn" id="tnInt" title="관심 종목 수"></span></button>
     <button type="button" role="tab" id="tab-macro" aria-controls="pane-macro" aria-selected="false" data-tab="macro">MACRO</button>
     <button type="button" role="tab" id="tab-risk" aria-controls="pane-risk" aria-selected="false" data-tab="risk">리스크 관리 <span class="tn imp" id="tnRisk" title="지금 켜진 경보 수"></span></button>
     <button type="button" role="tab" id="tab-ai" aria-controls="pane-ai" aria-selected="false" data-tab="ai">AI 분석 <span class="tn" id="tnAi" title="최근 7일 올라온 리포트 수"></span></button>
@@ -296,7 +297,8 @@
           <button type="button" class="chip" data-f="KOSDAQ" aria-pressed="false">코스닥</button>
         </div>
         <div class="fr" role="group" aria-label="범위"><span class="lab">범위</span>
-          <button type="button" class="chip" data-f="watch" aria-pressed="false">관심 종목만</button>
+          <button type="button" class="chip" data-f="watch" aria-pressed="false">편입 종목만</button>
+          <button type="button" class="chip" data-f="int" aria-pressed="false">관심 종목만</button>
           <button type="button" class="chip" data-f="rep" aria-pressed="false">리포트 있는 종목만</button>
         </div>
       </div>
@@ -305,13 +307,20 @@
     <div class="feed-btns" id="cypBtns" hidden><button type="button" class="feed-more" id="cypMore">더 보기</button></div>
   </div>
 
-  <!-- 관심 종목 (사용자 요청 11-24) — 소곤소곤 방에서 /추가 종목명 · /제거 종목명 · /제거(버튼) · /목록 → 이슬이 봇(pdf-telegram-bot)이 바로 처리.
+  <!-- 편입 종목 (사용자 요청 11-24, 12-07 '관심'에서 이름 바꿈) — 소곤소곤 방에서 /편입 종목명 · /편출 종목명 · /편출(버튼) · /목록 → 이슬이 봇(pdf-telegram-bot)이 바로 처리.
        목록은 data/watch.json(봇이 GitHub 에 바로 저장). 리포트 없는 종목도 넣을 수 있고, 그런 종목은 있는 정보만 보여 줌 -->
   <div role="tabpanel" id="pane-watch" aria-labelledby="tab-watch" hidden>
-    <div class="mk-hd"><p class="mk-eb" id="watchSub"></p><h2 class="mk-h1">관심 종목</h2>
-      <p class="mk-lead">소곤소곤 방에서 <b>/추가 종목명</b>으로 넣고 <b>/제거 종목명</b>으로 빼요(<b>/제거</b>만 보내면 버튼) · <b>/목록</b> · 이슬이 봇이 바로 처리</p></div>
+    <div class="mk-hd"><p class="mk-eb" id="watchSub"></p><h2 class="mk-h1">편입 종목</h2>
+      <p class="mk-lead">소곤소곤 방에서 <b>/편입 종목명</b>으로 넣고 <b>/편출 종목명</b>으로 빼요(<b>/편출</b>만 보내면 버튼) · <b>/목록</b> · 이슬이 봇이 바로 처리</p></div>
     <div id="watchScore"></div>
     <div id="watchList"></div>
+  </div>
+
+  <!-- 관심 종목 (사용자 요청 12-07) — 앞으로 지켜볼 종목. 성적표·평균 없이 종목 줄만. /추가 · /제거 · /목록, 목록은 data/interest.json -->
+  <div role="tabpanel" id="pane-interest" aria-labelledby="tab-interest" hidden>
+    <div class="mk-hd"><p class="mk-eb" id="intSub"></p><h2 class="mk-h1">관심 종목</h2>
+      <p class="mk-lead">앞으로 지켜볼 종목 · 소곤소곤 방에서 <b>/추가 종목명</b>으로 넣고 <b>/제거 종목명</b>으로 빼요(<b>/제거</b>만 보내면 버튼) · <b>/목록</b></p></div>
+    <div id="intList"></div>
   </div>
 
   <!-- 리스크 관리 (사용자 요청 11-25) — 탁튜브 김탁 11-22 영상 원칙: 장기 엔벨로프 상단에서 분기 음봉이면 비중 축소 + 주도주 고점 -30% 탈락.
@@ -630,7 +639,7 @@ function relHtml(s, cls) {
 function rowHtml(s, lastHtml) {   // lastHtml = 관심 탭만(최근 리포트 칸 대신). 목록은 map 이 줄 번호를 넘기므로 글자일 때만 씀
   const hl = k => sort === k ? ' sorted' : '';
   return `<li><a href="stock.html?code=${s.code}">
-    <span class="nm">${WATCH.has(s.code) ? '<span class="wstar" title="관심 종목">★</span>' : ''}${esc(s.name)}<small>${s.code}</small>${s.market ? `<span class="mk">${MK[s.market]}</span>` : ''}</span>
+    <span class="nm">${WATCH.has(s.code) ? '<span class="wstar" title="편입 종목">★</span>' : INTEREST.has(s.code) ? '<span class="wstar" title="관심 종목">☆</span>' : ''}${esc(s.name)}<small>${s.code}</small>${s.market ? `<span class="mk">${MK[s.market]}</span>` : ''}</span>
     <span class="rt">${edgeBadge(s)}${s.sell5 ? `<span class="sellc" title="최근 5거래일 매도 우위 대량 거래(음봉 + 거래량 2배↑)">▼ 매도 우위 ${s.sell5.d.slice(5).replace('-', '.')}</span>` : ''}${s.sig5 ? `<span class="sigc" title="최근 ${SIG_DAYS_TXT} 강도·거래량 신호">● 신호 ${s.sig5.d.slice(5).replace('-', '.')}</span>` : ''}${flipBadge(s)}${aiTxt(s)}</span>
     ${typeof lastHtml === 'string' ? lastHtml : `<span class="last"><span class="tag ${s.last_dir}">${({up: '상향', down: '하향', keep: '유지', nr: '목표가 없음'})[s.last_dir] || s.last_dir}</span>${esc(s.last_date.slice(5))} · ${esc(s.last_broker)}${s.last_to != null ? ` · 목표가 ${fmt(s.last_to)}원` : ''}</span>`}
     <span class="nums">
@@ -642,8 +651,9 @@ function rowHtml(s, lastHtml) {   // lastHtml = 관심 탭만(최근 리포트 �
   </a></li>`;
 }
 
-// ── 관심 종목 ──
+// ── 편입 종목(watch.json) · 관심 종목(interest.json, 12-07) ── 종가·차트 여부는 코드별로 같이 씀
 let WATCH = new Set(), watchItems = [], watchChart = {};
+let INTEREST = new Set(), intItems = [], intDocUpd = '';
 // 추가 후 수익률 (사용자 요청 11-27): 추가한 날 종가에 샀다고 보고 지금 종가까지. 주말·휴일에 넣었으면 직전 거래일 종가.
 // 시장 대비 = 같은 기간 그 종목 시장(코스피·코스닥) 지수 수익률을 뺀 것(%p). 종가는 종목 화면 파일(data/stocks · data/charts)에서
 let watchPx = {}, MKT = null;
@@ -668,49 +678,54 @@ function watchLast(w) {
   return `<span class="last w-ret"><span class="w-r1">추가 후 ${p(v.r, '%')}<span class="w-x">시장 대비 ${p(v.x, '%p')}</span></span>` +
     `<span class="w-r2">${v.base.d.slice(5).replace('-', '.')} 종가 ${fmt(v.base.c)} → ${v.today ? '오늘 추가' : `${v.cur.d.slice(5).replace('-', '.')} ${fmt(v.cur.c)}`}</span></span>`;
 }
-function watchRow(w) {
+function watchRow(w, star = '★', tt = '편입 종목') {
   const s = stocks.find(x => x.code === w.code);
   if (s) return rowHtml(s, watchLast(w));
   // 리포트 없는 종목: 있는 정보만 — 매수 에지(전 상장사 계산) · 시총. 차트 화면이 아직 없으면 네이버 차트로
   const e = edges.find(x => x.code === w.code);
   const href = watchChart[w.code] ? `stock.html?code=${w.code}` : `https://finance.naver.com/item/main.naver?code=${w.code}`;
   return `<li><a href="${href}"${watchChart[w.code] ? '' : ' target="_blank" rel="noopener"'}>
-    <span class="nm"><span class="wstar" title="관심 종목">★</span>${esc(w.name)}<small>${w.code}</small>${w.market ? `<span class="mk">${MK[w.market] || ''}</span>` : ''}</span>
+    <span class="nm"><span class="wstar" title="${tt}">${star}</span>${esc(w.name)}<small>${w.code}</small>${w.market ? `<span class="mk">${MK[w.market] || ''}</span>` : ''}</span>
     <span class="rt">${e ? edgeBadge({code: w.code, edge: {s: e.s, run: e.run, since: e.since}}) : ''}</span>
     ${watchPx[w.code] ? watchLast(w) : `<span class="last muted">리포트 없음${watchChart[w.code] ? '' : w.code.endsWith('0') ? ' · 차트는 네이버 ↗ (종목 화면은 다음 장 마감 계산 뒤)' : ' · 차트는 네이버 ↗'}</span>`}
     <span class="nums"><span>시총 <b>${CAP[w.code] ? eok(CAP[w.code]) : '-'}</b></span></span>
   </a></li>`;
 }
-function renderWatch() {
-  const box = document.getElementById('watchList');
+// 편입·관심이 같이 쓰는 목록 그리기. sum=평균(같은 금액씩 샀다고 본 성적) 줄을 보일지 — 관심은 안 보임 (사용자 결정 12-07)
+const LISTV = {
+  watch: () => ({items: watchItems, upd: watchDocUpd, box: 'watchList', sub: 'watchSub', tn: 'tnWatch', sum: true, nm: '편입', star: '★', cmd: '/편입'}),
+  interest: () => ({items: intItems, upd: intDocUpd, box: 'intList', sub: 'intSub', tn: 'tnInt', sum: false, nm: '관심', star: '☆', cmd: '/추가'})};
+function renderWatch() { renderList(LISTV.watch()); renderList(LISTV.interest()); }
+function renderList(V) {
+  const box = document.getElementById(V.box), watchItems = V.items, watchDocUpd = V.upd;
   if (!box) return;
-  document.getElementById('tnWatch').textContent = watchItems.length || '';
+  document.getElementById(V.tn).textContent = watchItems.length || '';
   if (!watchItems.length) {
-    box.innerHTML = '<div class="panel"><ul class="list"><li class="empty">아직 관심 종목이 없어요 — 소곤소곤 방에서 /추가 종목명</li></ul></div>';
-    document.getElementById('watchSub').textContent = '';
+    box.innerHTML = `<div class="panel"><ul class="list"><li class="empty">아직 ${V.nm} 종목이 없어요 — 소곤소곤 방에서 ${V.cmd} 종목명</li></ul></div>`;
+    document.getElementById(V.sub).textContent = '';
     return;
   }
   const inLog = w => stocks.find(x => x.code === w.code);
   // 추가한 날짜별로 묶고 최근 날이 위 (사용자 요청 11-27). 날짜 줄 = 그날 넣은 종목 단순 평균(같은 금액씩 샀다고 봄)
   const avg = a => a.length ? a.reduce((t, v) => t + v, 0) / a.length : null;
   const pv = (n, u) => n == null ? '-' : `<b class="${n > 0 ? 'pos' : n < 0 ? 'neg' : ''}">${sg(n)}${u}</b>`;
-  const sumTxt = ws => { const v = ws.map(watchRet).filter(Boolean); const r = avg(v.map(q => q.r)), x = avg(v.filter(q => q.x != null).map(q => q.x));
+  const sumTxt = ws => { if (!V.sum) return ''; const v = ws.map(watchRet).filter(Boolean); const r = avg(v.map(q => q.r)), x = avg(v.filter(q => q.x != null).map(q => q.x));
     return v.length ? `평균 ${pv(r, '%')} · 시장 대비 ${pv(x, '%p')}` : ''; };
   const days = {};
   watchItems.forEach(w => (days[w.added || ''] ||= []).push(w));
   const order = Object.keys(days).sort((a, b) => b.localeCompare(a));
-  box.innerHTML = `<p class="w-all">관심 ${watchItems.length}종목 전체 <span>${sumTxt(watchItems)}</span><small>추가한 날 종가에 같은 금액씩 샀다고 본 단순 평균</small></p>` +
+  box.innerHTML = (V.sum ? `<p class="w-all">편입 ${watchItems.length}종목 전체 <span>${sumTxt(watchItems)}</span><small>추가한 날 종가에 같은 금액씩 샀다고 본 단순 평균</small></p>` : '') +
     order.map(d => {
       const ws = days[d].sort((a, b) => (watchRet(b)?.r ?? -1e9) - (watchRet(a)?.r ?? -1e9));
       const dt = d ? new Date(d + 'T00:00:00') : null;
       return `<section class="w-grp"><h3 class="w-day">${d ? `${d.slice(5).replace('-', '.')} (${WD[dt.getDay()]}) 추가` : '추가한 날 기록 없음'} <span class="w-n">${ws.length}종목</span> <span class="w-sum">${sumTxt(ws)}</span></h3>` +
-        `<div class="panel"><ul class="list">${ws.map(watchRow).join('')}</ul></div></section>`;
+        `<div class="panel"><ul class="list">${ws.map(w => watchRow(w, V.star, `${V.nm} 종목`)).join('')}</ul></div></section>`;
     }).join('');
   // 맨 위 한 줄: 이미 받은 데이터에서 센 것만 (새 기준 없음)
   const eon = watchItems.filter(w => (inLog(w)?.edge?.s === 1) || edges.some(x => x.code === w.code && x.s === 1)).length;
   const sig = watchItems.filter(w => inLog(w)?.sig5).length;
   const wk = watchItems.filter(w => inLog(w) && weekCut && inLog(w).last_date.slice(0, 10) > weekCut).length;
-  document.getElementById('watchSub').textContent =
+  document.getElementById(V.sub).textContent =
     `${watchItems.length}종목 · 매수 에지 켜짐 ${eon} · 최근 5거래일 강도·거래량 신호 ${sig} · 최근 1주 새 리포트 ${wk}` +
     (watchDocUpd ? ` · 목록 ${watchDocUpd.slice(5).replace('-', '.')} 갱신` : '');
 }
@@ -752,16 +767,19 @@ function renderWatchScore() {
     ${wait ? `<p class="ws-note">오늘 뺀 종목은 장 마감 뒤 저녁 갱신에서 뺀 날 종가로 계산해요</p>` : ''}
   </section>`;
 }
-fetch('data/watch.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(async d => {
+Promise.all(['data/watch.json', 'data/interest.json'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null))).then(async ([d, di]) => {
   watchItems = d?.items || []; watchDocUpd = d?.updated || ''; watchRemoved = d?.removed || [];
   WATCH = new Set(watchItems.map(w => w.code));
-  // 리포트 없는 관심 종목: 차트 화면 파일(data/charts)이 있는지 — 있으면 종목 화면, 없으면 네이버
-  await Promise.all(watchItems.map(w => fetch(`data/charts/${w.code}.json`, {method: 'HEAD', cache: 'no-cache'})
+  intItems = di?.items || []; intDocUpd = di?.updated || '';
+  INTEREST = new Set(intItems.map(w => w.code));
+  const both = [...new Map([...watchItems, ...intItems].map(w => [w.code, w])).values()];
+  // 리포트 없는 종목: 차트 화면 파일(data/charts)이 있는지 — 있으면 종목 화면, 없으면 네이버
+  await Promise.all(both.map(w => fetch(`data/charts/${w.code}.json`, {method: 'HEAD', cache: 'no-cache'})
     .then(r => { watchChart[w.code] = r.ok; }).catch(() => {})));
   renderWatch(); if (stocks.length) render();
   // 추가 후 수익률용 종가 + 시장 지수 — 받는 대로 다시 그림 (11-27)
   const j = u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [mk, hist] = await Promise.all([j('data/market.json'), j('data/watch_hist.json'), ...watchItems.map(async w => {
+  const [mk, hist] = await Promise.all([j('data/market.json'), j('data/watch_hist.json'), ...both.map(async w => {
     const d = (await j(`data/stocks/${w.code}.json`)) || (watchChart[w.code] ? await j(`data/charts/${w.code}.json`) : null);
     if (d?.prices?.length) watchPx[w.code] = d.prices.map(b => ({d: b.d, c: b.c}));
   })]);
@@ -1449,7 +1467,7 @@ document.getElementById('stToc')?.addEventListener('click', e => {
 });
 
 // 탭: 종목 목록 / 의견 전환 / 강도·거래량 신호 / 실적 캘린더 (주소 끝 #flips · #signals · #earn 으로 바로 열기)
-const TABS = ['home', 'list', 'flips', 'signals', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'macro', 'risk', 'ai', 'stock'];
+const TABS = ['home', 'list', 'flips', 'signals', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'interest', 'macro', 'risk', 'ai', 'stock'];
 var UPDATED = '';   // 데이터 갱신 시각 — 종목 목록 개수 옆에 표시
 let stOrigin = 'list', stInApp = false;            // 종목 칸을 열기 전 보던 탭 · 앱 안에서 눌러 연 것인지(돌아가기 = 뒤로)
 function showTab(t) {
@@ -1550,12 +1568,13 @@ fetch('data/theme/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : 
 }).catch(() => {});
 
 // 폰 메뉴: 탭 버튼을 그대로 옮겨 '현재 메뉴 ▾' 와 펼침 목록을 만든다 (숫자 배지는 탭 버튼 것을 복사)
-const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '소곤소곤 /추가 로 넣은 종목', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래',
+const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '소곤소곤 /편입 으로 넣은 종목 · 성적표', interest: '앞으로 지켜볼 종목 · 소곤소곤 /추가', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래',
   edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '김탁 분기봉 경보 · 박세익 월봉 5개월선·10년선', macro: 'VIX 단계 · 하이일드 스프레드', ai: '기업분석·입문 가이드·산업분석 리포트', cycle: '10·20·60일선 순서로 본 스테이지 ①~⑥'};
 // 메뉴 아이콘 — 막연한 은유 말고 그 화면의 실물 모양: 리포트 문서 · 상향↔하향 화살표 · 거래량 막대 · 올라가는 이평선 · 달력 · 거르는 깔때기
 const MENU_ICON = {
   list: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/>',
   watch: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  interest: '<circle cx="6.5" cy="15.5" r="3.5"/><circle cx="17.5" cy="15.5" r="3.5"/><path d="M10 15h4M4 13l2-7h3l1 6M20 13l-2-7h-3l-1 6"/>',   // 관심: 쌍안경(지켜보기)
   flips: '<path d="M8 20V5M4 9l4-4 4 4"/><path d="M16 4v15M12 15l4 4 4-4"/>',
   signals: '<path d="M3 21h18"/><path d="M6 18v-3M10 18v-6M14 18V5M18 18v-4"/>',
   edge: '<path d="M3 19l5-5 4 2 9-9"/><path d="M15 7h6v6"/>',
@@ -1592,6 +1611,7 @@ const MENU_GROUPS = [
   {g: 'earn', nm: '실적', ico: 'earn', tabs: ['earn', 'scr']},
   {g: 'mkt', nm: '시장', ico: 'theme', tabs: ['theme', 'macro', 'risk']},
   {g: 'watch', tabs: ['watch']},            // 단독
+  {g: 'interest', tabs: ['interest']},      // 단독 (12-07)
 ];
 let menuOpenG = null;                       // 펼친 대메뉴 (좁은 화면·누른 경우)
 function menuSync() {
@@ -2875,6 +2895,7 @@ function dayBoxes(ol) {
   const H = {
     groups: ['종목', '최근 리포트', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     watchList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
+    intList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     sigList: ['종목', '<span class="r">거래량</span>', '<span class="r">그날</span>', '이후 · 시장 대비 · 20일선', '시장 대비 3개월', '몇 번째'],
     sellList: ['종목', '<span class="r">거래량</span>', '<span class="r">그날</span>', '이후 · 시장 대비 · 20일선', '시장 대비 3개월', '추세'],
     earnList: ['종목', '분기', '실적 · 상태', ''],
@@ -2898,6 +2919,6 @@ function dayBoxes(ol) {
   fix();
 })();
 </script>
-<script src="assets/cycpage.js?v=20261205c"></script>
+<script src="assets/cycpage.js?v=20261207a"></script>
 </body>
 </html>

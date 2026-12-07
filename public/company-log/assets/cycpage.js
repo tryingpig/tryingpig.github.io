@@ -101,13 +101,14 @@
   const seg = (id, v) => $(id).querySelectorAll('button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 
   function rows() {
-    const cut = recentCut(), W = typeof WATCH !== 'undefined' ? WATCH : new Set();   // index.html 의 let 전역(관심 종목)
+    const cut = recentCut(), W = typeof WATCH !== 'undefined' ? WATCH : new Set(), IW = typeof INTEREST !== 'undefined' ? INTEREST : new Set();   // index.html 의 let 전역(편입·관심 종목, 12-07)
     // 지금 상태 기준 (사용자 지적 12-02): 지금 b 인데 a 에서 들어왔고, 들어온 날이 최근 5거래일 안 — 지나간 전환은 안 셈
     const now = (x, a, b) => x.s === b && x.prev === a && x.since >= cut;
     return Object.entries(D.items).map(([code, x]) => ({code, ...x, cap: (typeof CAP !== 'undefined' && CAP[code]) || 0})).filter(x => {
       if (sel && x.s !== sel) return false;
       if (mkt && x.mk !== mkt) return false;
       if (only === 'watch' && !W.has(x.code)) return false;
+      if (only === 'int' && !IW.has(x.code)) return false;
       if (only === 'rep' && !x.rep) return false;
       switch (cond) {
         case 'today': return x.since === D.d;
@@ -128,7 +129,7 @@
                  cap: (a, b) => b.cap - a.cap, gap: (a, b) => Math.abs(b.gap || 0) - Math.abs(a.gap || 0)}[sort];
     rs.sort(key);
     $('cypCount').textContent = `${rs.length.toLocaleString('ko-KR')}종목`;
-    $('cypFsel').textContent = [sel ? `${MK(sel)}. ${C.NAME[sel]}` : '', mkt === 'KOSPI' ? '코스피' : mkt === 'KOSDAQ' ? '코스닥' : '', only === 'watch' ? '관심 종목' : only === 'rep' ? '리포트 있는 종목' : ''].filter(Boolean).join(' · ');
+    $('cypFsel').textContent = [sel ? `${MK(sel)}. ${C.NAME[sel]}` : '', mkt === 'KOSPI' ? '코스피' : mkt === 'KOSDAQ' ? '코스닥' : '', only === 'watch' ? '편입 종목' : only === 'int' ? '관심 종목' : only === 'rep' ? '리포트 있는 종목' : ''].filter(Boolean).join(' · ');
     const eokT = v => v >= 10000 ? `${Math.floor(v / 10000)}조${Math.round(v % 10000) ? ' ' + Math.round(v % 10000).toLocaleString('ko-KR') + '억' : ''}` : `${Math.round(v).toLocaleString('ko-KR')}억`;
     // 칸 이름 줄 (사용자 요청 12-02 — 마우스를 대야 뜻을 알던 것)
     const HD = `<li class="cyp-hd" aria-hidden="true"><span>종목</span><span>스테이지 · 머문 날</span><span>직전 → 지금 · 바뀐 날</span><span>최근 60일 흐름</span>

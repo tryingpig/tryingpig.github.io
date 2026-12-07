@@ -1509,20 +1509,20 @@ body.t3 .ca-t { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 
 /* 관심 종목 탭 (조정 ㉖) — 종목 목록(#groups)과 같은 줄 모양 */
 .wstar { color: var(--sig); margin-right: 4px; font-weight: 700; }
-#watchList .list .last.muted { color: var(--muted); font-size: 13px; }
-body.t3 #watchList .panel { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
-body.t3 #watchList .list > li + li { border-top: 1px solid var(--mk-ln) !important; }
-body.t3 #watchList .list li:hover { background: var(--surface) !important; }
+:is(#watchList, #intList) .list .last.muted { color: var(--muted); font-size: 13px; }
+body.t3 :is(#watchList, #intList) .panel { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+body.t3 :is(#watchList, #intList) .list > li + li { border-top: 1px solid var(--mk-ln) !important; }
+body.t3 :is(#watchList, #intList) .list li:hover { background: var(--surface) !important; }
 @media (min-width: 721px) {
-  body.t3 #watchList .list > li > a, body.t3 .h-watchList { display: grid !important; grid-template-columns: minmax(13rem, 1.25fr) minmax(15rem, 1.3fr) minmax(13.5rem, 1.15fr) minmax(19rem, 1.5fr); gap: 4px 16px; align-items: start; padding: 12px 8px !important; }
-  body.t3 #watchList .list .nm { grid-column: 1; grid-row: 1; font-weight: 700; }
-  body.t3 #watchList .list .rt { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: flex-start !important; justify-self: start; }
-  body.t3 #watchList .list .rt .ai-st { order: 9; margin-left: 0 !important; }
-  body.t3 #watchList .list .last { grid-column: 2; grid-row: 1 / span 2; }
-  body.t3 #watchList .list .nums:not(.rel) { grid-column: 3; grid-row: 1 / span 2; display: flex !important; flex-direction: column; gap: 3px; }
-  body.t3 #watchList .list .nums.rel { grid-column: 4; grid-row: 1 / span 2; display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-  body.t3 #watchList .list .nums.rel > .k { display: none; }
-  body.t3 #watchList .list .nums + .nums:not(.rel) { grid-column: 3; grid-row: 3; }
+  body.t3 :is(#watchList, #intList) .list > li > a, body.t3 .h-watchList, body.t3 .h-intList { display: grid !important; grid-template-columns: minmax(13rem, 1.25fr) minmax(15rem, 1.3fr) minmax(13.5rem, 1.15fr) minmax(19rem, 1.5fr); gap: 4px 16px; align-items: start; padding: 12px 8px !important; }
+  body.t3 :is(#watchList, #intList) .list .nm { grid-column: 1; grid-row: 1; font-weight: 700; }
+  body.t3 :is(#watchList, #intList) .list .rt { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: flex-start !important; justify-self: start; }
+  body.t3 :is(#watchList, #intList) .list .rt .ai-st { order: 9; margin-left: 0 !important; }
+  body.t3 :is(#watchList, #intList) .list .last { grid-column: 2; grid-row: 1 / span 2; }
+  body.t3 :is(#watchList, #intList) .list .nums:not(.rel) { grid-column: 3; grid-row: 1 / span 2; display: flex !important; flex-direction: column; gap: 3px; }
+  body.t3 :is(#watchList, #intList) .list .nums.rel { grid-column: 4; grid-row: 1 / span 2; display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  body.t3 :is(#watchList, #intList) .list .nums.rel > .k { display: none; }
+  body.t3 :is(#watchList, #intList) .list .nums + .nums:not(.rel) { grid-column: 3; grid-row: 3; }
 }
 
 /* ── 리스크 관리 탭 (사용자 요청 11-25) — 이름은 rk- 로 시작(사이트의 .st·.pos 등과 안 겹치게) ── */
@@ -1748,18 +1748,18 @@ body.t3 .legend { column-gap: 12px; }
 #stDay.show { opacity: .92; transform: translate(-50%, 0); }
 
 /* 관심 종목: 추가한 날짜별 묶음 + 추가 후 수익률 (11-27) */
-#watchList .w-all { margin: 4px 0 18px; font-size: 15px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-#watchList .w-all span { font-weight: 400; }
-#watchList .w-all small { font-size: 12px; font-weight: 400; color: var(--muted); }
-#watchList .w-grp + .w-grp { margin-top: 22px; }
-#watchList .w-day { margin: 0; padding: 8px; font-size: 14.5px; font-weight: 700; border-bottom: 1.5px solid var(--text); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-#watchList .w-day .w-n { font-size: 13px; font-weight: 400; color: var(--muted); }
-#watchList .w-day .w-sum { font-size: 13.5px; font-weight: 400; }
-#watchList .w-ret { display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; }
-#watchList .w-ret .w-r1 b { font-size: 15px; }
-#watchList .w-ret .w-x { margin-left: 10px; color: var(--text-2); }
-#watchList .w-ret .w-x b { font-size: 13.5px; }
-#watchList .w-ret .w-r2 { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+:is(#watchList, #intList) .w-all { margin: 4px 0 18px; font-size: 15px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+:is(#watchList, #intList) .w-all span { font-weight: 400; }
+:is(#watchList, #intList) .w-all small { font-size: 12px; font-weight: 400; color: var(--muted); }
+:is(#watchList, #intList) .w-grp + .w-grp { margin-top: 22px; }
+:is(#watchList, #intList) .w-day { margin: 0; padding: 8px; font-size: 14.5px; font-weight: 700; border-bottom: 1.5px solid var(--text); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+:is(#watchList, #intList) .w-day .w-n { font-size: 13px; font-weight: 400; color: var(--muted); }
+:is(#watchList, #intList) .w-day .w-sum { font-size: 13.5px; font-weight: 400; }
+:is(#watchList, #intList) .w-ret { display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; }
+:is(#watchList, #intList) .w-ret .w-r1 b { font-size: 15px; }
+:is(#watchList, #intList) .w-ret .w-x { margin-left: 10px; color: var(--text-2); }
+:is(#watchList, #intList) .w-ret .w-x b { font-size: 13.5px; }
+:is(#watchList, #intList) .w-ret .w-r2 { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* 관심 종목 선택 성적표 (11-27) */
 #watchScore .ws { margin: 4px 0 28px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }

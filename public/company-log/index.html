@@ -796,19 +796,20 @@ function wActs(V, w) {
   return `<span class="w-act">${V.k === 'interest' && !WATCH.has(w.code) ? `<button type="button" data-wa="move" data-l="interest" data-c="${w.code}" title="관심에서 빼고 편입에 넣기">편입으로</button>` : ''}` +
     `<button type="button" data-wa="del" data-l="${V.k}" data-c="${w.code}" title="${V.nm}에서 빼기">빼기</button></span>`;
 }
-// 비밀번호 (사용자 요청 12-07 — 사용자가 PC 에서 직접 등록·관리): 자격 증명 관리자의 ClaudeCode/company-log/write_pw 를
-// tools/write_lock.py 가 확인용 값(PBKDF2-SHA256)으로 바꿔 data/wlock.json 에 올린다. 페이지는 넣은 비밀번호로 같은 계산을 해 맞는지만 본다.
+// 아이디·비밀번호 (사용자 요청 12-07 — 사용자가 PC 의 company_log_manage.json 으로 직접 관리): tools/write_lock.py 가
+// 사용자마다 확인용 값(PBKDF2-SHA256)만 data/wlock.json 에 올린다. 페이지는 넣은 아이디·비밀번호로 같은 계산을 해 맞는지만 본다.
 // 맞으면 이 탭(sessionStorage)에서는 다시 안 묻는다. 저장 토큰은 'cl_write_pat' → 없으면 읽기 토큰 rv_pat(쓰기 권한이 있으면 그대로).
 const kstNow = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 const b64 = t => { let s = ''; new TextEncoder().encode(t).forEach(c => { s += String.fromCharCode(c); }); return btoa(s); };
 const unb64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
 const ls = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
 const ss = {get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }};
+const wWho = () => ss.get('cl_w_user') || '';   // 넣고 뺀 사람 (커밋 메시지에 남김 — 나중 사용자별 목록 대비)
 ls.del('cl_write_enc');                  // 기기에서 정하던 방식(12-07 잠깐)의 흔적 지움
 async function pwOk(pw, L) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({name: 'PBKDF2', salt: Uint8Array.from(atob(L.s), c => c.charCodeAt(0)), iterations: L.it, hash: 'SHA-256'}, base, 256);
-  return btoa(String.fromCharCode(...new Uint8Array(bits))) === L.h;
+  return btoa(String.fromCharCode(...new Uint8Array(bits))) === L.h;   // L = 그 사용자의 {s, h} + it
 }
 // 작은 입력 창 — fields: [{id, label, type}] (fields.check = 틀리면 이유를 돌려주는 함수) · 돌려줌: {id: 값} 또는 null(취소)
 function wDialog(title, msg, fields) {
@@ -844,11 +845,12 @@ async function askToken(why) {            // 쓰기 토큰을 새로 받는다 (
 async function wUnlock() {
   if (ss.get('cl_w_ok') !== '1') {
     const L = await fetch('data/wlock.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
-    if (!L?.h) throw new Error('비밀번호가 아직 등록되지 않았어요 — PC 에서 등록해 주세요');
-    const f = [{id: 'p', label: '비밀번호'}];
-    f.check = async v => (await pwOk(v.p, L)) ? '' : '비밀번호가 달라요';
-    if (!await wDialog('비밀번호', '이 창을 닫을 때까지 다시 묻지 않아요.', f)) return null;
-    ss.set('cl_w_ok', '1');
+    if (!L?.users || !Object.keys(L.users).length) throw new Error('아이디·비밀번호가 아직 등록되지 않았어요 — PC 에서 등록해 주세요');
+    const f = [{id: 'u', label: '아이디', type: 'text'}, {id: 'p', label: '비밀번호'}];
+    f.check = async v => { const u = L.users[v.u.trim()]; return u && await pwOk(v.p, {...u, it: L.it}) ? '' : '아이디 또는 비밀번호가 달라요'; };
+    const v = await wDialog('로그인', '넣고 빼기 전에 한 번 확인해요. 이 창을 닫을 때까지 다시 묻지 않아요.', f);
+    if (!v) return null;
+    ss.set('cl_w_ok', '1'); ss.set('cl_w_user', v.u.trim());
   }
   return ls.get('cl_write_pat') || ls.get('rv_pat') || askToken('저장할 토큰이 없어요.');
 }
@@ -868,7 +870,7 @@ async function wSave(k, mutate, msg) {
     if (mutate(doc) === false) return doc;
     doc.updated = kstNow();
     const r = await fetch(url, {method: 'PUT', headers: {...H, 'Content-Type': 'application/json'},
-      body: JSON.stringify({message: msg, content: b64(JSON.stringify(doc, null, 1)), ...(sha ? {sha} : {})})});
+      body: JSON.stringify({message: msg.replace("{who}", wWho()), content: b64(JSON.stringify(doc, null, 1)), ...(sha ? {sha} : {})})});
     if (r.ok) return doc;
     if (r.status === 409 || r.status === 422) continue;
     if (r.status === 403 || r.status === 404) {          // 읽기 전용 토큰 → 쓰기 토큰 받기
@@ -894,13 +896,13 @@ const wToday = () => kstNow().slice(0, 10);
 async function wAdd(k, it) {
   const doc = await wSave(k, d => { if (d.items.some(x => x.code === it.code)) return false;
     d.items.push({...it, added: wToday()}); d.items.sort((a, b) => (a.added || '').localeCompare(b.added || '')); },
-    `${WL[k].nm} 종목 추가: ${it.name} (페이지)`);
+    `${WL[k].nm} 종목 추가: ${it.name} (페이지 · {who})`);
   await wApply(k, doc); return doc;
 }
 async function wDel(k, code) {
   const doc = await wSave(k, d => { const x = d.items.find(y => y.code === code); if (!x) return false;
     if (WL[k].hist) (d.removed ||= []).push({...x, removed: wToday()}); d.items = d.items.filter(y => y.code !== code); },
-    `${WL[k].nm} 종목 제거: ${code} (페이지)`);
+    `${WL[k].nm} 종목 제거: ${code} (페이지 · {who})`);
   await wApply(k, doc); return doc;
 }
 // 이름표(data/universe.json, [코드, 이름, P|Q]) — 입력칸을 처음 누를 때 받음

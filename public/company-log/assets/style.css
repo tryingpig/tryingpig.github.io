@@ -2261,3 +2261,15 @@ body.nav-compact .gnav { display: none; }
   .adm-t td.adm-act { grid-column: 1 / -1; text-align: left; margin-top: 4px; }
   .adm-t td.adm-act button { margin: 0 6px 0 0; }
 }
+
+/* 관리: 숫자 눌러 다른 사용자 목록 보기 (12-07) */
+.adm-t th:nth-child(6), .adm-t td.adm-d { padding-left: 32px; }
+.adm-t .adm-n { padding: 2px 8px; margin-right: -8px; font: inherit; font-variant-numeric: tabular-nums; border: 0; border-radius: 8px; background: none; color: var(--text); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; cursor: pointer; }
+.adm-t .adm-n:hover { background: var(--surface); text-decoration-color: var(--text-2); }
+.vw-who { font-size: .55em; font-weight: 600; color: var(--text-2); vertical-align: middle; }
+.vw-who:empty { display: none; }
+.vw-back { margin-left: 8px; padding: 3px 12px; font: inherit; font-size: 13px; font-weight: 400; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--text-2); cursor: pointer; vertical-align: middle; }
+.vw-back:hover { color: var(--text); border-color: var(--text-2); }
+body.viewing .w-add, body.viewing .w-act { display: none !important; }
+@media (max-width: 640px) { .adm-t td.adm-d { padding-left: 0; } .adm-t .adm-n { margin: 0; padding: 0 2px; } }
+body.viewing :is(#pane-watch, #pane-interest) .mk-lead { display: none; }

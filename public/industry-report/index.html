@@ -137,6 +137,7 @@
   function sdTerms() {
     var box = $("app").querySelector("#sdterms"), T;
     if (!box) return;
+    sdTipInit();
     try { T = JSON.parse(box.getAttribute("data-terms") || "{}"); } catch (e) { return; }
     var keys = Object.keys(T).filter(function (k) { return k.length > 1; }).sort(function (a, b) { return b.length - a.length; });
     if (!keys.length) return;
@@ -151,19 +152,26 @@
         a.parentNode.replaceChild(sp, a);
       });
     });
-    if (!window.__sdTip) {
-      window.__sdTip = true;
-      var tip = document.createElement("div"); tip.id = "sdtip"; tip.hidden = true; document.body.appendChild(tip);
-      document.addEventListener("click", function (e) {
-        var x = e.target.closest && e.target.closest(".sd-tm"), b = $("app").querySelector("#sdterms"), TT = {};
-        if (x && b) {
-          try { TT = JSON.parse(b.getAttribute("data-terms") || "{}"); } catch (er) {}
-          tip.innerHTML = "<b></b><span></span>"; tip.firstChild.textContent = x.getAttribute("data-t"); tip.lastChild.textContent = TT[x.getAttribute("data-t")] || "";
-          tip.hidden = false; return;
-        }
-        tip.hidden = true;
-      });
-    }
+  }
+
+  // 아래 풀이 상자: 밑줄 용어 → 풀이, 문단 속 증권사 표시(.sd-c) → 원문(12-08: 펼침 상자는 문장을 끊어서 바꿈)
+  function sdTipInit() {
+    if (window.__sdTip) return;
+    window.__sdTip = true;
+    var tip = document.createElement("div"); tip.id = "sdtip"; tip.hidden = true; document.body.appendChild(tip);
+    document.addEventListener("click", function (e) {
+      var x = e.target.closest && e.target.closest(".sd-tm"), c = e.target.closest && e.target.closest(".sd-c"), b = $("app").querySelector("#sdterms"), TT = {};
+      if (x && b) {
+        try { TT = JSON.parse(b.getAttribute("data-terms") || "{}"); } catch (er) {}
+        tip.innerHTML = "<b></b><span></span>"; tip.firstChild.textContent = x.getAttribute("data-t"); tip.lastChild.textContent = TT[x.getAttribute("data-t")] || "";
+        tip.hidden = false; return;
+      }
+      if (c) {
+        tip.innerHTML = "<b></b><span class='q'></span>"; tip.firstChild.textContent = c.getAttribute("data-by") + " 리포트 원문";
+        tip.lastChild.textContent = "“" + c.getAttribute("data-q") + "”"; tip.hidden = false; return;
+      }
+      tip.hidden = true;
+    });
   }
 
   // 카드 하나를 펼치면 다른 카드는 접는다. 위쪽 카드가 접혀 화면이 밀리지 않게 펼친 카드 자리를 유지한다.

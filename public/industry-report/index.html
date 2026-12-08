@@ -116,6 +116,41 @@
     });
     $("status").hidden = true; $("gate").hidden = true; app.hidden = false; $("shellbar").hidden = false;
     if (window.IL_afterRender) window.IL_afterRender();
+    sdTerms();
+  }
+
+  // ── 산업 스터디 용어 풀이(2026-12-08) ── 쪽의 #sdterms(용어→풀이) 를 읽어 본문 속 용어에 점선 밑줄, 누르면 아래에 풀이.
+  // 쪽 안 스크립트는 걷히므로 여기서 한다. 원문 펼침(details) 안과 제목에는 안 붙인다.
+  function sdTerms() {
+    var box = $("app").querySelector("#sdterms"), T;
+    if (!box) return;
+    try { T = JSON.parse(box.getAttribute("data-terms") || "{}"); } catch (e) { return; }
+    var keys = Object.keys(T).filter(function (k) { return k.length > 1; }).sort(function (a, b) { return b.length - a.length; });
+    if (!keys.length) return;
+    var re = new RegExp("(" + keys.map(function (k) { return k.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&"); }).join("|") + ")");
+    $("app").querySelectorAll(".sd-story p, .sd-it li, .sd-qpc p, .sd-tbl td, .sd-flow .st").forEach(function (el) {
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), ns = [], t;
+      while ((t = w.nextNode())) { if (!t.parentNode.closest("details, .sd-tm, b")) ns.push(t); }
+      ns.forEach(function (t) {
+        var m = t.data.match(re); if (!m) return;
+        var a = t.splitText(m.index); a.splitText(m[0].length);
+        var sp = document.createElement("span"); sp.className = "sd-tm"; sp.setAttribute("data-t", m[0]); sp.textContent = m[0];
+        a.parentNode.replaceChild(sp, a);
+      });
+    });
+    if (!window.__sdTip) {
+      window.__sdTip = true;
+      var tip = document.createElement("div"); tip.id = "sdtip"; tip.hidden = true; document.body.appendChild(tip);
+      document.addEventListener("click", function (e) {
+        var x = e.target.closest && e.target.closest(".sd-tm"), b = $("app").querySelector("#sdterms"), TT = {};
+        if (x && b) {
+          try { TT = JSON.parse(b.getAttribute("data-terms") || "{}"); } catch (er) {}
+          tip.innerHTML = "<b></b><span></span>"; tip.firstChild.textContent = x.getAttribute("data-t"); tip.lastChild.textContent = TT[x.getAttribute("data-t")] || "";
+          tip.hidden = false; return;
+        }
+        tip.hidden = true;
+      });
+    }
   }
 
   // 카드 하나를 펼치면 다른 카드는 접는다. 위쪽 카드가 접혀 화면이 밀리지 않게 펼친 카드 자리를 유지한다.

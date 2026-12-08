@@ -154,6 +154,17 @@
     });
   }
 
+  // ↑ 위로 버튼(12-09 사용자: 글을 읽다 내려가면 위로 가기) — 조금 내려가면 오른쪽 아래에 나타난다. 산업 카드 쪽에도 같이 쓴다.
+  (function () {
+    var b = document.createElement("button");
+    b.id = "totop"; b.type = "button"; b.textContent = "↑ 위로"; b.hidden = true; b.setAttribute("aria-label", "맨 위로");
+    b.style.cssText = "position:fixed;right:16px;bottom:20px;z-index:55;border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:10px 16px;" +
+      "font:inherit;font-size:14px;font-weight:700;background:rgba(20,20,20,.9);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer;-webkit-tap-highlight-color:transparent";
+    document.body.appendChild(b);
+    window.addEventListener("scroll", function () { b.hidden = window.scrollY < 700; }, { passive: true });
+    b.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+  })();
+
   // 아래 풀이 상자: 밑줄 용어 → 풀이, 문단 속 증권사 표시(.sd-c) → 원문(12-08: 펼침 상자는 문장을 끊어서 바꿈)
   function sdTipInit() {
     if (window.__sdTip) return;

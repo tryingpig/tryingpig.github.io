@@ -1610,7 +1610,7 @@ function stListFrom(a) {
     if (!(c in names)) {
       codes.push(c); names[c] = '';
       // 날짜별로 묶인 목록(거래량 신호·의견 전환 등)이면 그 종목의 날짜 — 넘기다 날짜가 바뀌면 알려 준다 (사용자 11-27)
-      const h = x.closest('.day-grp')?.querySelector('.day-h')?.textContent || '';
+      const h = (x.closest('.day-grp')?.querySelector('.day-h') || x.closest('.edge-grp')?.querySelector('.edge-gh'))?.textContent || '';   // 매수·매도 에지는 켜진 날 머리 (12-08)
       const m = h.match(/\d{1,2}\.\d{1,2}\s*\([월화수목금토일]\)/) || h.match(/\d{1,2}\.\d{1,2}/);
       if (m) days[c] = m[0];
     }

@@ -1446,7 +1446,7 @@ body.t3 h2.sec .sub { font-size: 12.5px; font-weight: 400; color: var(--muted); 
 /* 상자 없애기 */
 body.t3 .panel { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 body.t3 .panel.pad { padding: 16px 4px !important; }
-body.t3 .chart-box { padding: 16px 0 0 !important; border-top: 1.5px solid var(--mk-th) !important; }
+body.t3 .chart-box { padding: 16px 0 0 !important; border-top: 0 !important;   /* 머리 점선 밑 검은 선 두 줄 → 뺌 (사용자 요청 12-08) */ }
 
 /* 범례 버튼: 테두리 상자 → 글자 토글(켜짐은 밑줄) */
 body.t3 .bb-tog { border: 0; border-radius: 0; padding: 2px 0; border-bottom: 2px solid transparent; }

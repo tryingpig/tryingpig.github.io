@@ -425,21 +425,28 @@
   function today0() { var t = new Date(); t.setHours(0, 0, 0, 0); return t; }
   function dday(it) { var n = Math.round((dueOf(it) - today0()) / 864e5); return n > 0 ? "D-" + n : n === 0 ? "D-day" : "D+" + (-n); }
   function itok() { try { return localStorage.getItem(IPAT) || ""; } catch (e) { return ""; } }
-  function iss(path, opt) {
+  // 12-09 사용자: 보기는 기존 읽기 토큰(rv_pat)만으로. 쓰기(등록·삭제)만 일정 저장용 열쇠(il_issue_pat, 예약 버튼과 같은 토큰)를 그때 묻는다.
+  var KEYTXT = "일정 저장용 열쇠(예약 버튼과 같은 토큰)";
+  function iss(path, opt) {           // 쓰기
     opt = opt || {};
     opt.headers = { "Authorization": "Bearer " + itok(), "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" };
     opt.cache = "no-store";
     return fetch(API + "/repos/" + OWNER + "/" + REPO + "/" + path, opt).then(function (r) {
-      if (r.status === 401 || r.status === 403 || r.status === 404) { try { localStorage.removeItem(IPAT); } catch (e) {} throw new Error("이슈 토큰이 만료됐거나 이 저장소 이슈 권한이 없어요. 토큰을 다시 넣어 주세요."); }
+      if (r.status === 401 || r.status === 403 || r.status === 404) { try { localStorage.removeItem(IPAT); } catch (e) {} throw new Error(KEYTXT + "가 만료됐거나 맞지 않아요. 다시 눌러 넣어 주세요."); }
       if (!r.ok) throw new Error("GitHub 응답 " + r.status);
       return r.json();
     });
   }
+  function issRead(path) {            // 읽기 = 기존 읽기 토큰
+    return gh(path).then(function (r) { if (!r.ok) throw new Error("읽기 " + r.status); return r.json(); });
+  }
+  var calLive = null;                 // 이슈를 바로 읽었나(true) · 못 읽어 발행 때 목록을 보여 주나(false)
+  function calEmb() { var b = $("app").querySelector("#ilcal"); try { return b ? JSON.parse(b.getAttribute("data-items") || "[]") : null; } catch (e) { return null; } }
   function calCache() { return jget(CALC, []); }
   function calLoad() {                // 열린 '[일정]' 이슈 = 등록된 일정(본인 계정 것만)
     var out = [], page = 1;
     function more() {
-      return iss("issues?state=open&per_page=100&page=" + page).then(function (a) {
+      return issRead("issues?state=open&per_page=100&page=" + page).then(function (a) {
         a.forEach(function (x) {
           if (x.pull_request || !/^\[일정\]/.test(x.title || "") || !x.user || x.user.login !== OWNER) return;
           try { var b = JSON.parse(x.body || "{}"); if (b.text && b.date) { b.no = x.number; out.push(b); } } catch (e) {}
@@ -473,7 +480,7 @@
       li.appendChild(f); return;
     }
     var g = guessDate(b.getAttribute("data-text"));
-    f.innerHTML = (itok() ? "" : "<input type='password' name='tok' autocomplete='off' spellcheck='false' placeholder='이슈 쓰기 토큰 github_pat_…'>") +
+    f.innerHTML = (itok() ? "" : "<input type='password' name='tok' autocomplete='off' spellcheck='false' placeholder='" + KEYTXT + "'>") +
       "<div class='row'><select name='p'><option value='d'>그날</option><option value='m'>그 달 중</option><option value='q'>그 분기 중</option><option value='h'>반기 중</option></select>" +
       "<input type='date' name='d' value='" + g.d + "'></div>" +
       "<input type='text' name='memo' maxlength='80' placeholder='메모(선택) · 예: 수출주 선매수 검토'>" +
@@ -485,7 +492,7 @@
     var tk = f.querySelector("input[name=tok]");
     if (tk) {
       var v = (tk.value || "").replace(/\s+/g, "");
-      if (!/^[\x21-\x7e]{20,}$/.test(v)) { f.querySelector(".msg").className = "msg err"; f.querySelector(".msg").textContent = "이슈 쓰기 토큰을 그대로 붙여 넣어 주세요."; return; }
+      if (!/^[\x21-\x7e]{20,}$/.test(v)) { f.querySelector(".msg").className = "msg err"; f.querySelector(".msg").textContent = KEYTXT + "를 그대로 붙여 넣어 주세요."; return; }
       try { localStorage.setItem(IPAT, v); } catch (e) {}
     }
     var p = f.querySelector("select").value, d = f.querySelector("input[name=d]").value;
@@ -513,11 +520,6 @@
   }
   function calRender() {
     var box = $("app").querySelector("#ilcal"); if (!box) return;
-    if (!itok()) {
-      box.innerHTML = "<div class='cal-tok'><p class='sd-legend'>일정은 저장소 이슈에 저장돼요. 이슈 쓰기 토큰을 넣어 주세요.</p><input type='password' autocomplete='off' spellcheck='false' placeholder='이슈 쓰기 토큰 github_pat_…'>" +
-        "<div><button type='button' class='go' data-cal='tok'>저장</button></div><div class='err'></div></div>";
-      return;
-    }
     var inds = [], icons = {};
     try { inds = JSON.parse(box.getAttribute("data-inds") || "[]"); icons = JSON.parse(box.getAttribute("data-icons") || "{}"); } catch (e) {}
     var all = calCache().filter(function (x) { return !calInd || x.ind === calInd; });
@@ -526,7 +528,8 @@
     var ctl = "<div class='cal-ctl'><button type='button' data-cal='prev' aria-label='이전 달'>◀</button><b>" + y + "년 " + (mo + 1) + "월</b><button type='button' data-cal='next' aria-label='다음 달'>▶</button>" +
       "<button type='button' data-cal='today'>이번 달</button><select data-cal='ind'><option value=''>전체 산업</option>" +
       inds.map(function (i) { return "<option value='" + esc(i) + "'" + (i === calInd ? " selected" : "") + ">" + esc((icons[i] || "") + " " + i) + "</option>"; }).join("") +
-      "</select><span class='cnt'>등록 " + all.length + "개</span></div>";
+      "</select><span class='cnt'>등록 " + all.length + "개</span></div>" +
+      (calLive === false ? "<p class='sd-legend'>지금 목록은 마지막 발행 때 기준이에요(방금 등록·삭제한 건 다음 발행 때 반영).</p>" : "");
     var chip = function (it) { return "<button type='button' class='cal-chip" + (dueOf(it) < t0 ? " past" : "") + "' data-cal='go' data-no='" + it.no + "' title='" + esc(it.text) + "'>" + esc((icons[it.ind] || "") + " " + it.text) + "</button>"; };
     var band = all.filter(function (it) { return it.prec !== "d" && startOf(it) <= last && dueOf(it) >= first; });
     var h = ctl + (band.length ? "<div class='cal-band'><span class='l'>이달 중 · 기간</span>" + band.map(chip).join("") + "</div>" : "");
@@ -547,10 +550,19 @@
     box.innerHTML = h;
   }
   function calRefresh() {
-    if (calBusy || !itok()) return;
+    if (calBusy || !getPat()) return;
     calBusy = true;
-    calLoad().then(function () { calBusy = false; calRender(); calMark(); })
-      .catch(function (e) { calBusy = false; var box = $("app").querySelector("#ilcal"); if (box && !itok()) calRender(); else if (box) box.insertAdjacentHTML("afterbegin", "<p class='sd-legend' style='color:var(--split)'>" + esc(e.message) + "</p>"); });
+    calLoad().then(function () { calBusy = false; calLive = true; calRender(); calMark(); })
+      .catch(function () {            // 읽기 토큰에 이슈 읽기 권한이 없으면: 발행 때 넣어 둔 목록 그대로
+        calBusy = false; calLive = false;
+        var emb = calEmb();
+        if (emb) {                    // 방금 이 기기에서 등록한 것(pending)은 발행 전이라도 같이 둔다
+          var pend = calCache().filter(function (x) { return x.pending && !emb.some(function (y) { return y.no === x.no; }); });
+          var gone = jget("il_cal_del", []);   // 지웠는데 아직 발행 목록에 남은 것은 숨긴다
+          jset(CALC, emb.concat(pend).filter(function (x) { return gone.indexOf(x.no) < 0; })); calRender();
+        }
+        calMark();
+      });
   }
   $("app").addEventListener("click", function (e) {
     var b = e.target.closest(".calbtn");
@@ -562,22 +574,23 @@
     if (a === "prev" || a === "next") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + (a === "next" ? 1 : -1), 1); calRender(); }
     else if (a === "today") { calMonth = null; calRender(); }
     else if (a === "go") { var t = $("app").querySelector("#cal-" + c.getAttribute("data-no")); if (t) { t.scrollIntoView({ block: "start", behavior: "smooth" }); t.classList.add("flash"); setTimeout(function () { t.classList.remove("flash"); }, 1600); } }
-    else if (a === "tok") {
-      var box = c.closest(".cal-tok"), v = (box.querySelector("input").value || "").replace(/\s+/g, "");
-      if (!/^[\x21-\x7e]{20,}$/.test(v)) { box.querySelector(".err").textContent = "토큰을 그대로 붙여 넣어 주세요."; return; }
-      try { localStorage.setItem(IPAT, v); } catch (er) {}
-      calRender(); calRefresh();
-    } else if (a === "del") {
+    else if (a === "del") {
       var no = +c.getAttribute("data-no"), it = calCache().filter(function (x) { return x.no === no; })[0];
       if (!window.confirm("「" + (it ? it.text.slice(0, 40) : no) + "」 일정을 지울까요?")) return;
+      if (!itok()) {                  // 지우기는 쓰기라 이때만 열쇠를 묻는다
+        var v = (window.prompt("지우려면 " + KEYTXT + "가 필요해요. 붙여 넣어 주세요.") || "").replace(/\s+/g, "");
+        if (!/^[\x21-\x7e]{20,}$/.test(v)) return;
+        try { localStorage.setItem(IPAT, v); } catch (er) {}
+      }
       iss("issues/" + no, { method: "PATCH", body: JSON.stringify({ state: "closed", state_reason: "not_planned" }) }).then(function () {
-        jset(CALC, calCache().filter(function (x) { return x.no !== no; })); calRender();
+        jset(CALC, calCache().filter(function (x) { return x.no !== no; }));
+        jset("il_cal_del", jget("il_cal_del", []).concat([no]).slice(-200)); calRender();
       }).catch(function (er) { window.alert(er.message); });
     }
   });
   $("app").addEventListener("change", function (e) { if (e.target.matches && e.target.matches("select[data-cal=ind]")) { calInd = e.target.value; calRender(); } });
   function calAfter() {
-    if ($("app").querySelector("#ilcal")) { calRender(); calRefresh(); return; }
+    if ($("app").querySelector("#ilcal")) { if (calLive !== true) { var emb = calEmb(); if (emb && !calCache().length) jset(CALC, emb); } calRender(); calRefresh(); return; }
     if ($("app").querySelector(".calbtn")) { calMark(); if (!window.__calLoaded) { window.__calLoaded = true; calRefresh(); } }
   }
 

@@ -32,6 +32,13 @@
   #app .tact{display:flex}
   #app .tact button.stop{background:var(--sfg);color:var(--sbg);border-color:var(--sfg);font-weight:600}       /* 주제 고치기 버튼은 이 껍데기 안에서만 보인다(PC 보관본에선 숨김) */
   img.wait{min-height:120px;background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(128,128,128,.08) 10px 20px)}
+  #app details .acts{display:none!important}   /* 카드 공유·접기는 떠 있는 ⋯ 버튼으로 묶음(12-09) */
+  #fab{position:fixed;right:16px;bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:55;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  #fab button{font:inherit;font-size:14px;font-weight:700;border-radius:99px;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+  #fab .fab-b{width:48px;height:48px;padding:0;font-size:20px;border:1px solid rgba(255,255,255,.18);background:rgba(20,20,20,.9);color:#fff}
+  #fab .fab-m{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  #fab .fab-m[hidden]{display:none}
+  #fab .fab-m button{padding:10px 16px;border:1px solid var(--sline);background:var(--sbg);color:var(--sfg)}
 </style>
 </head>
 <body>
@@ -154,15 +161,37 @@
     });
   }
 
-  // ↑ 위로 버튼(12-09 사용자: 글을 읽다 내려가면 위로 가기) — 조금 내려가면 왼쪽 아래에 나타난다(12-09 사용자: 왼쪽으로). 산업 카드 쪽에도 같이 쓴다.
+  // 떠 있는 버튼 하나(12-09 사용자: 폰 브라우저 ↑ 와 겹치니 공유·접기·위로를 하나로 묶어 누르면 펼침).
+  // 오른쪽 아래 ⋯ → 위로 / (펼친 카드를 보고 있을 때만) 공유 · 접기. 카드 안의 원래 공유·접기 줄은 숨긴다(#app details .acts).
   (function () {
-    var b = document.createElement("button");
-    b.id = "totop"; b.type = "button"; b.textContent = "↑ 위로"; b.hidden = true; b.setAttribute("aria-label", "맨 위로");
-    b.style.cssText = "position:fixed;left:16px;bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:55;border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:10px 16px;" +
-      "font:inherit;font-size:14px;font-weight:700;background:rgba(20,20,20,.9);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer;-webkit-tap-highlight-color:transparent";
-    document.body.appendChild(b);
-    window.addEventListener("scroll", function () { b.hidden = window.scrollY < 700; }, { passive: true });
-    b.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+    var w = document.createElement("div"); w.id = "fab"; w.hidden = true;
+    w.innerHTML = "<div class='fab-m' hidden><button type='button' data-f='top'>↑ 위로</button><button type='button' data-f='share'>공유</button><button type='button' data-f='fold'>접기 ▲</button></div>" +
+      "<button type='button' class='fab-b' aria-label='메뉴: 위로·공유·접기' aria-expanded='false'>⋯</button>";
+    document.body.appendChild(w);
+    var m = w.querySelector(".fab-m"), b = w.querySelector(".fab-b");
+    function card() {                 // 지금 화면 가운데에 걸친 펼친 카드
+      var l = [].slice.call($("app").querySelectorAll("details.topic[open]")).filter(function (d) {
+        var r = d.getBoundingClientRect(); return r.top < innerHeight * 0.6 && r.bottom > innerHeight * 0.4; });
+      return l[l.length - 1] || null;
+    }
+    function close() { m.hidden = true; b.textContent = "⋯"; b.setAttribute("aria-expanded", "false"); }
+    function sync() { w.hidden = !(window.scrollY >= 700 || card()); if (w.hidden) close(); }
+    window.addEventListener("scroll", sync, { passive: true });
+    window.__fabSync = sync;
+    b.addEventListener("click", function () {
+      if (!m.hidden) { close(); return; }
+      var c = card(); m.querySelector("[data-f=share]").hidden = !c; m.querySelector("[data-f=fold]").hidden = !c;
+      m.hidden = false; b.textContent = "✕"; b.setAttribute("aria-expanded", "true");
+    });
+    m.addEventListener("click", function (e) {
+      var x = e.target.closest("[data-f]"); if (!x) return;
+      var f = x.getAttribute("data-f"), c = card(); close();
+      if (f === "top") window.scrollTo({ top: 0, behavior: "smooth" });
+      else if (c && f === "share") { if (window.ILShare) window.ILShare(c); }
+      else if (c && f === "fold") { c.open = false; c.scrollIntoView({ block: "start" }); sync(); }
+    });
+    document.addEventListener("click", function (e) { if (!m.hidden && !w.contains(e.target)) close(); });
+    document.addEventListener("toggle", function () { sync(); }, true);
   })();
 
   // 아래 풀이 상자: 밑줄 용어 → 풀이, 문단 속 증권사 표시(.sd-c) → 원문(12-08: 펼침 상자는 문장을 끊어서 바꿈)

@@ -2776,7 +2776,7 @@ function renderEdge() {
     for (let i = 0; i < vis.length;) {
       const x = vis[i]; let j = i, cs = '';
       while (j < vis.length && vis[j].run === x.run) cs += card(vis[j++]);
-      html += `<li class="edge-grp"><div class="edge-gh"><b>${edgeDay(x.since)} 켜짐</b> <span class="edgec ${edgeSide === 1 ? 'up' : 'dn'}">D+${x.run}</span>${EDGE_LIVE && x.since === EDGE_D ? ` <span class="edge-live" title="장중 ${EDGE_LIVE} 값 — 오늘 봉이 덜 끝나 장 마감 때 꺼지거나 새로 켜질 수 있어요">장중 잠정</span>` : ''} <span class="mut">${nRun[x.run]}종목${nRl[x.run] ? ` · 재점등 ${nRl[x.run]}` : ''} · 시총 큰 순</span></div><ul class="edge-sub">${cs}</ul></li>`;
+      html += `<li class="edge-grp"><div class="edge-gh"><b>${edgeDay(x.since)} 켜짐</b> <span class="edgec ${edgeSide === 1 ? 'up' : 'dn'}">D+${x.run}</span>${EDGE_LIVE && x.since === EDGE_D ? ` <span class="edge-live" title="${EDGE_LIVE} 값 — 오늘 봉이 덜 끝나(넥스트 20시 마감) 꺼지거나 새로 켜질 수 있어요">${EDGE_LIVE < '15:30' ? '장중' : '넥스트'} 잠정</span>` : ''} <span class="mut">${nRun[x.run]}종목${nRl[x.run] ? ` · 재점등 ${nRl[x.run]}` : ''} · 시총 큰 순</span></div><ul class="edge-sub">${cs}</ul></li>`;
       i = j;
     }
   } else html = vis.map(card).join('');
@@ -2848,7 +2848,7 @@ fetch('data/edges.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).
   if (stocks.length && (Object.keys(EDGE_RL).length || (d.excluded || []).length)) render();
   edgeFrom = prevMonday(d.d);
   const today = edges.filter(x => x.run === 1 && edgeBig(x)).length;
-  document.getElementById('edgeSub').textContent = `${d.d.slice(5).replace('-', '.')} ${d.live ? `장중 ${d.live} 기준(잠정 — 장 마감 뒤 확정)` : '종가 기준'} · 전 상장사 ${d.universe.toLocaleString()}종목 · ${d.updated.slice(5).replace('-', '.')} 계산`;
+  document.getElementById('edgeSub').textContent = `${d.d.slice(5).replace('-', '.')} ${d.live ? (d.live < '15:30' ? `장중 ${d.live} 기준(잠정 — 20시 확정)` : `정규장 마감 · 넥스트 진행 중 ${d.live} 기준(잠정 — 20시 확정)`) : '종가 기준(확정)'} · 전 상장사 ${d.universe.toLocaleString()}종목 · ${d.updated.slice(5).replace('-', '.')} 계산`;
   document.getElementById('tnEdge').textContent = today || '';
   renderEdge(); renderWatch();
 }).catch(() => {});

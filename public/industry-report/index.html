@@ -39,6 +39,26 @@
   #fab .fab-m{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
   #fab .fab-m[hidden]{display:none}
   #fab .fab-m button{display:inline-flex;align-items:center;gap:6px;padding:10px 16px 10px 13px;border:1px solid var(--sline);background:var(--sbg);color:var(--sfg)}
+  /* 12-09 산업 스터디 공유 → PDF: 보는 기기의 브라우저 인쇄로 만든다(저장소에 아무것도 안 쌓임). 근거·출처 칩·메뉴는 뺀다 */
+  .il-pdf{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 14px;font:inherit;font-size:.86rem;font-weight:700;border:1px solid var(--sline);border-radius:99px;background:var(--sbg);color:var(--sfg);cursor:pointer}
+  .il-pdf[disabled]{opacity:.6;cursor:wait}
+  @media print{
+    @page{size:A4;margin:14mm 13mm}
+    :root{color-scheme:light!important}
+    html,body{background:#fff!important;color:#0b0b0c}
+    body.il-study *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body.il-study #fab,body.il-study #shellbar,body.il-study #newver,body.il-study #sdtip,body.il-study #status,body.il-study #lb,
+    body.il-study .bar,body.il-study .il-pdf,body.il-study .sd-c,body.il-study details.sd-ev,body.il-study .sd-gaps,body.il-study .sd-legend{display:none!important}
+    body.il-study .sd-toc{position:static;overflow:visible;flex-wrap:wrap;white-space:normal;border-bottom:1px solid #e4e4da}
+    body.il-study .sd-toc a{color:inherit;text-decoration:none}
+    body.il-study .sd-tm{border-bottom:0}
+    body.il-study .sd-sec{break-before:page}
+    body.il-study .sd-sec h2{border-top:0;padding-top:0}
+    body.il-study h2,body.il-study h3,body.il-study h4,body.il-study .sd-lbl{break-after:avoid;page-break-after:avoid}
+    body.il-study .sd-fig,body.il-study table,body.il-study li,body.il-study .sd-it{break-inside:avoid;page-break-inside:avoid}
+    body.il-study img.wait{min-height:0;background:none}
+    body.il-study a[href]{color:inherit;text-decoration:none}
+  }
 </style>
 </head>
 <body>
@@ -124,7 +144,49 @@
     $("status").hidden = true; $("gate").hidden = true; app.hidden = false; $("shellbar").hidden = false;
     if (window.IL_afterRender) window.IL_afterRender();
     sdTerms();
+    studyPdfBtn();
   }
+
+  // ── 산업 스터디 공유 → PDF(12-09) ── 스터디 쪽(study-*.html) 제목 아래 버튼. 그림을 다 받은 뒤 밝은 화면으로 바꿔 인쇄 창을 연다.
+  //   폰: 인쇄 창에서 'PDF로 저장'(안드로이드) / 공유 아이콘(아이폰) → 텔레그램 등. 파일 이름은 쪽 제목_날짜.
+  function isStudy() { return /^study-[a-z0-9_-]+\.html$/.test(curPage()); }
+  function studyPdfBtn() {
+    document.body.classList.toggle("il-study", isStudy());
+    if (!isStudy()) return;
+    var w = $("app").querySelector("header.top .wrap");
+    if (!w || w.querySelector(".il-pdf")) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "il-pdf";
+    b.innerHTML = "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 15V3'/><path d='M7 8l5-5 5 5'/><path d='M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/></svg><span>공유 · PDF</span>";
+    b.addEventListener("click", studyPdf);
+    w.appendChild(b);
+  }
+  function studyPdf() {
+    var b = $("app").querySelector(".il-pdf"), lab = b && b.querySelector("span");
+    if (b) { b.disabled = true; lab.textContent = "그림 받는 중…"; }
+    var ims = [].slice.call($("app").querySelectorAll("img[data-path]"));
+    var wait = Promise.all(ims.map(function (im) {
+      return loadImage(im).then(function () {
+        return new Promise(function (ok) { if (!im.getAttribute("src") || (im.complete && im.naturalWidth)) return ok(); im.addEventListener("load", ok, { once: true }); im.addEventListener("error", ok, { once: true }); setTimeout(ok, 8000); });
+      });
+    }));
+    Promise.race([wait, new Promise(function (ok) { setTimeout(ok, 30000); })]).then(function () {
+      var h = $("app").querySelector("header.top h1"), d = new Date();
+      var name = (h ? h.textContent.replace(/[📘\s]+/g, " ").trim() : "산업 스터디") + "_" + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+      var root = document.documentElement, oldTheme = root.getAttribute("data-theme"), oldTitle = document.title;
+      var opened = [].slice.call($("app").querySelectorAll("details:not(.sd-ev):not(.sd-gaps):not([open])"));
+      function undo() {
+        if (oldTheme === null) root.removeAttribute("data-theme"); else root.setAttribute("data-theme", oldTheme);
+        document.title = oldTitle; opened.forEach(function (x) { x.open = false; });
+        window.removeEventListener("afterprint", undo);
+      }
+      root.setAttribute("data-theme", "light"); document.title = name.replace(/[\\/:*?"<>|]/g, "");
+      opened.forEach(function (x) { x.open = true; });
+      window.addEventListener("afterprint", undo);
+      if (b) { b.disabled = false; lab.textContent = "공유 · PDF"; }
+      setTimeout(function () { window.print(); setTimeout(function () { if (!window.matchMedia("print").matches) undo(); }, 1500); }, 60);
+    });
+  }
+  window.IL_studyPdf = studyPdf;
 
   // 위 메뉴(산업 카드 ▾ · 산업 스터디 ▾, 12-08 Company Log 처럼): 마우스는 올리면 펼침(CSS :hover), 손가락은 누르면 .open.
   // 하나를 펼치면 다른 하나는 접고, 마우스가 벗어나거나 바깥을 누르거나 Esc 면 닫는다.
@@ -180,7 +242,7 @@
     window.__fabSync = sync;
     b.addEventListener("click", function () {
       if (!m.hidden) { close(); return; }
-      var c = card(); m.querySelector("[data-f=share]").hidden = !c; m.querySelector("[data-f=fold]").hidden = !c;
+      var c = card(), st = document.body.classList.contains("il-study"); m.querySelector("[data-f=share]").hidden = !c && !st; m.querySelector("[data-f=fold]").hidden = !c;
       m.hidden = false; b.textContent = "✕"; b.setAttribute("aria-expanded", "true");
     });
     m.addEventListener("click", function (e) {
@@ -188,6 +250,7 @@
       var f = x.getAttribute("data-f"), c = card(); close();
       if (f === "top") window.scrollTo({ top: 0, behavior: "smooth" });
       else if (c && f === "share") { if (window.ILShare) window.ILShare(c); }
+      else if (f === "share" && window.IL_studyPdf) window.IL_studyPdf();
       else if (c && f === "fold") { c.open = false; c.scrollIntoView({ block: "start" }); sync(); }
     });
     document.addEventListener("click", function (e) { if (!m.hidden && !w.contains(e.target)) close(); });

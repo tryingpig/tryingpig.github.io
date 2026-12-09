@@ -23,7 +23,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261209a">
+<link rel="stylesheet" href="assets/style.css?v=20261210a">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -585,6 +585,8 @@ const WD = ['일', '월', '화', '수', '목', '금', '토'];
 // 전 상장사 시총(억원, data/caps.json — edges.py). 각 메뉴 '시총 순' · 날짜별 목록은 같은 날 안에서 시총 큰 순 (사용자 요청 11-15)
 let CAP = {};
 const capOf = c => CAP[c] || 0;
+// 신호 목록 시총 칸 (사용자 요청 12-10) — 1조 넘으면 '1.8조', 아래는 '5,861억'
+const capTxt = c => { const v = capOf(c); return !v ? '-' : v >= 10000 ? (v / 10000).toFixed(1) + '조' : Math.round(v).toLocaleString('ko-KR') + '억'; };
 const byDayCap = (rows, dk, asc) => rows.slice().sort((a, b) => (asc ? dk(a).localeCompare(dk(b)) : dk(b).localeCompare(dk(a))) || capOf(b.code) - capOf(a.code));
 // 의견 전환·거래량 신호 탭: 처음엔 이번 주(월요일부터)+지난주, '더 보기'마다 한 주씩 더 (사용자 요청 10-27)
 const WEEKS_FIRST = 2, WEEK = 7 * 864e5;
@@ -1998,6 +2000,7 @@ function renderSig() {
     if (f.date !== day) { day = f.date; html += `<li class="feed-day">${day.slice(5).replace('-', '.')} (${WD[new Date(day + 'T00:00:00').getDay()]})</li>`; }
     html += `<li><a class="sig-row" href="stock.html?code=${f.code}">
       <span class="fn">${esc(f.name)}<small class="mk">${MK[f.market]}</small>${thTag(f.code)}</span>
+      <span class="sv cp"><span class="k">시총</span><b>${capTxt(f.code)}</b></span>
       <span class="sv"><span class="k">거래량</span><b>${f.volx.toFixed(1)}배</b></span>
       <span class="sv"><span class="k">그날</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
       ${afterCell(f)}
@@ -2022,6 +2025,7 @@ function renderSell() {
     if (f.date !== day) { day = f.date; html += `<li class="feed-day">${day.slice(5).replace('-', '.')} (${WD[new Date(day + 'T00:00:00').getDay()]})</li>`; }
     html += `<li><a class="sig-row" href="stock.html?code=${f.code}">
       <span class="fn">${esc(f.name)}${f.market ? `<small class="mk">${MK[f.market]}</small>` : ''}</span>
+      <span class="sv cp"><span class="k">시총</span><b>${capTxt(f.code)}</b></span>
       <span class="sv"><span class="k">거래량</span><b>${f.volx.toFixed(1)}배</b></span>
       <span class="sv"><span class="k">그날</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
       ${afterCell(f)}
@@ -3188,8 +3192,8 @@ function dayBoxes(ol) {
     groups: ['종목', '최근 리포트', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     watchList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     intList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
-    sigList: ['종목', '<span class="r">거래량</span>', '<span class="r">그날</span>', '이후 · 시장 대비 · 20일선', '시장 대비 3개월', '몇 번째'],
-    sellList: ['종목', '<span class="r">거래량</span>', '<span class="r">그날</span>', '이후 · 시장 대비 · 20일선', '시장 대비 3개월', '추세'],
+    sigList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r">그날</span>', '이후 · 시장 대비 · 20일선', '시장 대비 3개월', '몇 번째'],
+    sellList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r">그날</span>', '이후 · 시장 대비 · 20일선', '시장 대비 3개월', '추세'],
     earnList: ['종목', '분기', '실적 · 상태', ''],
     scrList: ['종목', '<span class="r">매출 YoY</span>', '<span class="r">영업익 YoY</span>', '<span class="r">이익 레버리지</span>', '판정 · 표시', ''],
   };

@@ -600,7 +600,7 @@ body.nav-compact .appbar-in { padding: 0 12px; }
 .tn.imp { background: var(--imp-line); }
 .sig-rule { font-size: 13px; color: var(--text-2); margin: 0 0 10px; }
 .sig-rule b { color: var(--text); }
-.sig-list .sig-row { display: grid; grid-template-columns: minmax(8em, 1.3fr) auto auto auto 1fr; gap: 4px 14px; align-items: center;
+.sig-list .sig-row { display: grid; grid-template-columns: minmax(8em, 1.3fr) auto auto auto auto 1fr; gap: 4px 14px; align-items: center;
   padding: 9px 16px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .sig-list .sig-row:hover { background: var(--bg); }
 .sig-list .mk { font-weight: 400; font-size: 11px; color: var(--text-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
@@ -656,7 +656,7 @@ body.nav-compact .appbar-in { padding: 0 12px; }
 .tc-l i.k1 { border-top-color: var(--text-2); } .tc-l i.k2 { border-top-color: var(--muted); opacity: 1; }
 .tc { height: 110px; }
 .tc.tc-last { height: 130px; }
-.sig-list .sig-row { grid-template-columns: minmax(14em, 1.3fr) auto auto auto auto 1fr; }
+.sig-list .sig-row { grid-template-columns: minmax(14em, 1.3fr) auto auto auto auto auto 1fr; }
 .sig-list .sig-row .fn { white-space: nowrap; }
 .sig-list .af { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; white-space: nowrap; }
 .sig-list .af .at { display: flex; align-items: center; gap: 6px; }
@@ -1373,7 +1373,7 @@ body.t3 .trend .tr-hd { border-bottom: 1.5px solid var(--mk-th); padding-bottom:
   body.t3 #groups .list .nums.rel > .k { display: none; }
   body.t3 #groups .list .nums + .nums:not(.rel) { grid-column: 3; grid-row: 3; }
   /* 거래량 신호 */
-  body.t3 #pane-signals .sig-row, body.t3 #pane-signals .mk4-th { display: grid !important; grid-template-columns: minmax(10rem, 1.3fr) 5rem 5.5rem minmax(13rem, 1.4fr) minmax(12rem, 1.1fr) 7.5rem; gap: 12px; align-items: center; padding: 11px 8px !important; }
+  body.t3 #pane-signals .sig-row, body.t3 #pane-signals .mk4-th { display: grid !important; grid-template-columns: minmax(10rem, 1.3fr) 5.5rem 5rem 5.5rem minmax(13rem, 1.4fr) minmax(12rem, 1.1fr) 7.5rem; gap: 12px; align-items: center; padding: 11px 8px !important; }
   body.t3 #pane-signals .sig-row .sv > .k, body.t3 #pane-signals .sig-row .ss > .k { display: none; }
   body.t3 #pane-signals .sig-row .sv:not(.af) { text-align: right; }
   body.t3 #pane-signals .sig-row .fn { font-weight: 700; }

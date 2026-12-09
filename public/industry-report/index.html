@@ -577,11 +577,12 @@
       inds.map(function (i) { return "<option value='" + esc(i) + "'" + (i === calInd ? " selected" : "") + ">" + esc((icons[i] || "") + " " + i) + "</option>"; }).join("") +
       "</select><span class='cnt'>등록 " + all0.length + "개</span></div>" +
       (calLive === false ? "<p class='sd-legend'>지금 목록은 마지막 발행 때 기준이에요(방금 등록·삭제한 건 다음 발행 때 반영).</p>" : "");
-    var chip = function (it) { return "<button type='button' class='cal-chip" + (dueOf(it) < t0 ? " past" : "") + "' data-cal='go' data-no='" + it.no + "' title='" + esc(it.text) + "'>" + esc((icons[it.ind] || "") + " " + it.text) + "</button>"; };
+    var chip = function (it) { return "<button type='button' class='cal-chip" + (dueOf(it) < t0 ? " past" : "") + "' data-cal='go' data-no='" + it.no + "' title='" + esc(it.text) + "'><span class='ci'>" + esc(icons[it.ind] || "📌") + "</span><span class='ct'>" + esc(it.text) + "</span></button>"; };
     var band = all.filter(function (it) { return it.prec !== "d" && startOf(it) <= last && dueOf(it) >= first; });
-    var h = ctl + (vf.length ? "<section class='cal-sec cal-vf'><h3>🔍 일정 검증 중 " + vf.length + " · 08:00·13:00·20:00 에 리포트·웹 검색으로 날짜를 찾아 달력에 넣어요</h3>" +
-      vf.map(function (it) { return calItem(it, icons); }).join("") + "</section>" : "");
-    h += (band.length ? "<div class='cal-band'><span class='l'>이달 중 · 기간</span>" + band.map(chip).join("") + "</div>" : "");
+    // 12-09 사용자: 달력을 맨 위에, 일정이 그 안에 박혀 보이게(폰도 달력을 보이고 칸에는 산업 아이콘만)
+    var vfh = vf.length ? "<section class='cal-sec cal-vf'><h3>🔍 일정 검증 중 " + vf.length + " · 08:00·13:00·20:00 에 리포트·웹 검색으로 날짜를 찾아 달력에 넣어요</h3>" +
+      vf.map(function (it) { return calItem(it, icons); }).join("") + "</section>" : "";
+    var h = ctl + "<div class='cal-box'>" + (band.length ? "<div class='cal-band'><span class='l'>이달 중 · 기간</span>" + band.map(chip).join("") + "</div>" : "");
     h += "<div class='cal-grid'>" + ["월", "화", "수", "목", "금", "토", "일"].map(function (w) { return "<div class='wd'>" + w + "</div>"; }).join("");
     var s = new Date(first); s.setDate(1 - ((first.getDay() + 6) % 7));
     for (var i = 0; i < 42; i++) {
@@ -590,7 +591,7 @@
       var dd = ymd(d), items = all.filter(function (it) { return it.prec === "d" && it.date === dd; });
       h += "<div class='c" + (i % 7 === 0 ? " c1" : "") + (i < 7 ? " r1" : "") + (d.getMonth() !== mo ? " out" : "") + (+d === +t0 ? " today" : "") + "'><span class='n'>" + d.getDate() + "</span>" + items.map(chip).join("") + "</div>";
     }
-    h += "</div>";
+    h += "</div></div>" + vfh;
     var up = all.filter(function (it) { return dueOf(it) >= t0; }).sort(function (a, b) { return dueOf(a) - dueOf(b); });
     var past = all.filter(function (it) { return dueOf(it) < t0; }).sort(function (a, b) { return dueOf(b) - dueOf(a); });
     h += "<section class='cal-sec'><h3>다가오는 일정 " + up.length + "</h3>" + (up.length ? up.map(function (it) { return calItem(it, icons); }).join("") :

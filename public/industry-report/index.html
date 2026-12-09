@@ -580,11 +580,13 @@
   function calMkOn() { try { return localStorage.getItem("il_cal_mk") !== "0"; } catch (e) { return true; } }
   function mkList(box) { try { return JSON.parse(box.getAttribute("data-market") || "[]"); } catch (e) { return []; } }
   function md(s) { return +s.slice(5, 7) + "/" + +s.slice(8, 10); }
+  // 12-09 사용자: '시장 공통' 대신 어느 시장인지
+  var RG = { "미국": "🇺🇸 미국 시장", "한국": "🇰🇷 한국 시장", "유럽": "🇪🇺 유럽", "영국": "🇬🇧 영국", "일본": "🇯🇵 일본", "중국": "🇨🇳 중국", "글로벌": "🌐 글로벌" };
   function mkRow(m, icons) {
     return "<div class='mk-row k-" + (MK[m.kind] || "ev") + "'><span class='mk-k'>" + esc(m.kind) + "</span>" +
       "<div class='mk-b'><div class='mk-t'>" + (m.star ? "<span class='mk-s'>" + "★".repeat(m.star) + "</span> " : "") + "<b>" + esc(m.title) + "</b>" +
       (m.session ? " <span class='mk-m'>" + esc(m.session) + "</span>" : "") + (m.end ? " <span class='mk-m'>~" + esc(md(m.end)) + "</span>" : "") + "</div>" +
-      "<div class='mk-m'>" + (m.time ? esc(m.time) + " · " : "") + esc(m.ind === "공통" ? "🌐 시장 공통" : (icons[m.ind] || "") + " " + m.ind) +
+      "<div class='mk-m'>" + (m.time ? esc(m.time) + " · " : "") + esc(m.ind === "공통" ? (RG[m.region] || "🌐 시장 공통") : (icons[m.ind] || "") + " " + m.ind + (m.region && m.region !== "미국" && m.region !== "한국" ? " · " + m.region : "")) +
       " · <a href='" + esc(m.url) + "' target='_blank' rel='noopener'>소수몽키 " + esc(md(m.posted)) + "</a></div></div></div>";
   }
   function calRender() {

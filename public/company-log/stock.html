@@ -25,7 +25,7 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261208a">
+<link rel="stylesheet" href="assets/style.css?v=20261209a">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -1591,6 +1591,14 @@ function renderHead() {
   document.getElementById('name').textContent = data.name;
   document.getElementById('crumb').textContent = data.name;
   document.getElementById('code').textContent = data.code;
+  if (data.index) {                                         // 지수: 링크·시총·원 단위 없음 (12-09)
+    document.getElementById('code').textContent = '지수';
+    const b = data.prices, n = b.length, f2 = v => v.toLocaleString('ko-KR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    if (n) document.getElementById('px').textContent = f2(b[n - 1].c);
+    if (n > 1) { const d = b[n - 1].c - b[n - 2].c, p = d / b[n - 2].c * 100, el = document.getElementById('chg');
+      el.textContent = `${d > 0 ? '▲' : d < 0 ? '▼' : ''}${f2(Math.abs(d))} (${p > 0 ? '+' : ''}${p.toFixed(2)}%)`; el.className = 'chg ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : ''); }
+    return;
+  }
   const nv = document.getElementById('nvLink');            // 네이버 증권 시세 화면으로 바로 (사용자 요청 11-09)
   nv.href = `https://stock.naver.com/domestic/stock/${data.code}/price`; nv.hidden = false;
   const bt = document.getElementById('btLink');            // 버틀러 기업 화면 — DART 고유번호로 바로 (사용자 요청 11-11)
@@ -1738,9 +1746,11 @@ function caChart(el, k, ys, prev) {
 }
 
 if (!code) location.replace('./');
+const IS_IDX = /^(KOSPI|KOSDAQ)$/.test(code || '');
 Promise.all([
   // 리포트 로그 종목이 아니면 매수 에지 탭이 만든 차트 전용 파일(data/charts)로 — 사용자 요청 11-11
-  fetch(`data/stocks/${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r : fetch(`data/charts/${code}.json`, {cache: 'no-cache'}))
+  // 코스피·코스닥 = 지수 차트(data/idx, 대순환 탭에서 누름 — 사용자 요청 12-09)
+  (IS_IDX ? fetch(`data/idx/${code}.json`, {cache: 'no-cache'}) : fetch(`data/stocks/${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r : fetch(`data/charts/${code}.json`, {cache: 'no-cache'})))
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
   fetch(`data/analysis/${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch('data/market.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
@@ -1758,9 +1768,10 @@ Promise.all([
     renderHead(); drawChart(); renderRelPerf(); renderCompany(fin, biz);
     if (d.chart_only) {                                     // 리포트 칸은 숨기고 차트만
       ['secCons', 'consensus', 'secFwd', 'forward', 'secBrk', 'brokers', 'secLog', 'log'].forEach(id => { document.getElementById(id).style.display = 'none'; });
-      document.querySelectorAll('#fabMenu a').forEach(a => { if (!['#secChart', '#relHead'].includes(a.getAttribute('href'))) a.remove(); });
+      document.querySelectorAll('#fabMenu a').forEach(a => { if (!(d.index ? ['#secChart'] : ['#secChart', '#relHead']).includes(a.getAttribute('href'))) a.remove(); });   // 지수는 시장 대비 성과 없음 (12-09)
       const n = document.getElementById('chartOnly');
-      n.innerHTML = `리포트 로그에 없는 종목 — 차트만 보여드려요 · 「매수 에지」 탭에 있는 동안만 열려요 (${esc(d.updated.slice(5).replace('-', '.'))} 갱신)`;
+      n.innerHTML = d.index ? `${esc(d.name)} 지수 차트 (${esc(d.updated.slice(5).replace('-', '.'))} 갱신)`
+        : `리포트 로그에 없는 종목 — 차트만 보여드려요 · 「매수 에지」 탭에 있는 동안만 열려요 (${esc(d.updated.slice(5).replace('-', '.'))} 갱신)`;
       n.hidden = false;
     } else {
       renderConsensus(); renderForward(); renderBrokers(); renderLog();

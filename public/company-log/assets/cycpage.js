@@ -33,9 +33,9 @@
     // 지수
     $('cypIdx').innerHTML = [['KOSPI', '코스피'], ['KOSDAQ', '코스닥']].map(([k, nm]) => {
       const x = D.idx[k]; if (!x) return '';
-      return `<div class="cyp-ix"><div class="cyp-ixh"><b>${nm}</b> <span class="mut">${x.close.toLocaleString('ko-KR', {maximumFractionDigits: 2})}</span></div>
+      return `<a class="cyp-ix" href="stock.html?code=${k}" title="${nm} 지수 차트 보기"><div class="cyp-ixh"><b>${nm}</b> <span class="cyp-go" aria-hidden="true">차트 ›</span> <span class="mut">${x.close.toLocaleString('ko-KR', {maximumFractionDigits: 2})}</span></div>
         <div>${badge(x.s, C.NAME[x.s])} <span class="cyp-run">${x.run}일째</span>${x.prev ? ` <span class="mut">· 직전 ${MK(x.prev)}에서 ${DIR[x.dir]} (${md(x.since)})</span>` : ''}</div>
-        ${strip(x.h, 130, 260, 12)}<div class="cyp-ixf mut">최근 6개월 · 흐름 ${x.path.map(p => MK(p[1])).concat(x.path.length ? [MK(x.path[x.path.length - 1][2])] : []).join(' → ')}</div></div>`;
+        ${strip(x.h, 130, 260, 12)}<div class="cyp-ixf mut">최근 6개월 · 흐름 ${x.path.map(p => MK(p[1])).concat(x.path.length ? [MK(x.path[x.path.length - 1][2])] : []).join(' → ')}</div></a>`;
     }).join('');
     drawWheel(); drawDist(); bindOnce(); list();
   }

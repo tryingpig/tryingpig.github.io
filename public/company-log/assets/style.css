@@ -2273,3 +2273,11 @@ body.nav-compact .gnav { display: none; }
 body.viewing .w-add, body.viewing .w-act { display: none !important; }
 @media (max-width: 640px) { .adm-t td.adm-d { padding-left: 0; } .adm-t .adm-n { margin: 0; padding: 0 2px; } }
 body.viewing :is(#pane-watch, #pane-interest) .mk-lead { display: none; }
+
+/* 장중 잠정 매수 에지 (12-09) */
+.edge-live { display: inline-block; padding: 1px 8px; font-size: 11.5px; font-weight: 600; border: 1px dashed var(--text-2); border-radius: 99px; color: var(--text-2); vertical-align: 1px; }
+/* 대순환 지수 카드 → 지수 차트 (12-09) */
+a.cyp-ix { display: block; color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+a.cyp-ix:hover { border-color: var(--text-2); box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.cyp-go { float: right; font-size: 12.5px; color: var(--muted); }
+a.cyp-ix:hover .cyp-go { color: var(--text); }

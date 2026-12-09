@@ -546,7 +546,7 @@
   }
   function calItem(it, icons) {
     var wh = "<span class='wh'>" + esc(icons[it.ind] || "") + " " + esc(it.ind) + (it.frame ? " › " + esc(it.frame) : "") + "</span>";
-    var acts = "<div class='acts'>" + (it.card ? "<a href='" + esc(it.card) + "'>카드 보기</a>" : "") +
+    var acts = "<div class='acts'>" +
       (it.no && !it.pending ? "<button type='button' data-cal='memo' data-no='" + it.no + "'>메모</button><button type='button' data-cal='del' data-no='" + it.no + "'>삭제</button>" : "") + "</div>";
     var memo = it.memo ? "<div class='memo'>" + esc(it.memo) + "</div>" : "";
     if (it.st === "verify") {
@@ -574,7 +574,7 @@
       "<div class='mk-b'><div class='mk-t'>" + (m.star ? "<span class='mk-s'>" + "★".repeat(m.star) + "</span> " : "") + "<b>" + esc(m.title) + "</b>" +
       (m.session ? " <span class='mk-m'>" + esc(m.session) + "</span>" : "") + (m.end ? " <span class='mk-m'>~" + esc(md(m.end)) + "</span>" : "") + "</div>" +
       "<div class='mk-m'>" + (m.time ? esc(m.time) + " · " : "") + esc(m.ind === "공통" ? "🌐 시장 공통" : (icons[m.ind] || "") + " " + m.ind) +
-      (m.card ? " · <a href='" + esc(m.card) + "'>카드 보기</a>" : "") + " · <a href='" + esc(m.url) + "' target='_blank' rel='noopener'>소수몽키 " + esc(md(m.posted)) + "</a></div></div></div>";
+      " · <a href='" + esc(m.url) + "' target='_blank' rel='noopener'>소수몽키 " + esc(md(m.posted)) + "</a></div></div></div>";
   }
   function calRender() {
     var box = $("app").querySelector("#ilcal"); if (!box) return;

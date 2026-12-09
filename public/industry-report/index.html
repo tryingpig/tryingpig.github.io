@@ -396,6 +396,7 @@
     if ((m = t.match(/(20\d\d)년\s*(상반기|하반기)/))) return { d: m[1] + (m[2] === "상반기" ? "-01-01" : "-07-01"), p: "h" };
     if ((m = t.match(/(20\d\d)년\s*(연초|초)/))) return { d: m[1] + "-01-01", p: "q" };
     if ((m = t.match(/(20\d\d)년\s*(연말|말)/))) return { d: m[1] + "-10-01", p: "q" };
+    if ((m = t.match(/(20\d\d)\s*년/))) return { d: m[1] + "-01-01", p: "y" };
     if ((m = t.match(/(\d{1,2})월\s*(\d{1,2})일/))) { y = now.getFullYear() + (+m[1] < now.getMonth() + 1 ? 1 : 0); return { d: y + "-" + pad(+m[1]) + "-" + pad(+m[2]), p: "d" }; }
     if ((m = t.match(/(\d{1,2})월/)) && +m[1] >= 1 && +m[1] <= 12) { y = now.getFullYear() + (+m[1] < now.getMonth() + 1 ? 1 : 0); return { d: y + "-" + pad(+m[1]) + "-01", p: "m" }; }
     return { d: ymd(new Date(now.getFullYear(), now.getMonth() + 1, 1)), p: "m" };
@@ -405,6 +406,7 @@
     if (p === "m") return y + "-" + pad(mo) + "-01";
     if (p === "q") return y + "-" + pad(Math.floor((mo - 1) / 3) * 3 + 1) + "-01";
     if (p === "h") return y + (mo <= 6 ? "-01-01" : "-07-01");
+    if (p === "y") return y + "-01-01";
     return d;
   }
   function startOf(it) { var a = it.date.split("-"); return new Date(+a[0], +a[1] - 1, +a[2] || 1); }
@@ -413,6 +415,7 @@
     if (it.prec === "m") return new Date(y, mo, 0);
     if (it.prec === "q") return new Date(y, mo + 2, 0);
     if (it.prec === "h") return new Date(y, mo + 5, 0);
+    if (it.prec === "y") return new Date(y, 12, 0);
     return new Date(y, mo - 1, +a[2]);
   }
   function plabel(it) {
@@ -420,6 +423,7 @@
     if (it.prec === "m") return y + "년 " + mo + "월 중";
     if (it.prec === "q") return y + "년 " + (Math.floor((mo - 1) / 3) + 1) + "분기 중";
     if (it.prec === "h") return y + "년 " + (mo <= 6 ? "상반기" : "하반기") + " 중";
+    if (it.prec === "y") return y + "년 중";
     return y + "년 " + mo + "월 " + (+a[2]) + "일";
   }
   function today0() { var t = new Date(); t.setHours(0, 0, 0, 0); return t; }
@@ -449,7 +453,7 @@
       return issRead("issues?state=open&per_page=100&page=" + page).then(function (a) {
         a.forEach(function (x) {
           if (x.pull_request || !/^\[일정\]/.test(x.title || "") || !x.user || x.user.login !== OWNER) return;
-          try { var b = JSON.parse(x.body || "{}"); if (b.text && b.date) { b.no = x.number; out.push(b); } } catch (e) {}
+          try { var b = JSON.parse(x.body || "{}"); if (b.text) { b.no = x.number; out.push(b); } } catch (e) {}
         });
         if (a.length === 100 && page < 5) { page++; return more(); }
         return out;
@@ -461,78 +465,94 @@
       jset(CALC, l); return l;
     });
   }
-  function calMark() {                // 카드 쪽: 이미 등록한 '확인할 것'은 버튼에 D-day 표시
-    var l = calCache();
+  function calFind(b) { return calCache().filter(function (x) { return x.text === b.getAttribute("data-text") && x.card === b.getAttribute("data-card"); })[0]; }
+  function calMark() {                // 카드 쪽: 요청한 것은 '검증 중', 날짜가 잡힌 것은 D-day
     $("app").querySelectorAll(".calbtn").forEach(function (b) {
-      var it = l.filter(function (x) { return x.text === b.getAttribute("data-text") && x.card === b.getAttribute("data-card"); })[0];
+      var it = calFind(b);
       b.classList.toggle("on", !!it);
-      b.textContent = it ? "📅 등록됨 · " + dday(it) : "📅 일정 등록";
+      b.textContent = !it ? "📅 일정 등록" : it.st === "verify" ? "📅 등록 요청 완료 · 일정 검증 중" : "📅 등록됨 · " + dday(it);
     });
   }
+  // 12-09 사용자: 등록은 요청만(한 번 누르면 끝). 날짜는 PC 가 08:00·13:00·20:00 에 리포트·웹 검색으로 찾아 넣는다.
   function calForm(b) {
     var li = b.closest("li"), f = li.querySelector(".calform");
     if (f) { f.remove(); return; }
-    var l = calCache(), it = l.filter(function (x) { return x.text === b.getAttribute("data-text") && x.card === b.getAttribute("data-card"); })[0];
-    f = document.createElement("div"); f.className = "calform";
+    var it = calFind(b);
     if (it) {
-      f.innerHTML = "<div>📅 <b>" + esc(plabel(it)) + "</b> · " + esc(dday(it)) + (it.memo ? " · " + esc(it.memo) : "") + "</div>" +
+      f = document.createElement("div"); f.className = "calform";
+      f.innerHTML = "<div>" + (it.st === "verify" ? "🔍 <b>일정 검증 중</b> · 08:00·13:00·20:00 에 리포트·웹 검색으로 날짜를 찾아 넣어요"
+        : "📅 <b>" + esc(plabel(it)) + "</b> · " + esc(dday(it)) + (it.conf ? " · " + esc(it.conf) : "")) + "</div>" +
         "<div class='btns'><a href='schedule.html'>산업 일정에서 보기</a></div>";
       li.appendChild(f); return;
     }
-    var g = guessDate(b.getAttribute("data-text"));
-    f.innerHTML = (itok() ? "" : "<input type='password' name='tok' autocomplete='off' spellcheck='false' placeholder='" + KEYTXT + "'>") +
-      "<div class='row'><select name='p'><option value='d'>그날</option><option value='m'>그 달 중</option><option value='q'>그 분기 중</option><option value='h'>반기 중</option></select>" +
-      "<input type='date' name='d' value='" + g.d + "'></div>" +
-      "<input type='text' name='memo' maxlength='80' placeholder='메모(선택) · 예: 수출주 선매수 검토'>" +
-      "<div class='btns'><button type='button' class='go' data-calf='save'>등록</button><button type='button' class='stop' data-calf='x'>그만두기</button></div><div class='msg'></div>";
-    f.querySelector("select").value = g.p;
+    if (itok()) { calSave(b, null); return; }
+    f = document.createElement("div"); f.className = "calform";
+    f.innerHTML = "<p class='sd-legend'>처음 한 번만 넣으면 돼요.</p><input type='password' name='tok' autocomplete='off' spellcheck='false' placeholder='" + KEYTXT + "'>" +
+      "<div class='btns'><button type='button' class='go' data-calf='save'>등록 요청</button><button type='button' class='stop' data-calf='x'>그만두기</button></div><div class='msg'></div>";
     li.appendChild(f);
   }
   function calSave(b, f) {
-    var tk = f.querySelector("input[name=tok]");
+    var msg = function (t, err) { if (f) { f.querySelector(".msg").className = "msg" + (err ? " err" : ""); f.querySelector(".msg").textContent = t; } else if (err) window.alert(t); };
+    var tk = f && f.querySelector("input[name=tok]");
     if (tk) {
       var v = (tk.value || "").replace(/\s+/g, "");
-      if (!/^[\x21-\x7e]{20,}$/.test(v)) { f.querySelector(".msg").className = "msg err"; f.querySelector(".msg").textContent = KEYTXT + "를 그대로 붙여 넣어 주세요."; return; }
+      if (!/^[\x21-\x7e]{20,}$/.test(v)) { msg(KEYTXT + "를 그대로 붙여 넣어 주세요.", true); return; }
       try { localStorage.setItem(IPAT, v); } catch (e) {}
     }
-    var p = f.querySelector("select").value, d = f.querySelector("input[name=d]").value;
-    if (!/^\d{4}-\d\d-\d\d$/.test(d)) { f.querySelector(".msg").className = "msg err"; f.querySelector(".msg").textContent = "날짜를 골라 주세요."; return; }
-    var body = { v: 1, text: b.getAttribute("data-text"), date: normStart(d, p), prec: p, ind: b.getAttribute("data-ind"), frame: b.getAttribute("data-frame"),
-                 card: b.getAttribute("data-card"), memo: (f.querySelector("input[name=memo]").value || "").trim(), at: new Date().toISOString() };
-    f.querySelector(".msg").className = "msg"; f.querySelector(".msg").textContent = "등록하는 중…";
-    iss("issues", { method: "POST", body: JSON.stringify({ title: "[일정] " + plabel(body) + " " + body.ind + " · " + body.text.slice(0, 40), body: JSON.stringify(body) }) })
+    var g = guessDate(b.getAttribute("data-text"));
+    var body = { v: 2, st: "verify", text: b.getAttribute("data-text"), guess: normStart(g.d, g.p), gprec: g.p, ind: b.getAttribute("data-ind"), frame: b.getAttribute("data-frame"),
+                 card: b.getAttribute("data-card"), memo: "", at: new Date().toISOString() };
+    msg("요청하는 중…"); b.disabled = true;
+    iss("issues", { method: "POST", body: JSON.stringify({ title: "[일정] 검증 중 " + body.ind + " · " + body.text.slice(0, 40), body: JSON.stringify(body) }) })
       .then(function (x) {
         body.no = x.number; body.pending = true;
         var l = calCache(); l.push(body); jset(CALC, l);
-        f.remove(); calMark();
-      }).catch(function (e) { f.querySelector(".msg").className = "msg err"; f.querySelector(".msg").textContent = e.message; });
+        if (f) f.remove(); b.disabled = false; calMark();
+      }).catch(function (e) { b.disabled = false; msg(e.message, true); });
   }
   var RB = { ok: ["ok", "✅ 그대로 됨"], diff: ["diff", "⚠️ 다르게 됨"], wait: ["wait", "⏳ 아직 데이터 없음"], none: ["none", "❔ 확인 못 함"] };
+  function srcList(src) {
+    return src && src.length ? "<ul>" + src.map(function (s) {
+      return "<li>" + (s.u && /^https:\/\//.test(s.u) ? "<a href='" + esc(s.u) + "' target='_blank' rel='noopener'>" + esc(s.t || s.u) + "</a>" : esc(s.t || "")) + "</li>"; }).join("") + "</ul>" : "";
+  }
   function calItem(it, icons) {
-    var past = dueOf(it) < today0(), r = it.result || null, rb = r && RB[r.s];
+    var wh = "<span class='wh'>" + esc(icons[it.ind] || "") + " " + esc(it.ind) + (it.frame ? " › " + esc(it.frame) : "") + "</span>";
+    var acts = "<div class='acts'>" + (it.card ? "<a href='" + esc(it.card) + "'>카드 보기</a>" : "") +
+      (it.no && !it.pending ? "<button type='button' data-cal='memo' data-no='" + it.no + "'>메모</button><button type='button' data-cal='del' data-no='" + it.no + "'>삭제</button>" : "") + "</div>";
+    var memo = it.memo ? "<div class='memo'>" + esc(it.memo) + "</div>" : "";
+    if (it.st === "verify") {
+      return "<div class='cal-it vf' id='cal-" + it.no + "'><div class='l1'><span class='rb wait'>🔍 일정 검증 중</span>" +
+        (it.guess ? "<span class='wh'>글에서 읽힌 시점 " + esc(plabel({ date: it.guess, prec: it.gprec })) + "</span>" : "") + wh + "</div>" +
+        "<div class='tx'>" + esc(it.text) + "</div>" + memo + acts + "</div>";
+    }
+    var past = dueOf(it) < today0(), r = it.result || null, rb = r && RB[r.s], fd = it.found || null, hs = it.hist || [];
     return "<div class='cal-it' id='cal-" + it.no + "'><div class='l1'><span class='dd" + (past ? " past" : "") + "'>" + esc(dday(it)) + "</span><b>" + esc(plabel(it)) + "</b>" +
-      "<span class='wh'>" + esc(icons[it.ind] || "") + " " + esc(it.ind) + (it.frame ? " › " + esc(it.frame) : "") + "</span>" + (rb ? "<span class='rb " + rb[0] + "'>" + rb[1] + "</span>" : "") + "</div>" +
-      "<div class='tx'>" + esc(it.text) + "</div>" + (it.memo ? "<div class='memo'>" + esc(it.memo) + "</div>" : "") +
-      (r && r.why ? "<div class='cal-res'>" + esc(r.why) + (r.src && r.src.length ? "<ul>" + r.src.map(function (s) {
-        return "<li>" + (s.u && /^https:\/\//.test(s.u) ? "<a href='" + esc(s.u) + "' target='_blank' rel='noopener'>" + esc(s.t || s.u) + "</a>" : esc(s.t || "")) + "</li>"; }).join("") + "</ul>" : "") +
-        (r.at ? "<div class='wh'>" + esc(r.at) + " 확인</div>" : "") + "</div>" : "") +
-      "<div class='acts'>" + (it.card ? "<a href='" + esc(it.card) + "'>카드 보기</a>" : "") + (it.no && !it.pending ? "<button type='button' data-cal='del' data-no='" + it.no + "'>삭제</button>" : "") + "</div></div>";
+      (it.conf ? "<span class='cf c-" + esc(it.conf) + "'>" + esc(it.conf) + "</span>" : "") + (hs.length ? "<span class='rb diff'>📅 변동</span>" : "") +
+      wh + (rb ? "<span class='rb " + rb[0] + "'>" + rb[1] + "</span>" : "") + "</div>" +
+      "<div class='tx'>" + esc(it.text) + "</div>" + memo +
+      (hs.length ? "<div class='cal-hist'>" + hs.map(function (h) { return "<div>📅 " + esc(h.at) + " · " + esc(h.from) + " → <b>" + esc(h.to) + "</b>" + (h.why ? " — " + esc(h.why) : "") + "</div>"; }).join("") + "</div>" : "") +
+      (fd && fd.why && !(r && r.why) ? "<details class='cal-fd'><summary>날짜 근거</summary><div class='cal-res'>" + esc(fd.why) + srcList(fd.src) + "<div class='wh'>" + esc(fd.at || "") + " 확인" + (it.mon && it.mon !== fd.at ? " · " + esc(it.mon) + " 다시 봄" : "") + "</div></div></details>" : "") +
+      (r && r.why ? "<div class='cal-res'>" + esc(r.why) + srcList(r.src) + (r.at ? "<div class='wh'>" + esc(r.at) + " 확인</div>" : "") + "</div>" : "") +
+      acts + "</div>";
   }
   function calRender() {
     var box = $("app").querySelector("#ilcal"); if (!box) return;
     var inds = [], icons = {};
     try { inds = JSON.parse(box.getAttribute("data-inds") || "[]"); icons = JSON.parse(box.getAttribute("data-icons") || "{}"); } catch (e) {}
-    var all = calCache().filter(function (x) { return !calInd || x.ind === calInd; });
+    var all0 = calCache().filter(function (x) { return !calInd || x.ind === calInd; });
+    var vf = all0.filter(function (x) { return x.st === "verify" || !x.date; }), all = all0.filter(function (x) { return x.st !== "verify" && x.date; });
     if (!calMonth) { var t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); }
     var y = calMonth.getFullYear(), mo = calMonth.getMonth(), first = new Date(y, mo, 1), last = new Date(y, mo + 1, 0), t0 = today0();
     var ctl = "<div class='cal-ctl'><button type='button' data-cal='prev' aria-label='이전 달'>◀</button><b>" + y + "년 " + (mo + 1) + "월</b><button type='button' data-cal='next' aria-label='다음 달'>▶</button>" +
       "<button type='button' data-cal='today'>이번 달</button><select data-cal='ind'><option value=''>전체 산업</option>" +
       inds.map(function (i) { return "<option value='" + esc(i) + "'" + (i === calInd ? " selected" : "") + ">" + esc((icons[i] || "") + " " + i) + "</option>"; }).join("") +
-      "</select><span class='cnt'>등록 " + all.length + "개</span></div>" +
+      "</select><span class='cnt'>등록 " + all0.length + "개</span></div>" +
       (calLive === false ? "<p class='sd-legend'>지금 목록은 마지막 발행 때 기준이에요(방금 등록·삭제한 건 다음 발행 때 반영).</p>" : "");
     var chip = function (it) { return "<button type='button' class='cal-chip" + (dueOf(it) < t0 ? " past" : "") + "' data-cal='go' data-no='" + it.no + "' title='" + esc(it.text) + "'>" + esc((icons[it.ind] || "") + " " + it.text) + "</button>"; };
     var band = all.filter(function (it) { return it.prec !== "d" && startOf(it) <= last && dueOf(it) >= first; });
-    var h = ctl + (band.length ? "<div class='cal-band'><span class='l'>이달 중 · 기간</span>" + band.map(chip).join("") + "</div>" : "");
+    var h = ctl + (vf.length ? "<section class='cal-sec cal-vf'><h3>🔍 일정 검증 중 " + vf.length + " · 08:00·13:00·20:00 에 리포트·웹 검색으로 날짜를 찾아 달력에 넣어요</h3>" +
+      vf.map(function (it) { return calItem(it, icons); }).join("") + "</section>" : "");
+    h += (band.length ? "<div class='cal-band'><span class='l'>이달 중 · 기간</span>" + band.map(chip).join("") + "</div>" : "");
     h += "<div class='cal-grid'>" + ["월", "화", "수", "목", "금", "토", "일"].map(function (w) { return "<div class='wd'>" + w + "</div>"; }).join("");
     var s = new Date(first); s.setDate(1 - ((first.getDay() + 6) % 7));
     for (var i = 0; i < 42; i++) {
@@ -545,7 +565,7 @@
     var up = all.filter(function (it) { return dueOf(it) >= t0; }).sort(function (a, b) { return dueOf(a) - dueOf(b); });
     var past = all.filter(function (it) { return dueOf(it) < t0; }).sort(function (a, b) { return dueOf(b) - dueOf(a); });
     h += "<section class='cal-sec'><h3>다가오는 일정 " + up.length + "</h3>" + (up.length ? up.map(function (it) { return calItem(it, icons); }).join("") :
-      "<div class='cal-empty'>" + (all.length ? "다가오는 일정이 없어요." : "아직 등록한 일정이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>📅 일정 등록</b>을 눌러 보세요.") + "</div>") + "</section>";
+      "<div class='cal-empty'>" + (all0.length ? "다가오는 일정이 없어요." : "아직 등록한 일정이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>📅 일정 등록</b>을 눌러 보세요.") + "</div>") + "</section>";
     if (past.length) h += "<section class='cal-sec'><h3>지난 일정 " + past.length + " · 새벽에 리포트·검색으로 확인해요</h3>" + past.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
     box.innerHTML = h;
   }
@@ -574,20 +594,33 @@
     if (a === "prev" || a === "next") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + (a === "next" ? 1 : -1), 1); calRender(); }
     else if (a === "today") { calMonth = null; calRender(); }
     else if (a === "go") { var t = $("app").querySelector("#cal-" + c.getAttribute("data-no")); if (t) { t.scrollIntoView({ block: "start", behavior: "smooth" }); t.classList.add("flash"); setTimeout(function () { t.classList.remove("flash"); }, 1600); } }
+    else if (a === "memo") {          // 메모 붙이기: 이슈 본문을 새로 읽어(PC 가 고쳤을 수 있음) memo 만 바꿔 쓴다
+      var mno = +c.getAttribute("data-no"), mit = calCache().filter(function (x) { return x.no === mno; })[0];
+      var mv = window.prompt("메모 (비우면 지워요)", (mit && mit.memo) || ""); if (mv === null || !needKey("메모를 저장하려면")) return;
+      iss("issues/" + mno).then(function (x) {
+        var body = JSON.parse(x.body || "{}"); body.memo = mv.trim().slice(0, 120);
+        return iss("issues/" + mno, { method: "PATCH", body: JSON.stringify({ body: JSON.stringify(body) }) }).then(function () {
+          jset(CALC, calCache().map(function (y) { if (y.no === mno) y.memo = body.memo; return y; })); calRender();
+        });
+      }).catch(function (er) { window.alert(er.message); });
+    }
     else if (a === "del") {
       var no = +c.getAttribute("data-no"), it = calCache().filter(function (x) { return x.no === no; })[0];
       if (!window.confirm("「" + (it ? it.text.slice(0, 40) : no) + "」 일정을 지울까요?")) return;
-      if (!itok()) {                  // 지우기는 쓰기라 이때만 열쇠를 묻는다
-        var v = (window.prompt("지우려면 " + KEYTXT + "가 필요해요. 붙여 넣어 주세요.") || "").replace(/\s+/g, "");
-        if (!/^[\x21-\x7e]{20,}$/.test(v)) return;
-        try { localStorage.setItem(IPAT, v); } catch (er) {}
-      }
+      if (!needKey("지우려면")) return;
       iss("issues/" + no, { method: "PATCH", body: JSON.stringify({ state: "closed", state_reason: "not_planned" }) }).then(function () {
         jset(CALC, calCache().filter(function (x) { return x.no !== no; }));
         jset("il_cal_del", jget("il_cal_del", []).concat([no]).slice(-200)); calRender();
       }).catch(function (er) { window.alert(er.message); });
     }
   });
+  function needKey(why) {             // 쓰기(메모·삭제)는 이때만 열쇠를 묻는다
+    if (itok()) return true;
+    var v = (window.prompt(why + " " + KEYTXT + "가 필요해요. 붙여 넣어 주세요.") || "").replace(/\s+/g, "");
+    if (!/^[\x21-\x7e]{20,}$/.test(v)) return false;
+    try { localStorage.setItem(IPAT, v); } catch (er) {}
+    return true;
+  }
   $("app").addEventListener("change", function (e) { if (e.target.matches && e.target.matches("select[data-cal=ind]")) { calInd = e.target.value; calRender(); } });
   function calAfter() {
     if ($("app").querySelector("#ilcal")) { if (calLive !== true) { var emb = calEmb(); if (emb && !calCache().length) jset(CALC, emb); } calRender(); calRefresh(); return; }

@@ -38,7 +38,7 @@
   #fab .fab-b{width:48px;height:48px;padding:0;font-size:20px;border:1px solid rgba(255,255,255,.18);background:rgba(20,20,20,.9);color:#fff}
   #fab .fab-m{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
   #fab .fab-m[hidden]{display:none}
-  #fab .fab-m button{padding:10px 16px;border:1px solid var(--sline);background:var(--sbg);color:var(--sfg)}
+  #fab .fab-m button{display:inline-flex;align-items:center;gap:6px;padding:10px 16px 10px 13px;border:1px solid var(--sline);background:var(--sbg);color:var(--sfg)}
 </style>
 </head>
 <body>
@@ -162,10 +162,10 @@
   }
 
   // 떠 있는 버튼 하나(12-09 사용자: 폰 브라우저 ↑ 와 겹치니 공유·접기·위로를 하나로 묶어 누르면 펼침).
-  // 오른쪽 아래 ⋯ → 위로 / (펼친 카드를 보고 있을 때만) 공유 · 접기. 카드 안의 원래 공유·접기 줄은 숨긴다(#app details .acts).
+  // 오른쪽 아래 ⋯ → (펼친 카드를 보고 있을 때만) 공유 · 접기 / 위로 (12-09 사용자: 순서 공유→접기→위로, 아이콘은 글자 왼쪽). 카드 안의 원래 공유·접기 줄은 숨긴다(#app details .acts).
   (function () {
     var w = document.createElement("div"); w.id = "fab"; w.hidden = true;
-    w.innerHTML = "<div class='fab-m' hidden><button type='button' data-f='top'>↑ 위로</button><button type='button' data-f='share'>공유</button><button type='button' data-f='fold'>접기 ▲</button></div>" +
+    w.innerHTML = "<div class='fab-m' hidden><button type='button' data-f='share'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 15V3'/><path d='M7 8l5-5 5 5'/><path d='M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/></svg>공유</button><button type='button' data-f='fold'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 15l6-6 6 6'/></svg>접기</button><button type='button' data-f='top'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 4h14'/><path d='M12 20V9'/><path d='M7 13l5-5 5 5'/></svg>위로</button></div>" +
       "<button type='button' class='fab-b' aria-label='메뉴: 위로·공유·접기' aria-expanded='false'>⋯</button>";
     document.body.appendChild(w);
     var m = w.querySelector(".fab-m"), b = w.querySelector(".fab-b");

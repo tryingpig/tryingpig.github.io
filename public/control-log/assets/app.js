@@ -1,15 +1,22 @@
 /* Control Log 화면 (2026-12-10). data/inventory.json(tools/collect.py 가 만듦)을 읽어 그린다.
-   이 파일은 읽기만 한다 — 저장소에 쓰는 기능은 아직 없다. */
+   12-10 company-log 디자인 + 탭(처음/흐름도/에이전트/정리 후보/감시망). 이 파일은 읽기만 한다. */
 (function () {
   'use strict';
   var RUNNERS = {
-    orch: {label: '오케스트레이터', sub: '30초마다 큐 확인 · 크롬 동시 2개', color: '--r-orch'},
-    sched: {label: '윈도우 스케줄러', sub: '정해진 시각에 직접 실행', color: '--r-sched'},
-    bot: {label: '상시 봇', sub: '켜져서 메시지를 기다림', color: '--r-bot'},
-    web: {label: 'GitHub Actions · 사이트', sub: '클라우드에서 돌거나 정적 사이트', color: '--r-web'}
+    orch: {label: '오케스트레이터', short: '오케', color: '--r-orch'},
+    sched: {label: '윈도우 스케줄러', short: '스케줄러', color: '--r-sched'},
+    bot: {label: '상시 봇', short: '상시 봇', color: '--r-bot'},
+    web: {label: 'GitHub Actions · 사이트', short: '사이트', color: '--r-web'}
   };
   var STATUS = {ok: '정상', check: '확인 필요', off: '쉬는 중'};
-  var D, ROOMS = {}, filt = 'all';
+  var TABS = [
+    {id: 'home', name: '처음', desc: '요약 · 지금 볼 것'},
+    {id: 'flow', name: '흐름도', desc: '실행 주체 → 에이전트 → 결과 방'},
+    {id: 'list', name: '에이전트', desc: '전체 목록 · 상태 · 마지막 실행'},
+    {id: 'cleanup', name: '정리 후보', desc: '은퇴 잔존 · 꺼진 작업 · 고아 폴더'},
+    {id: 'watch', name: '감시망', desc: '감시 장치가 제때 도는지'}
+  ];
+  var D, ROOMS = {}, filt = 'all', cur = 'home';
 
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
@@ -30,12 +37,54 @@
 
   // 테마 버튼(company-log 와 같은 저장값)
   $('#themeBtn').addEventListener('click', function () {
-    var cur = document.documentElement.getAttribute('data-theme') ||
+    var c = document.documentElement.getAttribute('data-theme') ||
       (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    var nx = cur === 'dark' ? 'light' : 'dark';
+    var nx = c === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', nx);
     try { localStorage.setItem('theme', nx); } catch (e) {}
     draw();
+  });
+
+  /* ── 탭 ── 주소 #flow 처럼 남겨 새로고침·공유해도 같은 탭 */
+  var pickBtn = $('#pick'), sheet = $('#sheet'), dim = $('#sheetDim');
+  function badge(id) { var b = document.querySelector('#tab-' + id + ' .tn'); return b && b.textContent ? b.outerHTML : ''; }
+  function show(id, push) {
+    if (!TABS.some(function (t) { return t.id === id; })) id = 'home';
+    cur = id;
+    TABS.forEach(function (t) {
+      var p = document.getElementById('pane-' + t.id); if (p) p.hidden = t.id !== id;
+      var b = document.getElementById('tab-' + t.id); if (b) b.setAttribute('aria-selected', String(t.id === id));
+    });
+    var t = TABS.filter(function (x) { return x.id === id; })[0];
+    pickBtn.innerHTML = '<span class="nm">' + t.name + '</span>' + badge(id) + '<span class="car" aria-hidden="true">▾</span>';
+    closeSheet();
+    if (push !== false && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    if (id === 'flow') requestAnimationFrame(draw);
+    window.scrollTo(0, 0);
+  }
+  function openSheet() {
+    sheet.innerHTML = TABS.map(function (t) {
+      return '<button type="button" data-tab="' + t.id + '" class="' + (t.id === cur ? 'on' : '') + '"><span><span class="mt">' + t.name + badge(t.id) +
+        '</span><span class="md">' + t.desc + '</span></span></button>';
+    }).join('');
+    sheet.hidden = false; dim.hidden = false; pickBtn.setAttribute('aria-expanded', 'true');
+    var on = sheet.querySelector('.on'); if (on) on.focus();
+  }
+  function closeSheet() { sheet.hidden = true; dim.hidden = true; pickBtn.setAttribute('aria-expanded', 'false'); }
+  pickBtn.addEventListener('click', function () { sheet.hidden ? openSheet() : closeSheet(); });
+  dim.addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) { closeSheet(); pickBtn.focus(); } });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-tab]'); if (!t) return;
+    e.preventDefault(); show(t.dataset.tab);
+  });
+  window.addEventListener('hashchange', function () { show(location.hash.slice(1), false); });
+  // 탭 줄 좌우 화살표
+  $('.tabs').addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var bs = Array.prototype.slice.call(this.querySelectorAll('[role=tab]')), i = bs.indexOf(document.activeElement);
+    if (i < 0) return;
+    var n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; n.focus(); show(n.dataset.tab);
   });
 
   fetch('data/inventory.json', {cache: 'no-cache'}).then(function (r) {
@@ -47,26 +96,54 @@
     $('#loading').remove();
     $('#body').hidden = false;
     render();
+    show(location.hash.slice(1) || 'home', false);
   }).catch(function (e) {
     var l = $('#loading'); l.textContent = e.message + ' 잠시 뒤 새로고침해 주세요.'; l.className = 'loading err';
   });
 
   function render() {
     var ag = D.agents;
-    $('#snap').textContent = '갱신 ' + fmt(D.generated) + ' (' + rel(D.generated) + ')';
+    $('#snap').textContent = '갱신 ' + fmt(D.generated) + ' · ' + rel(D.generated);
     var live = ag.filter(function (a) { return a.status !== 'off'; });
+    var chk = ag.filter(function (a) { return a.status === 'check'; });
+    var wchk = D.watch.filter(function (w) { return w.status === 'check'; });
+    var nClean = D.cleanup.reduce(function (s, c) { return s + c.items.length; }, 0);
+    $('#tnList').textContent = chk.length || '';
+    $('#tnWatch').textContent = wchk.length || '';
+    $('#tnClean').textContent = nClean || '';
+
     function cnt(r) { return live.filter(function (a) { return a.runner === r; }).length; }
+    var rooms = D.rooms.filter(function (r) { return r.kind !== 'out' && live.some(function (a) { return a.outs.concat(a.outs_auto).indexOf(r.key) >= 0; }); }).length;
     var tiles = [
-      ['r-orch', cnt('orch'), '오케스트레이터 작업', '#flow'], ['r-sched', cnt('sched'), '스케줄러 작업 묶음', '#flow'],
-      ['r-bot', cnt('bot'), '상시 봇', '#flow'], ['r-web', cnt('web'), '사이트 · Actions', '#flow'],
-      ['', D.rooms.filter(function (r) { return r.kind !== 'out' && ag.some(function (a) { return a.status !== 'off' && a.outs.concat(a.outs_auto).indexOf(r.key) >= 0; }); }).length, '쓰는 텔레그램 방', '#flow'],
-      ['warn', ag.filter(function (a) { return a.status === 'check'; }).length + D.watch.filter(function (w) { return w.status === 'check'; }).length, '확인 필요', '#cleanup'],
-      ['', ag.filter(function (a) { return a.status === 'off'; }).length, '쉬는 중 · 은퇴', '#list']
+      {k: '돌고 있는 에이전트', v: live.length, s: '오케 ' + cnt('orch') + ' · 스케줄러 ' + cnt('sched') + ' · 봇 ' + cnt('bot') + ' · 사이트 ' + cnt('web'), go: 'flow'},
+      {k: '확인 필요', v: chk.length + wchk.length, s: '에이전트 ' + chk.length + ' · 감시망 ' + wchk.length, go: 'list', f: 'check', cls: (chk.length + wchk.length) ? 'warn' : ''},
+      {k: '정리 후보', v: nClean, s: D.cleanup.length + '개 묶음', go: 'cleanup'},
+      {k: '쓰는 텔레그램 방', v: rooms, s: '쉬는 중 · 은퇴 ' + ag.filter(function (a) { return a.status === 'off'; }).length, go: 'flow'}
     ];
     $('#summary').innerHTML = tiles.map(function (t) {
-      return '<a class="tile ' + t[0] + '" href="' + t[3] + '"><b>' + t[1] + '</b><span>' + t[2] + '</span></a>';
+      return '<button type="button" class="st ' + (t.cls || '') + '" data-go="' + t.go + '"' + (t.f ? ' data-f="' + t.f + '"' : '') + '><span class="k">' + t.k +
+        '</span><span class="v">' + t.v + '</span><span class="s">' + t.s + '</span></button>';
     }).join('');
-    renderFlow(); renderTable(); renderCands(); renderWatch();
+    $('#summary').addEventListener('click', function (e) {
+      var b = e.target.closest('.st'); if (!b) return;
+      if (b.dataset.f) setFilter(b.dataset.f);
+      show(b.dataset.go);
+    });
+
+    var todo = chk.map(function (a) {
+      return {n: a.name, w: a.problems.concat(a.notes).join(' · ') || '확인 필요', tag: RUNNERS[a.runner].short, q: a.name};
+    }).concat(wchk.map(function (w) { return {n: w.name, w: w.note || w.desc, tag: '감시망', tab: 'watch'}; }));
+    $('#todo').innerHTML = todo.length ? todo.map(function (t) {
+      return '<li><span class="pill check">' + esc(t.tag) + '</span><b>' + esc(t.n) + '</b>' +
+        '<button type="button" class="go" ' + (t.tab ? 'data-tab="' + t.tab + '"' : 'data-q="' + esc(t.q) + '"') + '>보기</button>' +
+        '<span class="why">' + esc(t.w) + '</span></li>';
+    }).join('') : '<li><b>모두 정상입니다.</b></li>';
+    $('#todo').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-q]'); if (!b) return;
+      setFilter('all'); $('#q').value = b.dataset.q; renderTable(); show('list');
+    });
+
+    renderFilters(); renderFlow(); renderTable(); renderCands(); renderWatch();
     var s = D.sources;
     $('#foot').innerHTML = '출처: 작업 스케줄러 ' + s.tasks + '개 · 오케스트레이터 등록부 ' + s.registry + '개 · 출석부 ' + s.sent +
       '개 · 폴더 ' + s.folders + '개 · catalog/agents.json. PC 가 2시간마다 갱신합니다. 비밀값과 chat_id 는 싣지 않습니다. ' +
@@ -81,26 +158,26 @@
     $('#leftCol').innerHTML = Object.keys(RUNNERS).map(function (k) {
       var r = RUNNERS[k], list = flowAgents.filter(function (a) { return a.runner === k; });
       if (!list.length) return '';
-      return '<div class="grp"><h4><i style="background:var(' + r.color + ')"></i>' + r.label + ' <em>' + list.length + '</em></h4><div class="chips">' +
+      return '<div class="grp"><h4><i style="background:var(' + r.color + ')"></i>' + r.label + ' <em>' + list.length + '</em></h4><div class="fchips">' +
         list.map(function (a) {
-          return '<div class="chip" tabindex="0" data-id="' + esc(a.id) + '" title="' + esc(a.folder) + '"><span class="dot ' + a.status + '"></span>' +
+          return '<div class="node" tabindex="0" data-id="' + esc(a.id) + '" title="' + esc(a.folder) + '"><span class="dot ' + a.status + '"></span>' +
             esc(a.name) + (a.alerts ? ' <span class="al" title="장애 시 소곤소곤으로 알림">⚠</span>' : '') + '</div>';
         }).join('') + '</div></div>';
     }).join('');
     var used = {};
     flowAgents.forEach(function (a) { a.outs.concat(a.outs_auto).forEach(function (k) { used[k] = (used[k] || 0) + 1; }); });
-    $('#rightCol').innerHTML = '<div class="grp"><h4>결과가 가는 곳</h4><div class="chips" style="gap:5px">' +
+    $('#rightCol').innerHTML = '<div class="grp"><h4>결과가 가는 곳</h4><div class="fchips" style="gap:6px">' +
       D.rooms.filter(function (r) { return used[r.key]; }).map(function (r) {
         return '<div class="room ' + (r.kind || '') + '" tabindex="0" data-room="' + r.key + '">' + esc(r.name) + '<small>' + used[r.key] + '</small></div>';
       }).join('') + '</div></div>';
     draw();
   }
   function draw() {
-    var flow = $('#flowEl'); if (!flow || !D) return;
+    var flow = $('#flowEl'); if (!flow || !D || flow.offsetParent === null) return;   // 숨은 탭에선 크기가 0 → 보일 때 다시 그림
     var svg = $('#wires'), box = flow.getBoundingClientRect(), out = '';
     svg.setAttribute('viewBox', '0 0 ' + box.width + ' ' + box.height);
     flowAgents.forEach(function (a) {
-      var c = flow.querySelector('.chip[data-id="' + CSS.escape(a.id) + '"]'); if (!c) return;
+      var c = flow.querySelector('.node[data-id="' + CSS.escape(a.id) + '"]'); if (!c) return;
       var cb = c.getBoundingClientRect();
       a.outs.map(function (k) { return [k, '']; }).concat(a.outs_auto.map(function (k) { return [k, 'auto']; })).forEach(function (o) {
         var rEl = flow.querySelector('.room[data-room="' + o[0] + '"]'); if (!rEl) return;
@@ -120,19 +197,19 @@
     if (!sel) { flow.classList.remove('hl'); return; }
     flow.classList.add('hl');
     if (sel.id) {
-      flow.querySelector('.chip[data-id="' + CSS.escape(sel.id) + '"]').classList.add('on');
+      flow.querySelector('.node[data-id="' + CSS.escape(sel.id) + '"]').classList.add('on');
       flow.querySelectorAll('path[data-id="' + CSS.escape(sel.id) + '"]').forEach(function (p) {
         p.classList.add('on'); var r = flow.querySelector('.room[data-room="' + p.dataset.room + '"]'); if (r) r.classList.add('on');
       });
     } else {
       flow.querySelector('.room[data-room="' + sel.room + '"]').classList.add('on');
       flow.querySelectorAll('path[data-room="' + sel.room + '"]').forEach(function (p) {
-        p.classList.add('on'); var c = flow.querySelector('.chip[data-id="' + CSS.escape(p.dataset.id) + '"]'); if (c) c.classList.add('on');
+        p.classList.add('on'); var c = flow.querySelector('.node[data-id="' + CSS.escape(p.dataset.id) + '"]'); if (c) c.classList.add('on');
       });
     }
   }
   function pick(e) {
-    var c = e.target.closest('.chip'), r = e.target.closest('.room');
+    var c = e.target.closest('.node'), r = e.target.closest('.room');
     return c ? {id: c.dataset.id} : r ? {room: r.dataset.room} : null;
   }
   var fl = $('#flowEl');
@@ -147,7 +224,21 @@
   if (document.fonts) document.fonts.ready.then(draw);
   if (window.ResizeObserver) new ResizeObserver(function () { draw(); }).observe(fl);
 
-  /* ── 목록 ── */
+  /* ── 에이전트 목록 ── */
+  function renderFilters() {
+    var ag = D.agents;
+    var F = [['all', '전체', ag.length], ['check', '확인 필요'], ['off', '쉬는 중'], ['orch', '오케스트레이터'], ['sched', '스케줄러'], ['bot', '상시 봇'], ['web', '사이트']];
+    $('#filters').innerHTML = F.map(function (f) {
+      var n = f[2] != null ? f[2] : ag.filter(function (a) { return f[0] === 'check' || f[0] === 'off' ? a.status === f[0] : a.runner === f[0]; }).length;
+      return '<button type="button" class="chip" data-f="' + f[0] + '" aria-pressed="' + (filt === f[0]) + '">' + f[1] + '<span class="n">' + n + '</span></button>';
+    }).join('');
+  }
+  function setFilter(f) {
+    filt = f;
+    document.querySelectorAll('#filters .chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.f === f)); });
+    renderTable();
+  }
+  $('#filters').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (b) setFilter(b.dataset.f); });
   function renderTable() {
     var q = ($('#q').value || '').trim().toLowerCase(), order = {check: 0, ok: 1, off: 2};
     var rows = D.agents.filter(function (a) {
@@ -168,26 +259,19 @@
       if (a.alerts) outs.push('<span class="al">⚠ 장애 → 소곤소곤</span>');
       return '<tr data-id="' + esc(a.id) + '"><td><span class="pill ' + a.status + '">' + STATUS[a.status] + '</span></td>' +
         '<td><div class="nm">' + esc(a.name) + '</div><div class="fd">' + esc(a.folder) + '</div>' + msgs + '</td>' +
-        '<td><span class="runner ' + a.runner + '">' + RUNNERS[a.runner].label + '</span></td>' +
+        '<td><span class="runner ' + a.runner + '">' + RUNNERS[a.runner].short + '</span></td>' +
         '<td class="when">' + esc(a.when) + '</td>' +
         '<td class="t mono">' + (a.last ? fmt(a.last) : (a.running ? '' : '—')) + '<span class="rel">' + esc(lastRel) + '</span></td>' +
         '<td class="t mono">' + (a.sent ? fmt(a.sent) + '<span class="rel">' + rel(a.sent) + '</span>' : '—') + '</td>' +
         '<td class="outs">' + (outs.length ? outs.join('<br>') : '—') + '</td></tr>';
     }).join('') || '<tr><td colspan="7" style="color:var(--muted);padding:20px">조건에 맞는 에이전트가 없습니다.</td></tr>';
   }
-  document.querySelectorAll('.bar button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      filt = b.dataset.f;
-      document.querySelectorAll('.bar button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-      renderTable();
-    });
-  });
   $('#q').addEventListener('input', renderTable);
 
   /* ── 정리 후보 · 감시망 ── */
   function renderCands() {
     $('#cands').innerHTML = D.cleanup.length ? D.cleanup.map(function (c) {
-      return '<div class="cand"><h3>' + esc(c.title) + ' <small>' + c.items.length + '</small></h3><p class="why">' + esc(c.why) + '</p><ul>' +
+      return '<div class="cand"><h3>' + esc(c.title) + ' <span class="tn">' + c.items.length + '</span></h3><p class="why">' + esc(c.why) + '</p><ul>' +
         c.items.map(function (it) { return '<li><b>' + esc(it[0]) + '</b><span>' + esc(it[1]) + '</span></li>'; }).join('') + '</ul></div>';
     }).join('') : '<p class="empty">지금은 정리할 것이 없습니다.</p>';
   }

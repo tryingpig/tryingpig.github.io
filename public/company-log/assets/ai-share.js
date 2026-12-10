@@ -17,7 +17,7 @@
   var H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
   var W = 1440, HT = 1800, PAD = 104, TOP = 96, FOOT = 150, CAP = HT - TOP - FOOT - 40;
   // Company Log 로고(assets/logo.svg = 통일 아이콘 12-11과 같은 그림) — 파일로 넣으면 크기 정보가 없어 카드에서 사라져서, 크기·색을 박은 그림 코드로
-  var LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#2b2a26"/><g fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(2.4 2.6) scale(.8)" stroke-width="2"><path d="M4 21V5.5L11 3v18M11 21V9l7 2.2V21M2.5 21h19" stroke="#f4efe4"/><path d="M7 8v.1M7 11.5v.1M7 15v.1M14.5 14v.1M14.5 17.5v.1" stroke="#f4efe4" stroke-width="2.4"/><path d="M3 15.5l5-4 4 2.5 8.5-8M16.5 6h4v4" stroke="#e5615a" stroke-width="2.6"/></g></g></svg>';
+  var LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24"><g fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(2.4 2.6) scale(.8)" stroke-width="2"><path d="M4 21V5.5L11 3v18M11 21V9l7 2.2V21M2.5 21h19" stroke="#2b2a26"/><path d="M7 8v.1M7 11.5v.1M7 15v.1M14.5 14v.1M14.5 17.5v.1" stroke="#2b2a26" stroke-width="2.4"/><path d="M3 15.5l5-4 4 2.5 8.5-8M16.5 6h4v4" stroke="#d23f37" stroke-width="2.6"/></g></g></svg>';
 
   var CSS = [
     '#ais-stage{position:absolute;left:-40000px;top:0;width:1460px}',

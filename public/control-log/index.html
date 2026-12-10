@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control Log</title>
+<meta name="description" content="C:\ClaudeCode 에이전트들의 실행 흐름·상태·정리 후보·감시망을 한 장에 보는 관리 페이지.">
+<meta name="robots" content="noindex">
+<script src="assets/ctl-data.js?v=1"></script>   <!-- 비공개 저장소 읽기: 가장 먼저 -->
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>
+  // 다크/라이트: company-log·Book Log 와 같은 저장값(localStorage 'theme')
+  (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
+</script>
+<link rel="stylesheet" href="assets/style.css?v=20261210a">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="#" aria-label="Control Log 처음으로">
+    <img src="assets/logo.svg?v=1" alt="" width="20" height="20">
+    <span>Control Log</span><small id="snap"></small>
+  </a>
+  <nav aria-label="섹션">
+    <a href="#flow">흐름도</a><a href="#list">에이전트</a><a href="#cleanup">정리 후보</a><a href="#watch">감시망</a>
+  </nav>
+  <button type="button" class="theme-btn" id="themeBtn" aria-label="밝게/어둡게 바꾸기" title="밝게/어둡게">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+  </button>
+</div></header>
+
+<main class="wrap" id="app">
+  <p class="loading" id="loading">상태를 불러오는 중…</p>
+
+  <div id="body" hidden>
+    <div class="summary" id="summary"></div>
+
+    <section id="flow">
+      <h2>흐름도</h2>
+      <p class="lead">왼쪽은 누가 실행하는지, 오른쪽은 결과가 어디로 가는지입니다. 에이전트나 방에 마우스를 올리거나 눌러 보면 연결된 선만 남습니다. 점선은 config 에서 자동으로 찾은 방입니다.</p>
+      <div class="flowbox"><div class="flow" id="flowEl">
+        <svg id="wires" aria-hidden="true"></svg>
+        <div class="col" id="leftCol"></div>
+        <div class="mid"><p>장애·오류 알림은 모두<br><b>이슬이와 소곤소곤</b>으로 모입니다.<br>⚠ 표시는 그 알림을 보내는 에이전트입니다.</p></div>
+        <div class="col" id="rightCol"></div>
+      </div></div>
+      <div class="legend">
+        <span><i class="dot ok"></i>정상</span><span><i class="dot check"></i>확인 필요</span><span><i class="dot off"></i>쉬는 중</span>
+      </div>
+    </section>
+
+    <section id="list">
+      <h2>에이전트 목록</h2>
+      <p class="lead">마지막 실행은 스케줄러·오케스트레이터 기록, 마지막 발송은 출석부(<span class="mono">_shared/last_sent</span>)입니다. 출석부에 안 들어간 에이전트는 발송 칸이 비어 있습니다.</p>
+      <div class="bar" role="group" aria-label="필터">
+        <button type="button" data-f="all" aria-pressed="true">전체</button>
+        <button type="button" data-f="check" aria-pressed="false">확인 필요</button>
+        <button type="button" data-f="off" aria-pressed="false">쉬는 중</button>
+        <button type="button" data-f="orch" aria-pressed="false">오케스트레이터</button>
+        <button type="button" data-f="sched" aria-pressed="false">스케줄러</button>
+        <button type="button" data-f="bot" aria-pressed="false">상시 봇</button>
+        <button type="button" data-f="web" aria-pressed="false">사이트</button>
+        <input id="q" type="search" placeholder="이름·방·폴더 검색" aria-label="검색">
+      </div>
+      <div class="tablebox"><table>
+        <thead><tr><th>상태</th><th>에이전트</th><th>실행</th><th>언제</th><th>마지막 실행</th><th>마지막 발송</th><th>결과가 가는 곳</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table></div>
+    </section>
+
+    <section id="cleanup">
+      <h2>정리 후보</h2>
+      <p class="lead">수집기가 자동으로 고른 목록입니다. 지우거나 옮기는 건 확인한 뒤에만 합니다.</p>
+      <div class="cands" id="cands"></div>
+    </section>
+
+    <section id="watch">
+      <h2>감시망</h2>
+      <p class="lead">에이전트를 지켜보는 장치들이 제때 돌고 있는지 봅니다. 감시 장치가 멈추면 장애가 나도 알림이 오지 않습니다.</p>
+      <div class="watch" id="watchEl"></div>
+    </section>
+
+    <footer id="foot"></footer>
+  </div>
+</main>
+<script src="assets/app.js?v=20261210a"></script>
+</body>
+</html>

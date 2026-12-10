@@ -8,7 +8,9 @@
     bot: {label: '상시 봇', short: '상시 봇', color: '--r-bot'},
     web: {label: 'GitHub Actions · 사이트', short: '사이트', color: '--r-web'}
   };
-  var STATUS = {ok: '정상', check: '확인 필요', off: '쉬는 중'};
+  var STATUS = {ok: '정상', check: '확인 필요', off: '쉬는 중', retired: '은퇴'};
+  // 은퇴(catalog state=retired)는 '쉬는 중'(잠깐 멈춤)과 따로 보인다 (12-10 사용자: "닫았는데 왜 쉬는 중이야")
+  function st(a) { return a.state === 'retired' ? 'retired' : a.status; }
   var TABS = [
     {id: 'home', name: '처음', desc: '요약 · 지금 볼 것'},
     {id: 'flow', name: '흐름도', desc: '실행 주체 → 에이전트 → 결과 방'},
@@ -118,7 +120,7 @@
       {k: '돌고 있는 에이전트', v: live.length, s: '오케 ' + cnt('orch') + ' · 스케줄러 ' + cnt('sched') + ' · 봇 ' + cnt('bot') + ' · 사이트 ' + cnt('web'), go: 'flow'},
       {k: '확인 필요', v: chk.length + wchk.length, s: '에이전트 ' + chk.length + ' · 감시망 ' + wchk.length, go: 'list', f: 'check', cls: (chk.length + wchk.length) ? 'warn' : ''},
       {k: '정리 후보', v: nClean, s: D.cleanup.length + '개 묶음', go: 'cleanup'},
-      {k: '쓰는 텔레그램 방', v: rooms, s: '쉬는 중 · 은퇴 ' + ag.filter(function (a) { return a.status === 'off'; }).length, go: 'flow'}
+      {k: '쓰는 텔레그램 방', v: rooms, s: '쉬는 중 ' + ag.filter(function (a) { return st(a) === 'off'; }).length + ' · 은퇴 ' + ag.filter(function (a) { return st(a) === 'retired'; }).length, go: 'flow'}
     ];
     $('#summary').innerHTML = tiles.map(function (t) {
       return '<button type="button" class="st ' + (t.cls || '') + '" data-go="' + t.go + '"' + (t.f ? ' data-f="' + t.f + '"' : '') + '><span class="k">' + t.k +
@@ -227,9 +229,9 @@
   /* ── 에이전트 목록 ── */
   function renderFilters() {
     var ag = D.agents;
-    var F = [['all', '전체', ag.length], ['check', '확인 필요'], ['off', '쉬는 중'], ['orch', '오케스트레이터'], ['sched', '스케줄러'], ['bot', '상시 봇'], ['web', '사이트']];
+    var F = [['all', '전체', ag.length], ['check', '확인 필요'], ['off', '쉬는 중'], ['retired', '은퇴'], ['orch', '오케스트레이터'], ['sched', '스케줄러'], ['bot', '상시 봇'], ['web', '사이트']];
     $('#filters').innerHTML = F.map(function (f) {
-      var n = f[2] != null ? f[2] : ag.filter(function (a) { return f[0] === 'check' || f[0] === 'off' ? a.status === f[0] : a.runner === f[0]; }).length;
+      var n = f[2] != null ? f[2] : ag.filter(function (a) { return STATUS[f[0]] ? st(a) === f[0] : a.runner === f[0]; }).length;
       return '<button type="button" class="chip" data-f="' + f[0] + '" aria-pressed="' + (filt === f[0]) + '">' + f[1] + '<span class="n">' + n + '</span></button>';
     }).join('');
   }
@@ -240,24 +242,25 @@
   }
   $('#filters').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (b) setFilter(b.dataset.f); });
   function renderTable() {
-    var q = ($('#q').value || '').trim().toLowerCase(), order = {check: 0, ok: 1, off: 2};
+    var q = ($('#q').value || '').trim().toLowerCase(), order = {check: 0, ok: 1, off: 2, retired: 3};
     var rows = D.agents.filter(function (a) {
-      if (filt === 'check' || filt === 'off') { if (a.status !== filt) return false; }
+      if (STATUS[filt]) { if (st(a) !== filt) return false; }
       else if (filt !== 'all' && a.runner !== filt) return false;
       if (q) {
         var hay = (a.name + ' ' + a.folder + ' ' + a.outs.concat(a.outs_auto).map(roomName).join(' ')).toLowerCase();
         if (hay.indexOf(q) < 0) return false;
       }
       return true;
-    }).sort(function (x, y) { return order[x.status] - order[y.status]; });
+    }).sort(function (x, y) { return order[st(x)] - order[st(y)]; });
     $('#tbody').innerHTML = rows.map(function (a) {
+      var s = st(a);
       var msgs = a.problems.map(function (p) { return '<span class="note">' + esc(p) + '</span>'; })
-        .concat(a.notes.map(function (n) { return '<span class="note' + (a.status === 'ok' ? ' soft' : '') + '">' + esc(n) + '</span>'; })).join('');
+        .concat(a.notes.map(function (n) { return '<span class="note' + (s === 'check' ? '' : ' soft') + '">' + esc(n) + '</span>'; })).join('');
       var lastRel = a.runner === 'bot' && a.running ? '실행 중' + (a.alive_by ? ' · ' + a.alive_by : '') : rel(a.last);
       var outs = a.outs.map(function (k) { return esc(roomName(k)); })
         .concat(a.outs_auto.map(function (k) { return '<span class="auto" title="config 에서 자동으로 찾음">' + esc(roomName(k)) + '</span>'; }));
       if (a.alerts) outs.push('<span class="al">⚠ 장애 → 소곤소곤</span>');
-      return '<tr data-id="' + esc(a.id) + '"><td><span class="pill ' + a.status + '">' + STATUS[a.status] + '</span></td>' +
+      return '<tr data-id="' + esc(a.id) + '" class="' + (s === 'retired' ? 'gone' : '') + '"><td><span class="pill ' + s + '">' + STATUS[s] + '</span></td>' +
         '<td><div class="nm">' + esc(a.name) + '</div><div class="fd">' + esc(a.folder) + '</div>' + msgs + '</td>' +
         '<td><span class="runner ' + a.runner + '">' + RUNNERS[a.runner].short + '</span></td>' +
         '<td class="when">' + esc(a.when) + '</td>' +

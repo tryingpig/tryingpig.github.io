@@ -594,7 +594,7 @@
         "<dt>볼 신호</dt><dd>" + sigChips(q) + "</dd>" +
         ((q.kids || []).length ? "<dt>일정</dt><dd>" + q.kids.map(kidLine).join("") + "</dd>" : "") + "</dl>" +
         (q.now ? "<div class='ai-now'>" + esc(q.now) + "</div>" : "") +
-        "<a class='ai-more' href='schedule.html#q-" + it.no + "'>산업 일정에서 신호 기록 " + (q.log || []).length + "개 보기 →</a></div>";
+        "<a class='ai-more' href='watch.html#q-" + it.no + "'>지켜보는 질문에서 신호 기록 " + (q.log || []).length + "개 보기 →</a></div>";
     }
     if (it.st === "set" && it.date) {
       var fd = it.found || {};
@@ -616,7 +616,7 @@
     var wh = "<span class='wh'>" + esc(icons[it.ind] || "") + " " + esc(it.ind) + (it.frame ? " › " + esc(it.frame) : "") + "</span>";
     return "<div class='cal-it q-it' id='q-" + it.no + "'><div class='l1'>" + (it.st === "verify" ? "<span class='rb wait'>🔍 다시 해석 중</span>" : qState(q)) + wh + "</div>" +
       "<div class='ai-q'>" + esc(q.q || it.text) + "</div>" +
-      "<div class='src'>원문 · " + esc(it.text) + "</div>" +
+      "<div class='src'>원문 · " + esc(it.text) + (it.card && /^[a-z0-9_-]+\.html(#[\w-]+)?$/.test(it.card) ? " <a class='card-lk' href='" + esc(it.card) + "'>원래 카드 보기 →</a>" : "") + "</div>" +
       "<dl class='ai-dl'><dt>볼 신호</dt><dd>" + (q.signals || []).map(function (s) { return "<span class='sig'>" + esc(s.name) + "</span>"; }).join("") +
       (q.signals || []).map(function (s) { return s.look ? "<span class='lk'>" + esc(s.name) + ": " + esc(s.look) + "</span>" : ""; }).join("") + "</dd>" +
       (q.good ? "<dt>좋아지면</dt><dd class='g'>" + esc(q.good) + "</dd>" : "") + (q.bad ? "<dt>나빠지면</dt><dd class='b'>" + esc(q.bad) + "</dd>" : "") +
@@ -677,7 +677,7 @@
   }
   function calItem(it, icons) {
     var wh = "<span class='wh'>" + esc(icons[it.ind] || "") + " " + esc(it.ind) + (it.frame ? " › " + esc(it.frame) : "") + "</span>" +
-      (it.parent ? " <button type='button' class='lnk' data-cal='goq' data-no='" + it.parent + "'>📌 질문에서</button>" : "");
+      (it.parent ? " <a class='lnk' href='watch.html#q-" + it.parent + "'>📌 질문에서</a>" : "");
     var acts = "<div class='acts'>" +
       (it.no && !it.pending ? "<button type='button' data-cal='memo' data-no='" + it.no + "'>메모</button><button type='button' data-cal='del' data-no='" + it.no + "'>삭제</button>" : "") + "</div>";
     var memo = it.memo ? "<div class='memo'>" + esc(it.memo) + "</div>" : "";
@@ -726,6 +726,7 @@
     var box = $("app").querySelector("#ilcal"); if (!box) return;
     var inds = [], icons = {};
     try { inds = JSON.parse(box.getAttribute("data-inds") || "[]"); icons = JSON.parse(box.getAttribute("data-icons") || "{}"); } catch (e) {}
+    if (box.getAttribute("data-view") === "q") { qRender(box, inds, icons); return; }
     var all0 = calCache().filter(function (x) { return !calInd || x.ind === calInd; });
     var ask = all0.filter(function (x) { return x.st === "ask"; });
     var qq = all0.filter(function (x) { return x.st === "q" || (x.st === "verify" && x.q); });
@@ -772,12 +773,29 @@
     var past = all.filter(function (it) { return dueOf(it) < t0; }).sort(function (a, b) { return dueOf(b) - dueOf(a); });
     h += "<section class='cal-sec'><h3>내 일정 · 다가오는 " + up.length + "</h3>" + (up.length ? up.map(function (it) { return calItem(it, icons); }).join("") :
       "<div class='cal-empty'>" + (all0.length ? "다가오는 일정이 없어요." : "아직 등록한 일정이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>📅 일정 등록</b>을 눌러 보세요.") + "</div>") + "</section>";
-    if (qq.length) h += "<section class='cal-sec'><h3>📌 지켜보는 질문 " + qq.length + "</h3><p class='sd-legend' style='margin:0'>날짜 하나로 끝나지 않는 '볼 것'이에요. 밤마다 리포트·DART 수주 공시에서 신호를 모아요(▲ 좋아지는 쪽 · ▼ 나빠지는 쪽 · ■ 중립).</p>" +
-      qq.map(function (it) { return qItem(it, icons); }).join("") + "</section>";
+    if (qq.length) h += "<p class='sd-legend'>📌 날짜 하나로 끝나지 않는 '볼 것' " + qq.length + "개는 <a href='watch.html'>지켜보는 질문</a>에 따로 모여 있어요.</p>";
     if (past.length) h += "<section class='cal-sec'><h3>지난 일정 " + past.length + " · 날짜 뒤 일주일 동안 리포트·검색으로 결과를 확인해요</h3>" + past.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
     if (ask.length) h += "<section class='cal-sec cal-ask'><h3>❓ 확인이 필요해요 " + ask.length + " · 날짜를 알면 넣고, 모르면 단서만 적어 보내 주세요. 다음 정기 확인(08:00·13:00·20:00)에 반영해요</h3>" +
       ask.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
     box.innerHTML = h;
+  }
+  // 12-10 사용자: 지켜보는 질문은 산업 일정 아래 따로 쪽(watch.html)에 모아 본다. 산업 고르기는 달력과 같은 칸을 쓴다.
+  var qJump = "";
+  function qRender(box, inds, icons) {
+    var qq = calCache().filter(function (x) { return (x.st === "q" || (x.st === "verify" && x.q)) && (!calInd || x.ind === calInd); });
+    var all = calCache().filter(function (x) { return x.st === "q" || (x.st === "verify" && x.q); });
+    var rank = { bad: 0, mixed: 1, good: 2, none: 3, "": 4 };
+    qq.sort(function (a, b) { return (rank[a.q.state || ""] - rank[b.q.state || ""]) || String(b.q.sat || "").localeCompare(String(a.q.sat || "")); });
+    var cnt = {}; all.forEach(function (x) { cnt[x.ind] = (cnt[x.ind] || 0) + 1; });
+    var h = "<div class='cal-ctl'><select data-cal='ind'><option value=''>전체 산업 · " + all.length + "</option>" +
+      inds.filter(function (i) { return cnt[i]; }).map(function (i) { return "<option value='" + esc(i) + "'" + (i === calInd ? " selected" : "") + ">" + esc((icons[i] || "") + " " + i + " · " + cnt[i]) + "</option>"; }).join("") +
+      "</select><span class='cnt'>▲ 좋아지는 쪽 · ▼ 나빠지는 쪽 · ■ 중립</span></div>" +
+      (calLive === false ? "<p class='sd-legend'>지금 목록은 마지막 발행 때 기준이에요.</p>" : "");
+    h += "<section class='cal-sec'>" + (qq.length ? qq.map(function (it) { return qItem(it, icons); }).join("") :
+      "<div class='cal-empty'>아직 지켜보는 질문이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>📅 일정 등록</b>을 누르면, 날짜 하나로 끝나지 않는 것은 여기로 모여요.</div>") + "</section>";
+    box.innerHTML = h;
+    var m = /^#(q-\d+)$/.exec(location.hash);
+    if (m && qJump !== m[1]) { var tq = document.getElementById(m[1]); if (tq) { qJump = m[1]; tq.scrollIntoView({ block: "start" }); tq.classList.add("flash"); setTimeout(function () { tq.classList.remove("flash"); }, 1600); } }
   }
   function calRefresh() {
     if (calBusy || !getPat()) return;

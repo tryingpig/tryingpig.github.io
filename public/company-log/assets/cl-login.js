@@ -20,7 +20,7 @@
     var bits = await crypto.subtle.deriveBits({name: 'PBKDF2', salt: Uint8Array.from(atob(u.s), function (c) { return c.charCodeAt(0); }), iterations: it, hash: 'SHA-256'}, base, 256);
     return btoa(String.fromCharCode.apply(null, new Uint8Array(bits))) === u.h;
   }
-  var LOGO = '<svg class="cll-logo" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5.5L11 3v18M11 21V9l7 2.2V21M2.5 21h19" stroke="currentColor" stroke-width="1.7"/><path d="M7 8v.1M7 11.5v.1M7 15v.1M14.5 14v.1M14.5 17.5v.1" stroke="currentColor" stroke-width="2"/><path d="M3 15.5l5-4 4 2.5 8.5-8M16.5 6h4v4" stroke="var(--up,#d6453d)" stroke-width="2.2"/></g></svg>';
+  var LOGO = '<svg class="cll-logo" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#2b2a26"/><g fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(2.4 2.6) scale(.8)" stroke-width="2"><path d="M4 21V5.5L11 3v18M11 21V9l7 2.2V21M2.5 21h19" stroke="#f4efe4"/><path d="M7 8v.1M7 11.5v.1M7 15v.1M14.5 14v.1M14.5 17.5v.1" stroke="#f4efe4" stroke-width="2.4"/><path d="M3 15.5l5-4 4 2.5 8.5-8M16.5 6h4v4" stroke="#e5615a" stroke-width="2.6"/></g></g></svg>';
 
   function gate(L) {
     return new Promise(function (resolve) {

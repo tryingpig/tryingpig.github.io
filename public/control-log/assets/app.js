@@ -247,7 +247,7 @@
       if (STATUS[filt]) { if (st(a) !== filt) return false; }
       else if (filt !== 'all' && a.runner !== filt) return false;
       if (q) {
-        var hay = (a.name + ' ' + a.folder + ' ' + a.outs.concat(a.outs_auto).map(roomName).join(' ')).toLowerCase();
+        var hay = (a.name + ' ' + a.folder + ' ' + (a.path || '') + ' ' + a.outs.concat(a.outs_auto).map(roomName).join(' ')).toLowerCase();
         if (hay.indexOf(q) < 0) return false;
       }
       return true;
@@ -261,7 +261,8 @@
         .concat(a.outs_auto.map(function (k) { return '<span class="auto" title="config 에서 자동으로 찾음">' + esc(roomName(k)) + '</span>'; }));
       if (a.alerts) outs.push('<span class="al">⚠ 장애 → 소곤소곤</span>');
       return '<tr data-id="' + esc(a.id) + '" class="' + (s === 'retired' ? 'gone' : '') + '"><td><span class="pill ' + s + '">' + STATUS[s] + '</span></td>' +
-        '<td><div class="nm">' + esc(a.name) + '</div><div class="fd">' + esc(a.folder) + '</div>' + msgs + '</td>' +
+        '<td><div class="nm">' + esc(a.name) + '</div><div class="fd' + (/ClaudeCode_Backup/.test(a.path || '') ? ' bk' : '') + '" title="폴더 위치">' +
+          esc(a.path || a.folder) + '</div>' + msgs + '</td>' +
         '<td><span class="runner ' + a.runner + '">' + RUNNERS[a.runner].short + '</span></td>' +
         '<td class="when">' + esc(a.when) + '</td>' +
         '<td class="t mono">' + (a.last ? fmt(a.last) : (a.running ? '' : '—')) + '<span class="rel">' + esc(lastRel) + '</span></td>' +

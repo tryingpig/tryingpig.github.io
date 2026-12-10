@@ -158,7 +158,8 @@ td.t .rel{display:block;color:var(--muted);font-size:12px;font-family:var(--f-bo
 .pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
 .pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.check{background:var(--warn-bg);color:var(--warn)} .pill.off{background:var(--off-bg);color:var(--off)}
 .pill.retired{background:transparent;color:var(--muted);border:1px dashed var(--chip-line)}
-tr.gone td{color:var(--muted)} tr.gone td .nm{font-weight:500;text-decoration:line-through;text-decoration-color:var(--chip-line)}
+tr.gone td{color:var(--muted)} tr.gone td .nm{font-weight:500}
+td .fd.bk{color:var(--text-2)}
 .note{display:block;color:var(--warn);font-size:12.5px;margin-top:3px;max-width:46ch}
 .note.soft{color:var(--muted)}
 .outs{color:var(--text-2);font-size:13px;max-width:220px}

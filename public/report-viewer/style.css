@@ -603,3 +603,6 @@ mark.rd-hl.pink   { background: rgba(255, 45, 120, .34); }
 .star.on svg { fill: var(--ink); }
 .tag-hl svg { width: 11px; height: 11px; }
 .act svg { width: 15px; height: 15px; }
+
+/* 통일 아이콘(12-11) — 헤더 로고 */
+.brand .brand-ic { width: 20px; height: 20px; flex-shrink: 0; }

@@ -1,0 +1,28 @@
+{
+  "name": "Industry Log",
+  "short_name": "Industry Log",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#2b2a26",
+  "theme_color": "#2b2a26",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icons/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/app-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

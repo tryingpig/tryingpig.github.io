@@ -13,7 +13,7 @@
   // 다크/라이트: company-log·Book Log 와 같은 저장값(localStorage 'theme')
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261211a">
+<link rel="stylesheet" href="assets/style.css?v=20261211b">
 </head>
 <body>
 <!-- 상단 바 — company-log 와 같은 글자 탭. 폰은 '현재 메뉴 ▾' + 펼침 목록 (12-10 사용자 요청) -->
@@ -51,7 +51,7 @@
 
     <section role="tabpanel" id="pane-flow" aria-labelledby="tab-flow" hidden>
       <div class="pane-hd"><h1>흐름도</h1></div>
-      <p class="lead">왼쪽은 누가 실행하는지, 오른쪽은 결과가 어디로 가는지입니다. 에이전트나 방에 마우스를 올리거나 눌러 보면 연결된 선만 남습니다.</p>
+      <p class="lead">왼쪽은 누가 실행하는지, 오른쪽은 결과가 어디로 가는지입니다. 마우스를 올리면 연결된 선만 남고, <b>에이전트를 누르면 상세 카드</b>가 열립니다. 방을 누르면 그 방으로 가는 선이 고정됩니다.</p>
       <div class="flowbox"><div class="flow" id="flowEl">
         <svg id="wires" aria-hidden="true"></svg>
         <div class="col" id="leftCol"></div>
@@ -70,12 +70,17 @@
       <div class="toolbar">
         <div class="chips" id="filters" role="group" aria-label="필터"></div>
         <input id="q" type="search" placeholder="이름·방·폴더 검색" aria-label="검색">
+        <div class="seg" role="group" aria-label="보기 방식"><button type="button" data-view="card" aria-pressed="true">카드</button><button type="button" data-view="table" aria-pressed="false">표</button></div>
       </div>
-      <div class="tablebox"><table>
+      <div class="agrid" id="agrid"></div>
+      <div class="tablebox" id="tablebox" hidden><table>
         <thead><tr><th>상태</th><th>에이전트</th><th>실행</th><th>언제</th><th>마지막 실행</th><th>마지막 발송</th><th>결과가 가는 곳</th></tr></thead>
         <tbody id="tbody"></tbody>
       </table></div>
     </section>
+
+    <!-- 에이전트 상세 (주소 #a/<id>) — 흐름도·목록·카드에서 눌러 들어옴 (12-11) -->
+    <section id="pane-agent" aria-label="에이전트 상세" hidden></section>
 
     <section role="tabpanel" id="pane-cleanup" aria-labelledby="tab-cleanup" hidden>
       <div class="pane-hd"><h1>정리 후보</h1></div>
@@ -92,6 +97,6 @@
     <footer id="foot"></footer>
   </div>
 </main>
-<script src="assets/app.js?v=20261211a"></script>
+<script src="assets/app.js?v=20261211b"></script>
 </body>
 </html>

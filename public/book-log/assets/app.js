@@ -122,6 +122,7 @@
     chips.push('<span class="chip">구절 ' + qs.length + '개</span>');
     var list = qs.length ? '<ul class="quotes">' + qs.map(function (q) {
       var meta = [];
+      if (q.by) meta.push('<span class="by">— ' + esc(q.by) + '</span>');
       if (q.page) meta.push('<span class="pg">p.' + esc(q.page) + '</span>');
       if (q.added) meta.push('<span>' + esc(q.added) + '</span>');
       (q.tags || []).forEach(function (t) { meta.push('<span class="tag">' + esc(t) + '</span>'); });
@@ -133,7 +134,7 @@
     app.innerHTML =
       '<a class="back" href="#/">← 책장</a>' +
       '<div class="book-head">' + coverHTML(b) +
-        '<div><h1>' + esc(b.title) + '</h1><p class="by">' + esc([b.author, b.publisher].filter(Boolean).join(' · ')) + '</p>' +
+        '<div><h1>' + esc(b.title) + '</h1><p class="by">' + esc([b.author, b.translator ? b.translator + ' 옮김' : '', b.publisher].filter(Boolean).join(' · ')) + '</p>' +
         '<div class="chips">' + chips.join('') + '</div></div></div>' +
       '<div class="subtabs" role="tablist"><button type="button" role="tab" aria-selected="true">구절</button></div>' +
       list;

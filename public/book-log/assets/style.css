@@ -130,6 +130,7 @@ button { font: inherit; color: inherit; }
 .quote { background: var(--quote-bg); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 4px 10px 10px 4px; padding: 16px 18px 14px; }
 .quote blockquote { margin: 0; font-family: "Noto Serif KR", serif; font-size: 1.04rem; line-height: 1.85; white-space: pre-wrap; word-break: keep-all; }
 .quote .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: .8rem; color: var(--muted); align-items: center; }
+.quote .meta .by { font-weight: 600; color: var(--text); }
 .quote .meta .pg { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
 .quote .note { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: .92rem; }
 .quote .note b { font-size: .78rem; color: var(--accent); margin-right: 6px; }

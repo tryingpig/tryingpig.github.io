@@ -18,7 +18,7 @@
     {id: 'cleanup', name: '정리 후보', desc: '은퇴 잔존 · 꺼진 작업 · 고아 폴더'},
     {id: 'watch', name: '감시망', desc: '감시 장치가 제때 도는지'}
   ];
-  var D, ROOMS = {}, filt = 'all', cur = 'home';
+  var D, ROOMS = {}, filt = 'all', cur = 'home', pushedDetail = false;
 
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
@@ -51,16 +51,27 @@
   var pickBtn = $('#pick'), sheet = $('#sheet'), dim = $('#sheetDim');
   function badge(id) { var b = document.querySelector('#tab-' + id + ' .tn'); return b && b.textContent ? b.outerHTML : ''; }
   function show(id, push) {
+    var agentId = null;                                   // '#a/<id>' = 에이전트 상세 (에이전트 탭 아래에 열림)
+    if (/^a\//.test(id || '')) { agentId = decodeURIComponent(id.slice(2)); id = 'list'; }
+    if (agentId && D && !D.agents.some(function (a) { return a.id === agentId; })) agentId = null;
     if (!TABS.some(function (t) { return t.id === id; })) id = 'home';
     cur = id;
     TABS.forEach(function (t) {
-      var p = document.getElementById('pane-' + t.id); if (p) p.hidden = t.id !== id;
+      var p = document.getElementById('pane-' + t.id); if (p) p.hidden = t.id !== id || !!agentId;
       var b = document.getElementById('tab-' + t.id); if (b) b.setAttribute('aria-selected', String(t.id === id));
     });
+    var pa = document.getElementById('pane-agent');
+    pa.hidden = !agentId;
+    if (agentId) renderAgent(agentId);
     var t = TABS.filter(function (x) { return x.id === id; })[0];
     pickBtn.innerHTML = '<span class="nm">' + t.name + '</span>' + badge(id) + '<span class="car" aria-hidden="true">▾</span>';
     closeSheet();
-    if (push !== false && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    var h = agentId ? 'a/' + encodeURIComponent(agentId) : id;
+    if (push !== false && location.hash !== '#' + h) {
+      if (agentId && !/#a\//.test(location.hash)) { history.pushState(null, '', '#' + h); pushedDetail = true; }   // 상세는 뒤로가기로 닫히게
+      else history.replaceState(null, '', '#' + h);
+    }
+    if (!agentId) { document.title = 'Control Log'; pushedDetail = false; }
     if (id === 'flow') requestAnimationFrame(draw);
     window.scrollTo(0, 0);
   }
@@ -133,17 +144,13 @@
     });
 
     var todo = chk.map(function (a) {
-      return {n: a.name, w: a.problems.concat(a.notes).join(' · ') || '확인 필요', tag: RUNNERS[a.runner].short, q: a.name};
+      return {n: a.name, w: a.problems.concat(a.notes).join(' · ') || '확인 필요', tag: RUNNERS[a.runner].short, tab: 'a/' + a.id};
     }).concat(wchk.map(function (w) { return {n: w.name, w: w.note || w.desc, tag: '감시망', tab: 'watch'}; }));
     $('#todo').innerHTML = todo.length ? todo.map(function (t) {
       return '<li><span class="pill check">' + esc(t.tag) + '</span><b>' + esc(t.n) + '</b>' +
-        '<button type="button" class="go" ' + (t.tab ? 'data-tab="' + t.tab + '"' : 'data-q="' + esc(t.q) + '"') + '>보기</button>' +
+        '<button type="button" class="go" data-tab="' + esc(t.tab) + '">보기</button>' +
         '<span class="why">' + esc(t.w) + '</span></li>';
     }).join('') : '<li><b>모두 정상입니다.</b></li>';
-    $('#todo').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-q]'); if (!b) return;
-      setFilter('all'); $('#q').value = b.dataset.q; renderTable(); show('list');
-    });
 
     renderFilters(); renderFlow(); renderTable(); renderCands(); renderWatch();
     var s = D.sources;
@@ -162,7 +169,7 @@
       if (!list.length) return '';
       return '<div class="grp"><h4><i style="background:var(' + r.color + ')"></i>' + r.label + ' <em>' + list.length + '</em></h4><div class="fchips">' +
         list.map(function (a) {
-          return '<div class="node" tabindex="0" data-id="' + esc(a.id) + '" title="' + esc(a.folder) + '"><span class="dot ' + a.status + '"></span>' +
+          return '<div class="node" role="link" tabindex="0" data-id="' + esc(a.id) + '" data-tab="a/' + esc(a.id) + '" title="눌러서 상세 보기"><span class="dot ' + a.status + '"></span>' +
             esc(a.name) + (a.alerts ? ' <span class="al" title="장애 시 소곤소곤으로 알림">⚠</span>' : '') + '</div>';
         }).join('') + '</div></div>';
     }).join('');
@@ -218,7 +225,11 @@
   fl.addEventListener('mouseover', function (e) { if (!pinned) { var s = pick(e); if (s) hl(s); } });
   fl.addEventListener('mouseleave', function () { if (!pinned) hl(null); });
   fl.addEventListener('focusin', function (e) { var s = pick(e); if (s) hl(s); });
-  fl.addEventListener('click', function (e) {            // 휴대폰: 눌러서 고정, 같은 걸 다시 누르면 해제
+  fl.addEventListener('keydown', function (e) {           // 키보드: 에이전트에서 Enter → 상세
+    var n = e.target.closest('.node'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); show(n.dataset.tab); }
+  });
+  fl.addEventListener('click', function (e) {            // 에이전트는 상세로(문서 클릭 처리), 방은 눌러서 고정·다시 누르면 해제
+    if (e.target.closest('.node')) return;
     var s = pick(e);
     if (!s || (pinned && JSON.stringify(pinned) === JSON.stringify(s))) { pinned = null; hl(null); return; }
     pinned = s; hl(s);
@@ -252,6 +263,7 @@
       }
       return true;
     }).sort(function (x, y) { return order[st(x)] - order[st(y)]; });
+    renderGrid(rows);
     $('#tbody').innerHTML = rows.map(function (a) {
       var s = st(a);
       var msgs = a.problems.map(function (p) { return '<span class="note">' + esc(p) + '</span>'; })
@@ -260,7 +272,7 @@
       var outs = a.outs.map(function (k) { return esc(roomName(k)); })
         .concat(a.outs_auto.map(function (k) { return '<span class="auto" title="config 에서 자동으로 찾음">' + esc(roomName(k)) + '</span>'; }));
       if (a.alerts) outs.push('<span class="al">⚠ 장애 → 소곤소곤</span>');
-      return '<tr data-id="' + esc(a.id) + '" class="' + (s === 'retired' ? 'gone' : '') + '"><td><span class="pill ' + s + '">' + STATUS[s] + '</span></td>' +
+      return '<tr data-id="' + esc(a.id) + '" data-tab="a/' + esc(a.id) + '" class="go-row' + (s === 'retired' ? ' gone' : '') + '"><td><span class="pill ' + s + '">' + STATUS[s] + '</span></td>' +
         '<td><div class="nm">' + esc(a.name) + '</div><div class="fd' + (/ClaudeCode_Backup/.test(a.path || '') ? ' bk' : '') + '" title="폴더 위치">' +
           esc(a.path || a.folder) + '</div>' + msgs + '</td>' +
         '<td><span class="runner ' + a.runner + '">' + RUNNERS[a.runner].short + '</span></td>' +
@@ -271,6 +283,94 @@
     }).join('') || '<tr><td colspan="7" style="color:var(--muted);padding:20px">조건에 맞는 에이전트가 없습니다.</td></tr>';
   }
   $('#q').addEventListener('input', renderTable);
+
+  /* ── 에이전트 카드 보기 (12-11) — 카드를 누르면 상세 ── */
+  var view = 'card';
+  try { view = localStorage.getItem('ctl_view') === 'table' ? 'table' : 'card'; } catch (e) {}
+  function setView(v) {
+    view = v;
+    try { localStorage.setItem('ctl_view', v); } catch (e) {}
+    document.querySelectorAll('.seg [data-view]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.view === v)); });
+    $('#agrid').hidden = v !== 'card'; $('#tablebox').hidden = v !== 'table';
+  }
+  document.querySelector('.seg').addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+  setView(view);
+  function lastText(a) {
+    if (a.runner === 'bot' && a.running) return '실행 중';
+    return a.last ? rel(a.last) : '';
+  }
+  function renderGrid(rows) {
+    $('#agrid').innerHTML = rows.map(function (a) {
+      var s = st(a), h = a.how || {};
+      var prob = a.problems.concat(s === 'check' ? a.notes : [])[0];
+      return '<a class="acard ' + s + '" href="#a/' + encodeURIComponent(a.id) + '" data-tab="a/' + esc(a.id) + '">' +
+        '<span class="ac-top"><span class="dot ' + (s === 'retired' ? 'off' : s) + '"></span><b>' + esc(a.name) + '</b>' +
+        '<span class="runner ' + a.runner + '">' + RUNNERS[a.runner].short + '</span></span>' +
+        '<span class="ac-sum">' + esc(h.summary || a.when || '') + '</span>' +
+        (prob ? '<span class="note">' + esc(prob) + '</span>' : '') +
+        '<span class="ac-meta"><span>' + esc(a.when) + '</span>' + (lastText(a) ? '<span>마지막 ' + esc(lastText(a)) + '</span>' : '') +
+        (s !== 'ok' && s !== 'check' ? '<span class="pill ' + s + '">' + STATUS[s] + '</span>' : '') + '</span></a>';
+    }).join('') || '<p class="empty">조건에 맞는 에이전트가 없습니다.</p>';
+  }
+
+  /* ── 에이전트 상세 (#a/<id>) ── */
+  function renderAgent(id) {
+    var a = D.agents.filter(function (x) { return x.id === id; })[0]; if (!a) return;
+    var s = st(a), h = a.how || {};
+    var card = function (title, body, cls) { return '<section class="dcard ' + (cls || '') + '"><h2>' + title + '</h2>' + body + '</section>'; };
+    var cards = [];
+
+    cards.push(card('어떻게 동작하나',
+      (h.steps && h.steps.length ? '<ol class="steps">' + h.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'
+        : '<p class="muted">아직 동작 설명이 없습니다.</p>') +
+      '<dl class="kv">' + (h.source ? '<dt>가져오는 곳</dt><dd>' + esc(h.source) + '</dd>' : '') +
+      (h.entry ? '<dt>실행 파일</dt><dd class="mono">' + esc(h.entry) + '</dd>' : '') + '</dl>', 'wide'));
+
+    var runs = (a.runs || []).map(function (r) {
+      var res = r.found === false ? '<span class="pill check">' + (r.kind === 'task' ? '작업 없음' : '등록부에 없음') + '</span>'
+        : r.enabled === false ? '<span class="pill off">꺼짐</span>'
+        : r.result ? '<span class="pill ' + (r.ok ? 'ok' : 'check') + '">' + esc(r.result) + '</span>' : '';
+      return '<tr><td><span class="mono">' + esc(r.name) + '</span><span class="sub">' + (r.kind === 'task' ? '스케줄러' : '오케스트레이터') + '</span></td>' +
+        '<td class="mono">' + (r.last ? fmt(r.last) + '<span class="sub">' + rel(r.last) + '</span>' : '—') + '</td>' +
+        '<td class="mono">' + (r.next ? fmt(r.next) : '—') + '</td><td>' + res + '</td></tr>';
+    }).join('');
+    cards.push(card('언제 도나',
+      '<p class="big">' + esc(a.when || '—') + '</p>' +
+      (runs ? '<div class="rtable"><table><thead><tr><th>회차</th><th>마지막</th><th>다음</th><th>결과</th></tr></thead><tbody>' + runs + '</tbody></table></div>'
+        : '<p class="muted">' + (a.runner === 'web' ? 'GitHub Actions 에서 돕니다. 이 PC 의 기록은 없습니다.' : '연결된 예약 작업이 없습니다.') + '</p>')));
+
+    var outs = a.outs.map(function (k) { return '<li>' + esc(roomName(k)) + '</li>'; })
+      .concat(a.outs_auto.map(function (k) { return '<li>' + esc(roomName(k)) + ' <span class="sub">config 에서 찾음</span></li>'; }));
+    if (a.alerts) outs.push('<li class="al">⚠ 장애가 나면 이슬이와 소곤소곤</li>');
+    var sent = (a.sent_list || []).map(function (x) {
+      return '<li><span class="mono">' + esc(x.name) + '</span> ' + (x.at ? fmt(x.at) + ' <span class="sub">' + rel(x.at) + '</span>' : '<span class="sub">기록 없음</span>') + '</li>';
+    }).join('');
+    cards.push(card('결과가 가는 곳',
+      (outs.length ? '<ul class="rooms">' + outs.join('') + '</ul>' : '<p class="muted">—</p>') +
+      (sent ? '<h3>마지막 발송(출석부)</h3><ul class="plain">' + sent + '</ul>' : '')));
+
+    var msgs = a.problems.map(function (p) { return '<li class="bad">' + esc(p) + '</li>'; })
+      .concat(a.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }));
+    var live = a.runner === 'bot' ? (a.running ? '실행 중' + (a.alive_by ? ' · ' + a.alive_by : '') : '꺼져 있음') : '';
+    cards.push(card('지금 상태',
+      '<p class="big"><span class="pill ' + s + '">' + STATUS[s] + '</span>' + (live ? ' <span class="sub">' + esc(live) + '</span>' : '') + '</p>' +
+      (msgs.length ? '<ul class="msgs">' + msgs.join('') + '</ul>' : '<p class="muted">걸린 문제가 없습니다.</p>') +
+      (h.gotcha ? '<h3>알아둘 점</h3><p>' + esc(h.gotcha) + '</p>' : '')));
+
+    $('#pane-agent').innerHTML =
+      '<button type="button" class="back" id="backBtn">← 에이전트 목록</button>' +
+      '<div class="pane-hd"><h1>' + esc(a.name) + '</h1><span class="runner ' + a.runner + '">' + RUNNERS[a.runner].label + '</span></div>' +
+      '<p class="path mono">' + esc(a.path || a.folder) + '</p>' +
+      (h.summary ? '<p class="lead">' + esc(h.summary) + '</p>' : '') +
+      '<div class="dgrid">' + cards.join('') + '</div>' +
+      (s !== 'retired' && s !== 'off' ? '<p class="dfoot"><button type="button" class="go" id="toFlow">흐름도에서 이 에이전트 보기 →</button></p>' : '');
+    $('#backBtn').addEventListener('click', function () {
+      if (pushedDetail) { pushedDetail = false; history.back(); } else show('list');   // 주소로 바로 들어왔으면 사이트 밖으로 나가지 않게
+    });
+    var tf = $('#toFlow');
+    if (tf) tf.addEventListener('click', function () { show('flow'); setTimeout(function () { pinned = {id: a.id}; hl(pinned); }, 60); });
+    document.title = a.name + ' · Control Log';
+  }
 
   /* ── 정리 후보 · 감시망 ── */
   function renderCands() {

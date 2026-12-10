@@ -186,6 +186,58 @@ td .fd.bk{color:var(--text-2)}
 .w .c{grid-column:1/-1;font-size:12.5px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
 .w .note{grid-column:1/-1}
 
+/* 보기 방식 토글(카드/표) — company-log .seg */
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--bg)}
+.seg button{font:inherit;font-size:13px;border:0;background:none;color:var(--text-2);padding:4px 12px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--bg);font-weight:700}
+.seg button:focus-visible{outline:2px solid var(--text);outline-offset:1px}
+tr.go-row{cursor:pointer}
+
+/* 에이전트 카드 */
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.acard{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--text);text-decoration:none}
+.acard:hover{border-color:var(--text)}
+.acard:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.acard.check{border-left:3px solid var(--warn)}
+.acard.retired,.acard.off{opacity:.72}
+.ac-top{display:flex;align-items:center;gap:8px;min-width:0}
+.ac-top b{font-size:15px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac-sum{font-size:13.5px;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.acard .note{margin:0;font-size:12.5px}
+.ac-meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:auto;padding-top:6px;font-size:12px;color:var(--muted);align-items:center}
+
+/* 에이전트 상세 */
+.back{font:inherit;font-size:13.5px;background:none;border:0;color:var(--text-2);cursor:pointer;padding:0;margin:0 0 14px}
+.back:hover{color:var(--text)}
+.back:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+#pane-agent .pane-hd{align-items:center}
+.path{color:var(--muted);font-size:12.5px;margin:2px 0 12px;overflow-wrap:anywhere}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+.dcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.dcard.wide{grid-column:1/-1}
+.dcard h2{margin:0 0 10px;font-size:15px;font-weight:700;padding-bottom:8px;border-bottom:1.5px solid var(--text)}
+.dcard h3{margin:14px 0 6px;font-size:13px;color:var(--muted);font-weight:600}
+.dcard p{margin:0 0 6px;font-size:14px}
+.dcard .big{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dcard .muted,.dcard .sub{color:var(--muted);font-size:12.5px;font-weight:400}
+.dcard .sub{display:block}
+.dcard p .sub,.dcard li .sub{display:inline}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:8px;font-size:14px;align-items:start}
+.steps li::before{content:counter(s);width:22px;height:22px;border-radius:99px;background:var(--text);color:var(--bg);font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:14px 0 0;font-size:13.5px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;overflow-wrap:anywhere}
+.rtable{overflow-x:auto;margin-top:6px}
+.rtable table{min-width:0;font-size:13px}
+.rtable th{padding:6px 8px} .rtable td{padding:7px 8px}
+.rooms,.plain,.msgs{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.rooms li{padding:5px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--text)}
+.rooms li.al{border-left-color:var(--warn);color:var(--warn)}
+.msgs li{font-size:13.5px;color:var(--text-2)} .msgs li.bad{color:var(--warn)}
+.dfoot{margin:16px 0 0}
+.dfoot .go{font:inherit;font-size:13.5px;background:none;border:0;color:var(--text);cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:720px){.dgrid{grid-template-columns:1fr}.toolbar input{margin-left:0;max-width:none}}
+
 footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
 footer button{font:inherit;font-size:12.5px;background:none;border:0;color:var(--text);cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){.flow path,.pick .car{transition:none}}

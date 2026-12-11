@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261211i">
+<link rel="stylesheet" href="assets/style.css?v=20261211j">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -1175,15 +1175,92 @@ function gmRender() {
   } else if (GM.view === 'players') {
     const P = B.players || {}, cw = B.weeks[0];
     const ids = Object.keys(P).sort((a, b) => (P[b].weeks > 0) - (P[a].weeks > 0) || P[b].cum - P[a].cum);
-    body.innerHTML = `<section class="gm-sec"><p class="gm-note">종목을 한 번이라도 넣은 사람 · 누적은 확정된 주 수익률을 이어 곱한 것 · 상금은 매주 1위가 나머지 사람 벌금 2,000원씩을 받은 합 · 이름을 누르면 주별 기록</p>
-      ${ids.length ? `<div class="tbl-wrap"><table class="gm-t"><thead><tr><th>참여자</th><th>참여</th><th>1위</th><th>누적</th><th>주 평균</th><th>상금</th><th>${cw && !cw.final ? '이번 주' : '최근 주'}</th></tr></thead><tbody>${ids.map(id => {
+    const SS = gmSeries().S;
+    const wr = id => { const t = gmWinStat(SS[id]); return t.n ? `${t.win}/${t.n}주 <small>${Math.round(t.rate)}%</small>` : '-'; };
+    const r4 = id => { const t = gmWinStat(SS[id]); if (!t.r4n) return '-';
+      const a = t.prev == null ? '' : t.r4 > t.prev ? ' <span class="gm-up" title="그 전보다 좋아짐">▲</span>' : t.r4 < t.prev ? ' <span class="gm-dn" title="그 전보다 나빠짐">▼</span>' : ' <span class="gm-eq">—</span>';
+      return `${t.r4w}/${t.r4n}${a}`; };
+    body.innerHTML = `<section class="gm-sec">${gmChartHtml()}<p class="gm-note">종목을 한 번이라도 넣은 사람 · 누적은 확정된 주 수익률을 이어 곱한 것 · 코스피 이김 = 그 주 점수가 같은 기간 코스피보다 높은 주(승률) · 최근 4주 ▲▼ = 그 전 주들 승률과 비교 · 상금은 매주 1위가 나머지 사람 벌금 2,000원씩을 받은 합 · 이름을 누르면 주별 기록</p>
+      ${ids.length ? `<div class="tbl-wrap"><table class="gm-t"><thead><tr><th>참여자</th><th>참여</th><th>1위</th><th>누적</th><th>주 평균</th><th title="그 주 점수가 같은 기간 코스피 수익률보다 높은 주 / 확정된 주">코스피 이김</th><th title="최근 4주 중 코스피 이긴 주 — ▲▼ 는 그 전 주들 승률과 비교(그 전이 2주 이상일 때)">최근 4주</th><th>상금</th><th>${cw && !cw.final ? '이번 주' : '최근 주'}</th></tr></thead><tbody>${ids.map(id => {
         const p = P[id], r = cw?.rows.find(x => x.id === id);
-        return `<tr class="gm-pr${id === ME.id ? ' me' : ''}" data-id="${esc(id)}"><th><button type="button" class="gm-pn" aria-expanded="false">${gmNm(id)}</button>${id === ME.id ? ' <small class="gm-me">나</small>' : ''}</th><td>${p.weeks}주</td><td>${p.wins ? p.wins + '번' : '-'}</td><td>${p.weeks ? gmP(p.cum) : '-'}</td><td>${gmP(p.avg)}</td><td>${p.weeks ? `<b class="${p.prize > 0 ? 'pos' : p.prize < 0 ? 'neg' : ''}">${p.prize > 0 ? '+' : ''}${(p.prize || 0).toLocaleString('ko-KR')}</b>` : '-'}</td><td>${r ? `${r.rank}위 ${gmP(r.total)}` : '-'}</td></tr>`;
+        return `<tr class="gm-pr${id === ME.id ? ' me' : ''}" data-id="${esc(id)}"><th><button type="button" class="gm-pn" aria-expanded="false">${gmNm(id)}</button>${id === ME.id ? ' <small class="gm-me">나</small>' : ''}</th><td>${p.weeks}주</td><td>${p.wins ? p.wins + '번' : '-'}</td><td>${p.weeks ? gmP(p.cum) : '-'}</td><td>${gmP(p.avg)}</td><td>${wr(id)}</td><td>${r4(id)}</td><td>${p.weeks ? `<b class="${p.prize > 0 ? 'pos' : p.prize < 0 ? 'neg' : ''}">${p.prize > 0 ? '+' : ''}${(p.prize || 0).toLocaleString('ko-KR')}</b>` : '-'}</td><td>${r ? `${r.rank}위 ${gmP(r.total)}` : '-'}</td></tr>`;
       }).join('')}</tbody></table></div>` : '<p class="gm-note">아직 참여자가 없어요. 첫 주(12/14 월) 09:00에 잠긴 사람부터 나와요.</p>'}</section>`;
   } else {
     body.innerHTML = done.length ? `<section class="gm-sec">${done.map((w, i) => `<details class="gm-past"${i ? '' : ' open'}><summary>${gmWk(w.w)} <small>${w.rows.length}명 · 1위 ${w.rows.filter(r => r.rank === 1).map(r => gmNm(r.id)).join(', ') || '-'}</small></summary>${gmWeekHead(w)}${gmRowsHtml(w)}</details>`).join('')}</section>`
       : '<section class="gm-sec"><p class="gm-note">아직 끝난 주가 없어요. 금요일 장 마감 뒤 결과가 확정되면 여기 쌓여요.</p></section>';
   }
+}
+// 참여자 기록 흐름 (사용자 요청 12-11) — ① 누적 수익률 꺾은선(확정된 주를 이어 곱함, 코스피 누적 점선) ② 코스피 이긴 비율(승률)·최근 4주 승률
+// 7명을 7색으로 칠하면 구분이 안 돼 선은 모두 회색, 고른 사람(처음엔 나)만 진하게 — 선 끝 이름표·표 이름을 누르면 바뀜. 이중축 없음
+let GM_HL = null, GM_CD = null;          // GM_CD = 지금 그린 차트의 점들(가리킨 주 정보 창용)
+function gmSeries() {
+  const done = (GM.board?.weeks || []).filter(w => w.final).slice().reverse();     // 오래된 주 → 최근 주
+  const S = {}, ks = [{i: -1, v: 0}];
+  let kc = 1;
+  done.forEach((w, i) => {
+    if (w.kospi != null) { kc *= 1 + w.kospi / 100; ks.push({i, v: (kc - 1) * 100}); }
+    w.rows.forEach(r => {
+      const s = S[r.id] ||= {id: r.id, g: 1, pts: [{i: i - 1, v: 0}], res: []};
+      s.g *= 1 + r.total / 100; s.pts.push({i, v: (s.g - 1) * 100, t: r.total, rank: r.rank, n: w.rows.length});
+      s.res.push({w: w.w, win: w.kospi != null ? r.total > w.kospi : null});
+    });
+  });
+  return {done, S, ks};
+}
+function gmWinStat(s) {                  // 승 = 그 주 점수 > 같은 기간 코스피 (사용자 결정 12-11)
+  const rs = (s?.res || []).filter(x => x.win != null), w = a => a.filter(x => x.win).length;
+  const r4 = rs.slice(-4), pv = rs.slice(0, -4);
+  return {n: rs.length, win: w(rs), rate: rs.length ? w(rs) / rs.length * 100 : null,
+    r4: r4.length ? w(r4) / r4.length * 100 : null, r4n: r4.length, r4w: w(r4), prev: pv.length >= 2 ? w(pv) / pv.length * 100 : null};
+}
+function gmChartHtml() {
+  const {done, S, ks} = gmSeries(), ids = Object.keys(S);
+  if (done.length < 2 || !ids.length) return '<p class="gm-note">확정된 주가 2주 이상 쌓이면 누적 수익률 흐름을 그려요.</p>';
+  if (!GM_HL || !S[GM_HL]) GM_HL = S[ME.id] ? ME.id : null;
+  const box = document.getElementById('gmBody'), Wd = Math.max(300, Math.min(760, (box?.clientWidth || 360)));
+  const padL = 40, padR = 64, padT = 14, padB = 28, H = Wd < 480 ? 230 : 270, iw = Wd - padL - padR, ih = H - padT - padB;
+  const all = [...ids.flatMap(id => S[id].pts.map(p => p.v)), ...ks.map(p => p.v), 0];
+  let lo = Math.min(...all), hi = Math.max(...all); const span = hi - lo || 1; lo -= span * .08; hi += span * .08;
+  const step = [2, 5, 10, 20, 25, 50].find(s => (hi - lo) / s <= 6) || 100;
+  const x = i => padL + (i + 1) / done.length * iw, y = v => padT + (hi - v) / (hi - lo) * ih;
+  const path = pts => pts.map((p, k) => `${k ? 'L' : 'M'}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+  let grid = '';
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step)
+    grid += `<line class="gc-g${v === 0 ? ' z' : ''}" x1="${padL}" x2="${padL + iw}" y1="${y(v)}" y2="${y(v)}"/><text class="gc-yt" x="${padL - 6}" y="${y(v) + 4}">${v > 0 ? '+' : ''}${v}%</text>`;
+  const xt = [{i: -1, l: '시작'}, ...done.map((w, i) => ({i, l: gmMD(w.fri)}))].map(t => `<text class="gc-xt" x="${x(t.i)}" y="${H - 8}">${t.l}</text>`).join('');
+  // 선 끝 이름표: 겹치면 위아래로 벌림(최소 13px)
+  const ends = ids.map(id => { const p = S[id].pts.at(-1); return {id, i: p.i, y0: y(p.v), y: y(p.v)}; });
+  if (ks.length > 1) { const k = ks.at(-1); ends.push({id: '', i: k.i, y0: y(k.v), y: y(k.v), k: 1}); }
+  ends.sort((a, b) => a.y0 - b.y0);
+  for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 13) ends[k].y = ends[k - 1].y + 13;
+  const over = ends.length ? ends.at(-1).y - (padT + ih) : 0; if (over > 0) ends.forEach(e => { e.y -= over; });
+  const lines = ids.filter(id => id !== GM_HL).concat(GM_HL ? [GM_HL] : []).map(id => {
+    const s = S[id], hl = id === GM_HL, last = s.pts.at(-1);
+    return `<g class="gc-s${hl ? ' hl' : ''}" data-id="${esc(id)}"><path class="gc-hit" d="${path(s.pts)}"/><path class="gc-l" d="${path(s.pts)}"/>` +
+      (hl ? s.pts.slice(1).map(p => `<circle class="gc-d" cx="${x(p.i)}" cy="${y(p.v)}" r="4"/>`).join('') : `<circle class="gc-d" cx="${x(last.i)}" cy="${y(last.v)}" r="3"/>`) + '</g>';
+  }).join('');
+  const labs = ends.map(e => e.k ? `<text class="gc-kl" x="${x(e.i) + 8}" y="${e.y + 4}">코스피</text>` : `<text class="gc-lb${e.id === GM_HL ? ' hl' : ''}" data-id="${esc(e.id)}" x="${x(e.i) + 8}" y="${e.y + 4}">${gmNm(e.id)}</text>`).join('');
+  const kos = ks.length > 1 ? `<path class="gc-k" d="${path(ks)}"/>` : '';
+  const hs = GM_HL && S[GM_HL], st = hs && gmWinStat(hs);
+  return `<figure class="gm-ch"><figcaption class="gm-h">누적 수익률 흐름 <small>확정된 주마다 이어 곱함 · 점선 = 같은 기간 코스피 · 이름을 누르면 그 사람 선이 진해져요</small></figcaption>
+    ${hs ? `<p class="gm-ch-sum"><b>${gmNm(GM_HL)}</b> 누적 ${gmP(hs.pts.at(-1).v)} · 코스피 이김 ${st.win}/${st.n}주${st.rate != null ? ` (${Math.round(st.rate)}%)` : ''}${st.prev != null ? ` · 최근 4주 ${Math.round(st.r4)}% ${st.r4 > st.prev ? '▲ 좋아지는 중' : st.r4 < st.prev ? '▼ 주춤' : '— 그대로'}` : ''}</p>` : ''}
+    <div class="gc-wrap"><svg class="gc" viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}" role="img" aria-label="참여자별 누적 수익률 꺾은선 차트">${grid}${xt}${kos}${lines}${labs}
+      <line class="gc-x" x1="0" x2="0" y1="${padT}" y2="${padT + ih}" visibility="hidden"/><rect class="gc-hov" x="${padL}" y="${padT}" width="${iw + 8}" height="${ih}"/></svg><div class="gc-tip" hidden></div></div>
+    </figure>`.replace('</figure>', () => { GM_CD = {padL, iw, n: done.length, weeks: done.map(w => w.fri), S: Object.fromEntries(ids.map(id => [id, S[id].pts])), ks}; return '</figure>'; });
+}
+function gmChartHover(fig, ev) {
+  const D = GM_CD; if (!D) return; const svg = fig.querySelector('svg.gc'), tip = fig.querySelector('.gc-tip'), xl = fig.querySelector('.gc-x');
+  const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * (svg.viewBox.baseVal.width / r.width);
+  const i = Math.max(0, Math.min(D.n - 1, Math.round((sx - D.padL) / D.iw * D.n - 1)));
+  const X = D.padL + (i + 1) / D.n * D.iw; xl.setAttribute('x1', X); xl.setAttribute('x2', X); xl.setAttribute('visibility', 'visible');
+  const rows = Object.entries(D.S).map(([id, pts]) => ({id, p: pts.find(q => q.i === i)})).filter(o => o.p).sort((a, b) => b.p.v - a.p.v);
+  const k = D.ks.find(q => q.i === i);
+  tip.innerHTML = `<b>${gmMD(D.weeks[i])} 주까지 누적</b><small class="gt-h">그 주 순위·점수</small>` + rows.map(o => `<div class="${o.id === GM_HL ? 'hl' : ''}"><span>${gmNm(o.id)}</span>${gmP(o.p.v)}<small>${o.p.rank}위 ${sg(o.p.t)}</small></div>`).join('') +
+    (k ? `<div class="k"><span>코스피</span>${gmP(k.v)}<small></small></div>` : '');
+  tip.hidden = false;
+  const px = X / (svg.viewBox.baseVal.width) * r.width;
+  const tw = tip.offsetWidth, left = px + 14 + tw <= r.width ? px + 14 : px - 14 - tw;
+  tip.style.left = Math.max(0, left) + 'px';
 }
 function gmPlayerDetail(id) {
   const rows = (GM.board?.weeks || []).map(w => ({w, r: w.rows.find(x => x.id === id)})).filter(x => x.r);
@@ -1202,6 +1279,9 @@ function gmPlayerDetail(id) {
     GM.sel[i] = {code: r[0], name: r[1], market: r[2] === 'P' ? 'KOSPI' : r[2] === 'Q' ? 'KOSDAQ' : r[2] === 'US' ? 'US' : null, why: GM.WHY[i] || inp.closest('.gm-slot').querySelector('.gm-wy').value}; GM.dirty = true;
     inp.value = r[1]; GM.hits[i] = []; show(inp); msg('');
     const wy = inp.closest('.gm-slot').querySelector('.gm-wy'); if (wy && !wy.value.trim()) wy.focus(); };
+  body.addEventListener('pointermove', e => { const h = e.target.closest('.gc-hov'); if (h) gmChartHover(h.closest('.gm-ch'), e); });
+  body.addEventListener('pointerleave', e => { const f = body.querySelector('.gm-ch'); if (!f) return; f.querySelector('.gc-tip').hidden = true; f.querySelector('.gc-x')?.setAttribute('visibility', 'hidden'); }, true);
+  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const f = body.querySelector('.gm-ch'); if (f && GM.view === 'players' && !pane.hidden) f.outerHTML = gmChartHtml(); }, 200); });
   body.addEventListener('focusin', e => { if (e.target.matches('.gm-in input')) { uniLoad(); if (GM_US(+e.target.dataset.i)) usLoad(); } });
   body.addEventListener('input', e => { const y = e.target; if (!y.matches('.gm-wy')) return;
     const i = +y.dataset.i; GM.dirty = true; GM.WHY[i] = y.value; if (GM.sel[i]) GM.sel[i].why = y.value; });
@@ -1216,9 +1296,11 @@ function gmPlayerDetail(id) {
   body.addEventListener('mousedown', e => { const li = e.target.closest('.gm-sug li'); if (!li) return; e.preventDefault();
     const inp = li.closest('.gm-in').querySelector('input'); pick(inp, GM.hits[+inp.dataset.i][+li.dataset.k]); });
   body.addEventListener('click', async e => {
+    const sl = e.target.closest('.gc-s, .gc-lb');
+    if (sl) { GM_HL = sl.dataset.id; const f = body.querySelector('.gm-ch'); if (f) f.outerHTML = gmChartHtml(); return; }
     const pn = e.target.closest('.gm-pn');
-    if (pn) { const tr = pn.closest('tr'), nx = tr.nextElementSibling, open = nx?.classList.contains('gm-dr');
-      if (open) nx.remove(); else tr.insertAdjacentHTML('afterend', `<tr class="gm-dr"><td colspan="7">${gmPlayerDetail(tr.dataset.id)}</td></tr>`);
+    if (pn) { GM_HL = pn.closest('tr').dataset.id; const f = body.querySelector('.gm-ch'); if (f) f.outerHTML = gmChartHtml(); const tr = pn.closest('tr'), nx = tr.nextElementSibling, open = nx?.classList.contains('gm-dr');
+      if (open) nx.remove(); else tr.insertAdjacentHTML('afterend', `<tr class="gm-dr"><td colspan="9">${gmPlayerDetail(tr.dataset.id)}</td></tr>`);
       pn.setAttribute('aria-expanded', String(!open)); return; }
     const sv = e.target.closest('.gm-save'); if (!sv) return;
     const st = gmState();

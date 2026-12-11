@@ -2362,3 +2362,33 @@ a.cyp-ix:hover .cyp-go { color: var(--text); }
 #pane-game .gm-why > summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 #pane-game .gm-why ul { margin: 4px 0 0; padding-left: 16px; }
 #pane-game .gm-why li { margin: 2px 0; }
+/* 수익률 게임 참여자 차트 (12-11) — 선은 모두 회색, 고른 사람만 먹색 진하게. 이중축 없음 */
+#pane-game .gm-ch { margin: 0 0 18px; }
+#pane-game .gm-ch-sum { margin: 0 0 6px; font-size: 13.5px; color: var(--text-2); }
+#pane-game .gc-wrap { position: relative; }
+#pane-game svg.gc { display: block; max-width: 100%; height: auto; overflow: visible; font-variant-numeric: tabular-nums; }
+#pane-game .gc-g { stroke: var(--line); stroke-width: 1; }
+#pane-game .gc-g.z { stroke: var(--muted); stroke-dasharray: none; opacity: .7; }
+#pane-game .gc-yt { fill: var(--muted); font-size: 11px; text-anchor: end; }
+#pane-game .gc-xt { fill: var(--muted); font-size: 11px; text-anchor: middle; }
+#pane-game .gc-l { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: .55; stroke-linejoin: round; stroke-linecap: round; }
+#pane-game .gc-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
+#pane-game .gc-d { fill: var(--muted); stroke: var(--bg); stroke-width: 2; opacity: .7; }
+#pane-game .gc-s.hl .gc-l { stroke: var(--text); stroke-width: 2.5; opacity: 1; }
+#pane-game .gc-s.hl .gc-d { fill: var(--text); opacity: 1; }
+#pane-game .gc-k { fill: none; stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 4 4; }
+#pane-game .gc-kl { fill: var(--text-2); font-size: 11px; }
+#pane-game .gc-lb { fill: var(--muted); font-size: 11.5px; cursor: pointer; }
+#pane-game .gc-lb.hl { fill: var(--text); font-weight: 700; }
+#pane-game .gc-x { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 2 3; }
+#pane-game .gc-hov { fill: transparent; pointer-events: all; }
+#pane-game .gc-tip { position: absolute; top: 0; z-index: 5; padding: 6px 9px; font-size: 11.5px; line-height: 1.35; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); pointer-events: none; }
+#pane-game .gc-tip > b { display: inline; }
+#pane-game .gc-tip .gt-h { margin-left: 6px; color: var(--muted); font-size: 10.5px; }
+#pane-game .gc-tip > div { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 0 10px; padding: 1px 0; color: var(--text-2); white-space: nowrap; }
+#pane-game .gc-tip > div small { color: var(--muted); font-size: 10.5px; text-align: right; min-width: 52px; }
+#pane-game .gc-tip > div.hl span:first-child { color: var(--text); font-weight: 700; }
+#pane-game .gc-tip > div.k { border-top: 1px dashed var(--line); margin-top: 3px; padding-top: 3px; }
+#pane-game .gm-up, #pane-game .gm-dn, #pane-game .gm-eq { font-size: 11px; }
+#pane-game .gm-up { color: var(--up); } #pane-game .gm-dn { color: var(--down); } #pane-game .gm-eq { color: var(--muted); }
+#pane-game .gm-t small { color: var(--muted); font-size: 11.5px; }

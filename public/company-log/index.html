@@ -332,7 +332,7 @@
   <!-- 수익률 게임 (사용자 요청 12-11) — 월 시가 → 금 종가, 롱 3 + 숏 1. 입력 금 15:30 ~ 월 09:00. 계산은 PC tools/game.py → data/game/board.json -->
   <div role="tabpanel" id="pane-game" aria-labelledby="tab-game" hidden>
     <div class="mk-hd"><p class="mk-eb" id="gmSub"></p><h2 class="mk-h1">수익률 게임</h2>
-      <p class="mk-lead">월요일 시가에 사서 금요일 종가에 판다고 보고 겨뤄요. 롱 3종목 + 숏 1종목을 같은 비중으로 — 점수는 4종목 수익률 평균(숏은 주가가 내리면 +). 종목은 금요일 15:30부터 월요일 09:00 전까지만 넣을 수 있고, 안 넣으면 지난 주 종목을 이어 가요.</p></div>
+      <p class="mk-lead">월요일 시가에 사서 금요일 종가에 판다고 보고 겨뤄요. 롱 3종목 + 숏 1종목을 같은 비중으로 — 점수는 4종목 수익률 평균(숏은 주가가 내리면 +). 롱 1·2는 국내, 롱 3·숏은 국내 또는 미국. 종목은 금요일 15:30부터 월요일 09:00 전까지만 넣을 수 있고, 안 넣으면 지난 주 종목을 이어 가요.</p></div>
     <div class="chips gm-tabs" id="gmTabs"><button type="button" class="chip" data-gv="week" aria-pressed="true">이번 주</button><button type="button" class="chip" data-gv="players" aria-pressed="false">참여자</button><button type="button" class="chip" data-gv="past" aria-pressed="false">지난 주</button></div>
     <div id="gmBody"></div>
   </div>
@@ -1004,10 +1004,14 @@ async function wDel(k, code, hist = true) {      // 편입은 늘 성적표(remo
 let UNI = null;
 const uniLoad = () => UNI ||= fetch('data/universe.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => []);
 const nzs = t => String(t || '').toLowerCase().replace(/\s+/g, '');
+// 한글로 적힌 영문 사명도 영문으로 찾게 (12-11 사용자: 'LS' 로 LS ELECTRIC 이 안 나옴 — 이름표엔 '엘에스일렉트릭')
+const UNI_EN = {'010120': 'lselectric', '033780': 'ktng'};
+const UNI_LAT = [['에스케이', 'sk'], ['엘에스', 'ls'], ['케이티', 'kt'], ['엘지', 'lg'], ['지에스', 'gs'], ['씨제이', 'cj'], ['에이치디', 'hd'], ['디비', 'db'], ['케이씨', 'kc'], ['에스디', 'sd'], ['비에이치', 'bh'], ['엔에이치', 'nh'], ['에이치엘', 'hl'], ['아이에스', 'is']];
+const uniAlt = r => r.alt ??= (UNI_LAT.reduce((n, [k, v]) => n.startsWith(k) ? v + n.slice(k.length) : n, nzs(r[1])) + '|' + (UNI_EN[r[0]] || ''));
 function uniFind(rows, q) {
   q = nzs(q); if (!q) return [];
-  const sc = r => { const n = nzs(r[1]); return (r[0].toLowerCase() === q || n === q ? 0 : n.startsWith(q) ? 1 : 2) * 10 + (r[0].slice(-1) !== '0' ? 1 : 0); };
-  return rows.filter(r => r[0].toLowerCase() === q || nzs(r[1]).includes(q))
+  const sc = r => { const n = nzs(r[1]), a = uniAlt(r); return (r[0].toLowerCase() === q || n === q ? 0 : n.startsWith(q) || a.startsWith(q) || a.includes('|' + q) ? 1 : 2) * 10 + (r[0].slice(-1) !== '0' ? 1 : 0); };
+  return rows.filter(r => r[0].toLowerCase() === q || nzs(r[1]).includes(q) || uniAlt(r).includes(q))
     .sort((a, b) => sc(a) - sc(b) || a[1].length - b[1].length).slice(0, 8);
 }
 document.querySelectorAll('.w-add').forEach(bar => {
@@ -1078,6 +1082,24 @@ const GM_OK = CL_USER.then(async u => {
 }).catch(() => false);
 const GM = {board: null, mine: null, view: 'week', sel: [null, null, null, null], hits: [[], [], [], []], WHY: ['', '', '', ''], dirty: false, at: 0};
 const GM_LAB = ['롱 1', '롱 2', '롱 3', '숏'];
+const GM_US = i => i >= 2;               // 롱 3·숏 = 국내 또는 미국 (엑셀 규칙, 사용자 12-11) — 미국은 달러 기준, 미국 월 시가 → 금 종가
+let USU = null;
+const usLoad = () => USU ||= fetch('data/universe_us.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => []);
+// 자주 찾는 미국 종목 한글 이름 → 티커 (12-11: '엔비디아'로도 찾게)
+const US_KO = {'엔비디아': 'NVDA', '테슬라': 'TSLA', '애플': 'AAPL', '마이크로소프트': 'MSFT', '마소': 'MSFT', '구글': 'GOOGL', '알파벳': 'GOOGL', '아마존': 'AMZN', '메타': 'META',
+  '브로드컴': 'AVGO', '팔란티어': 'PLTR', '마이크론': 'MU', '넷플릭스': 'NFLX', '코카콜라': 'KO', '스타벅스': 'SBUX', '나이키': 'NKE', '엑손모빌': 'XOM', '버크셔': 'BRK-B',
+  '스트래티지': 'MSTR', '마이크로스트래티지': 'MSTR', '코인베이스': 'COIN', '인텔': 'INTC', '퀄컴': 'QCOM', '티에스엠씨': 'TSM', 'tsmc': 'TSM', '일라이릴리': 'LLY', '릴리': 'LLY',
+  '노보노디스크': 'NVO', '월마트': 'WMT', '코스트코': 'COST', '보잉': 'BA', '디즈니': 'DIS', '오라클': 'ORCL', '아이온큐': 'IONQ', '로켓랩': 'RKLB', '에이엠디': 'AMD',
+  '슈퍼마이크로': 'SMCI', '어도비': 'ADBE', '세일즈포스': 'CRM', '쇼피파이': 'SHOP', '우버': 'UBER', '로빈후드': 'HOOD', '써클': 'CRCL', '비트마인': 'BMNR', '버티브': 'VRT',
+  '지이버노바': 'GEV', '컨스텔레이션': 'CEG', '비스트라': 'VST', '오클로': 'OKLO', '셰니에르': 'LNG', '돌비': 'DLB', '사우스웨스트': 'LUV', '퍼스트솔라': 'FSLR', '엔엑스피': 'NXPI',
+  '서밋': 'SMMT', '에이에스엠엘': 'ASML', '제이피모건': 'JPM', '비자': 'V', '마스터카드': 'MA', '유나이티드헬스': 'UNH', '화이자': 'PFE', '모더나': 'MRNA'};
+function usFind(rows, q) {
+  const ko = Object.keys(US_KO).filter(k => nzs(k).startsWith(nzs(q)) && nzs(q).length >= 2).map(k => US_KO[k]);
+  if (ko.length) return [...new Set(ko)].map(t => rows.find(r => r[0] === t)).filter(Boolean).slice(0, 5).map(r => [r[0], r[1], 'US', r[2]]);
+  const Q = q.trim().toUpperCase(), n = nzs(q); if (!Q || !/[A-Z]/.test(Q)) return [];
+  const sc = r => (r[0] === Q ? 0 : r[0].startsWith(Q) ? 1 : nzs(r[1]).startsWith(n) ? 2 : 3) * 10 + (r[2] ? 1 : 0) + r[0].length / 100;
+  return rows.filter(r => r[0].startsWith(Q) || nzs(r[1]).includes(n)).sort((a, b) => sc(a) - sc(b)).slice(0, 5).map(r => [r[0], r[1], 'US', r[2]]);
+}
 const gmAdd = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const gmMD = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const gmWk = w => `${gmMD(w)}(월) ~ ${gmMD(gmAdd(w, 4))}(금)`;
@@ -1117,7 +1139,7 @@ function gmRowsHtml(w) {
   </li>`).join('')}</ol>`;
 }
 function gmWeekHead(w) {
-  const ix = [w.kospi != null ? `코스피 ${gmP(w.kospi)}` : '', w.kosdaq != null ? `코스닥 ${gmP(w.kosdaq)}` : ''].filter(Boolean).join(' · ');
+  const ix = [w.kospi != null ? `코스피 ${gmP(w.kospi)}` : '', w.kosdaq != null ? `코스닥 ${gmP(w.kosdaq)}` : '', w.spx != null ? `S&P500 ${gmP(w.spx)}` : ''].filter(Boolean).join(' · ');
   return `<p class="gm-wk"><b>${gmWk(w.w)}</b> <span class="gm-st${w.final ? '' : ' live'}">${w.final ? '확정' : w.asof ? `진행 중 · ${gmMD(w.asof)} 기준` : '시작 전'}</span>${ix ? `<span class="gm-ix">같은 기간 ${ix}</span>` : ''}</p>`;
 }
 function gmMineHtml() {
@@ -1136,8 +1158,8 @@ function gmMineHtml() {
     else GM.sel = [null, null, null, null];
   }
   return `<section class="gm-box"><h3 class="gm-h">${gmWk(st.target)} 내 종목 <small class="gm-open">입력 중 · ${gmMD(st.target)}(월) 09:00 마감</small></h3>
-    ${src ? `<p class="gm-note">${src}</p>` : '<p class="gm-note">롱 3종목, 숏 1종목을 골라 저장해요. 숏은 주가가 내리면 점수가 올라요.</p>'}
-    <div class="gm-slots">${GM_LAB.map((lab, i) => `<div class="gm-slot${i === 3 ? ' s' : ''}"><span class="gm-lab">${lab}</span><div class="gm-in"><input type="search" data-i="${i}" value="${esc(GM.sel[i]?.name || '')}" placeholder="종목 이름·코드" autocomplete="off" spellcheck="false" aria-label="${lab} 종목"><ul class="w-sug gm-sug" role="listbox" hidden></ul></div><input type="text" class="gm-wy" data-i="${i}" value="${esc(GM.sel[i]?.why || '')}" maxlength="200" placeholder="선택 이유 (필수)" aria-label="${lab} 선택 이유"></div>`).join('')}</div>
+    ${src ? `<p class="gm-note">${src}</p>` : '<p class="gm-note">롱 3종목, 숏 1종목을 골라 저장해요. 숏은 주가가 내리면 점수가 올라요. 롱 3·숏은 미국 종목도 돼요(달러 기준, 미국 월 시가 → 금 종가).</p>'}
+    <div class="gm-slots">${GM_LAB.map((lab, i) => `<div class="gm-slot${i === 3 ? ' s' : ''}"><span class="gm-lab">${lab}</span><div class="gm-in"><input type="search" data-i="${i}" value="${esc(GM.sel[i]?.name || '')}" placeholder="${GM_US(i) ? '국내·미국 종목 이름·티커' : '국내 종목 이름·코드'}" autocomplete="off" spellcheck="false" aria-label="${lab} 종목"><ul class="w-sug gm-sug" role="listbox" hidden></ul></div><input type="text" class="gm-wy" data-i="${i}" value="${esc(GM.sel[i]?.why || '')}" maxlength="200" placeholder="선택 이유 (필수)" aria-label="${lab} 선택 이유"></div>`).join('')}</div>
     <div class="gm-act"><button type="button" class="gm-save">저장</button><span class="gm-msg" role="status"></span></div></section>`;
 }
 function gmRender() {
@@ -1175,17 +1197,18 @@ function gmPlayerDetail(id) {
   const body = document.getElementById('gmBody');
   const msg = (t, bad) => { const m = body.querySelector('.gm-msg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!bad); } };
   const show = (inp) => { const i = +inp.dataset.i, sug = inp.parentNode.querySelector('.gm-sug');
-    sug.innerHTML = GM.hits[i].map((r, k) => `<li role="option" data-k="${k}"><b>${esc(r[1])}</b><small>${r[0]}</small><span class="mk">${r[2] === 'P' ? '코스피' : r[2] === 'Q' ? '코스닥' : ''}</span></li>`).join(''); sug.hidden = !GM.hits[i].length; };
+    sug.innerHTML = GM.hits[i].map((r, k) => `<li role="option" data-k="${k}"><b>${esc(r[1])}</b><small>${r[0]}</small><span class="mk">${r[2] === 'P' ? '코스피' : r[2] === 'Q' ? '코스닥' : r[2] === 'US' ? (r[3] ? '미국 ETF' : '미국') : ''}</span></li>`).join(''); sug.hidden = !GM.hits[i].length; };
   const pick = (inp, r) => { const i = +inp.dataset.i; if (!r) return;
-    GM.sel[i] = {code: r[0], name: r[1], market: r[2] === 'P' ? 'KOSPI' : r[2] === 'Q' ? 'KOSDAQ' : null, why: GM.WHY[i] || inp.closest('.gm-slot').querySelector('.gm-wy').value}; GM.dirty = true;
+    GM.sel[i] = {code: r[0], name: r[1], market: r[2] === 'P' ? 'KOSPI' : r[2] === 'Q' ? 'KOSDAQ' : r[2] === 'US' ? 'US' : null, why: GM.WHY[i] || inp.closest('.gm-slot').querySelector('.gm-wy').value}; GM.dirty = true;
     inp.value = r[1]; GM.hits[i] = []; show(inp); msg('');
     const wy = inp.closest('.gm-slot').querySelector('.gm-wy'); if (wy && !wy.value.trim()) wy.focus(); };
-  body.addEventListener('focusin', e => { if (e.target.matches('.gm-in input')) uniLoad(); });
+  body.addEventListener('focusin', e => { if (e.target.matches('.gm-in input')) { uniLoad(); if (GM_US(+e.target.dataset.i)) usLoad(); } });
   body.addEventListener('input', e => { const y = e.target; if (!y.matches('.gm-wy')) return;
     const i = +y.dataset.i; GM.dirty = true; GM.WHY[i] = y.value; if (GM.sel[i]) GM.sel[i].why = y.value; });
   body.addEventListener('input', async e => { const inp = e.target; if (!inp.matches('.gm-in input')) return;
     if (inp.matches('.gm-wy')) return;
-    const i = +inp.dataset.i; GM.WHY[i] = GM.sel[i]?.why || GM.WHY[i] || ''; GM.sel[i] = null; GM.dirty = true; GM.hits[i] = uniFind((await uniLoad()).filter(r => /^\d{6}$/.test(r[0]) && (r[2] === 'P' || r[2] === 'Q')), inp.value); show(inp); });
+    const i = +inp.dataset.i; GM.WHY[i] = GM.sel[i]?.why || GM.WHY[i] || ''; GM.sel[i] = null; GM.dirty = true; const kr = uniFind((await uniLoad()).filter(r => /^[0-9A-Z]{6}$/.test(r[0]) && (r[2] === 'P' || r[2] === 'Q')), inp.value);
+    GM.hits[i] = GM_US(i) ? [...kr.slice(0, 5), ...usFind(await usLoad(), inp.value)] : kr; show(inp); });
   body.addEventListener('keydown', e => { const inp = e.target; if (!inp.matches('.gm-in input')) return;
     if (e.key === 'Enter') { e.preventDefault(); pick(inp, GM.hits[+inp.dataset.i][0]); } else if (e.key === 'Escape') inp.parentNode.querySelector('.gm-sug').hidden = true; });
   body.addEventListener('focusout', e => { const inp = e.target; if (!inp.matches('.gm-in input')) return;
@@ -1202,9 +1225,9 @@ function gmPlayerDetail(id) {
     if (!st.open) { GM.dirty = false; gmRender(); msg('입력 시간이 지났어요 — 월요일 09:00 마감', true); return; }
     const miss = GM.sel.findIndex(x => !x);
     if (miss >= 0) return msg(`${GM_LAB[miss]} 칸을 목록에서 골라 주세요`, true);
-    if (new Set(GM.sel.map(x => x.code)).size < 4) return msg('같은 종목을 두 번 넣을 수 없어요', true);
-    const us = GM.sel.findIndex(x => x.market !== 'KOSPI' && x.market !== 'KOSDAQ');      // 앞으로는 국내만 (12-11 사용자 — 미국은 나중에 고민)
-    if (us >= 0) { body.querySelector(`.gm-in input[data-i="${us}"]`)?.focus(); return msg(`${GM_LAB[us]}: 지금은 국내 주식만 넣을 수 있어요 — ${GM.sel[us].name} 대신 국내 종목으로 바꿔 주세요`, true); }
+    if (new Set(GM.sel.map(x => x.market + x.code)).size < 4) return msg('같은 종목을 두 번 넣을 수 없어요', true);
+    const us = GM.sel.findIndex((x, i) => x.market !== 'KOSPI' && x.market !== 'KOSDAQ' && !(GM_US(i) && x.market === 'US'));   // 롱 1·2 는 국내만
+    if (us >= 0) { body.querySelector(`.gm-in input[data-i="${us}"]`)?.focus(); return msg(`${GM_LAB[us]}: 롱 1·2는 국내 주식만 — ${GM.sel[us].name} 대신 국내 종목으로 바꿔 주세요 (미국은 롱 3·숏)`, true); }
     const nw = GM.sel.findIndex(x => !String(x.why || '').trim());
     if (nw >= 0) { body.querySelector(`.gm-wy[data-i="${nw}"]`)?.focus(); return msg(`${GM_LAB[nw]} 선택 이유를 적어 주세요`, true); }
     sv.disabled = true; msg('저장 중…');

@@ -66,7 +66,8 @@
 
   window.CL_USER = (async function () {
     var me = load();
-    var L = await fetch('data/wlock.json', {cache: 'no-cache'}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    // Industry Log 는 window.CL_WLOCK = '../company-log/data/wlock.json' 을 넣고 부른다(12-11 읽음 표시)
+    var L = await fetch(window.CL_WLOCK || 'data/wlock.json', {cache: 'no-cache'}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     if (!L || !L.users || !Object.keys(L.users).length) {      // 사용자 등록 전이거나 못 읽음 → 예전처럼 주 사용자로
       return me ? {id: me.id, dir: me.dir || ''} : {id: '', dir: ''};
     }

@@ -845,7 +845,7 @@ document.addEventListener('click', e => { if (e.target.closest('.vw-back')) exit
 // ── 편입·관심 페이지에서 바로 넣고 빼기 (사용자 요청 12-07 '바로 저장') ──
 // 저장소의 목록 파일(data/watch.json · data/interest.json)을 GitHub API 로 바로 고친다 — 텔레그램 명령(tools/watch_cmd.py)과 같은 모양
 // (편입을 빼면 removed 칸에 뺀 날을 붙여 성적표로). 저장 전에 PC 에서 등록한 비밀번호를 묻는다(아래 wUnlock).
-// 편입 목록 [편출]=관심으로 이동(성적표에 남김) · 관심 목록 [편입]=편입으로 이동 · [빼기]=아예 삭제(성적표에도 안 남김) — 사용자 요청 12-11
+// 편입 목록 [편출]=관심으로 이동 · 관심 목록 [편입]=편입으로 이동 · [빼기]=목록에서 삭제 — 편입은 편출·빼기 모두 성적표(removed)에 남김 (사용자 12-11: 성적표는 매달 기록이라 삭제해도 남아야)
 function wActs(V, w) {
   const mv = V.k === 'interest' ? (!WATCH.has(w.code) ? `<button type="button" data-wa="move" data-l="interest" data-c="${w.code}" title="관심에서 빼고 편입종목으로 이동">편입</button>` : '')
     : `<button type="button" data-wa="out" data-l="watch" data-c="${w.code}" title="편입에서 빼고 관심종목으로 이동">편출</button>`;
@@ -944,7 +944,7 @@ async function wAdd(k, it) {
     `${WL[k].nm} 종목 추가: ${it.name} (페이지 · {who})`);
   await wApply(k, doc); return doc;
 }
-async function wDel(k, code, hist = true) {      // hist=false: [빼기] 아예 삭제 — 성적표(removed)에도 안 남김 (12-11)
+async function wDel(k, code, hist = true) {      // 편입은 늘 성적표(removed)에 남긴다 (12-11) — hist=false 는 쓰지 않음
   const doc = await wSave(k, d => { const x = d.items.find(y => y.code === code); if (!x) return false;
     if (WL[k].hist && hist) (d.removed ||= []).push({...x, removed: wToday()}); d.items = d.items.filter(y => y.code !== code); },
     `${WL[k].nm} 종목 ${hist ? '제거' : '삭제'}: ${code} (페이지 · {who})`);
@@ -990,8 +990,8 @@ document.addEventListener('click', async e => {
   const say = (t, bad) => { if (box) { box.textContent = t; box.classList.toggle('bad', !!bad); } };
   try {
     if (b.dataset.wa === 'del') {
-      if (!confirm(`⚠️ ${nm} 종목을 ${WL[k].nm}에서 삭제합니다.${k === 'watch' ? '\n성적표에도 남지 않고, 관심종목으로도 옮기지 않아요.\n(관심으로 옮기려면 [편출]을 누르세요)' : ''}\n\n그래도 삭제할까요?`)) return;
-      b.disabled = true; say(`${nm} 삭제 중…`); await wDel(k, code, false); say(`${WL[k].nm}에서 ${nm} 삭제함`);
+      if (!confirm(`⚠️ ${nm} 종목을 ${WL[k].nm}에서 삭제합니다.${k === 'watch' ? '\n관심종목으로 옮기지 않아요. (옮기려면 [편출])\n성적표에는 오늘 종가로 남아요 — 지난 달 성적표는 그대로예요.' : ''}\n\n그래도 삭제할까요?`)) return;
+      b.disabled = true; say(`${nm} 삭제 중…`); await wDel(k, code); say(`${WL[k].nm}에서 ${nm} 삭제함`);
     } else if (b.dataset.wa === 'out') {
       if (!confirm(`${nm} 을(를) 편출합니다.\n관심종목으로 이동합니다.\n(편입 성적은 오늘 종가로 성적표에 남아요)`)) return;
       b.disabled = true; say(`${nm} 옮기는 중…`);

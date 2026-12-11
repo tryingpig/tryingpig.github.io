@@ -802,13 +802,14 @@ function renderWatchScore() {
   };
   // 시장 수익률 = 각 종목과 같은 구간·같은 시장 지수 수익률의 평균 → 시장 대비 = 월별 수익률 - 시장 수익률 (12-11 사용자: 칸 순서 월별·시장·대비)
   const stat = rs => { const xs = rs.filter(q => q.x != null); return {n: rs.length, r: avg(rs.map(q => q.r)), mr: avg(xs.map(q => q.mr)), x: avg(xs.map(q => q.x)),
+    bn: xs.filter(q => q.x > 0).length, bt: xs.length,
     beat: xs.length ? Math.round(100 * xs.filter(q => q.x > 0).length / xs.length) : null}; };
   const months = group(d => d.slice(0, 7));
   const mk = Object.keys(months).sort((a, b) => b.localeCompare(a));
   const ys = [...new Set(mk.map(m => m.slice(0, 4)))];
   const cells = v => `<td>${pv(v.r, '%')}</td><td>${pv(v.mr, '%')}</td><td>${pv(v.x, '%p')}</td>`;
   const row = (lab, rs) => { const v = stat(rs), sold = rs.filter(q => q.sold).length;
-    return `<tr><th>${lab}</th><td>${v.n}종목 <small>보유 ${v.n - sold} · 뺀 ${sold}</small></td>${cells(v)}<td>${v.beat == null ? '-' : v.beat + '%'}</td></tr>`; };
+    return `<tr><th>${lab}</th><td>${v.n}종목 <small>보유 ${v.n - sold} · 뺀 ${sold}</small></td>${cells(v)}<td>${v.beat == null ? '-' : `${v.bn}/${v.bt}종목 <small>(${v.beat}%)</small>`}</td></tr>`; };   // 시장보다 오른 종목 '5/8종목 (63%)' (12-11 사용자)
   const nowM = kstNow().slice(0, 7);
   let body = '';
   // 해마다 달 줄 밑에 줄 긋고 합계(달 수익률을 더함)·월평균(합계 ÷ 달 수) (12-11 사용자)
@@ -826,7 +827,7 @@ function renderWatchScore() {
   box.innerHTML = `<section class="ws">
     <h3 class="ws-h">선택 성적표 <small>편입한 다음 거래일 시가에 사고, 뺀 날 종가에 판 것으로 · 보유 중은 지금 값까지 · 달마다 그 달 수익률(전달 마지막 종가부터)</small></h3>
     <p class="ws-all">지금까지 고른 <b>${pos.length}종목</b> <small>보유 ${pos.filter(q => q.open).length} · 뺀 ${shut.length}${buyWait ? ` · 매수 대기 ${buyWait}` : ''}${sellWait ? ` · 계산 대기 ${sellWait}` : ''}</small></p>
-    <div class="tbl-wrap"><table class="ws-t"><thead><tr><th>달</th><th>그 달 종목</th><th title="그 달 보유한 종목들의 그 달 수익률 평균">월별 수익률</th><th title="각 종목과 같은 기간 코스피·코스닥 지수 수익률 평균">시장 수익률</th><th>시장 대비</th><th title="그 달 시장보다 많이 오른 종목 비율">이긴 비율</th></tr></thead><tbody>${body}</tbody></table></div>
+    <div class="tbl-wrap"><table class="ws-t"><thead><tr><th>달</th><th>그 달 종목</th><th title="그 달 보유한 종목들의 그 달 수익률 평균">월별 수익률</th><th title="각 종목과 같은 기간 코스피·코스닥 지수 수익률 평균">시장 수익률</th><th>시장 대비</th><th title="그 달 같은 기간 시장(코스피·코스닥)보다 더 오른 종목 수 / 그 달 종목 수">시장보다 오른 종목</th></tr></thead><tbody>${body}</tbody></table></div>
     ${gone.length ? `<details class="ws-gone"><summary>뺀 종목 ${gone.length}개</summary><ul>${gone.map(h =>
       `<li><span class="ws-nm">${esc(h.name)}</span><span class="ws-d">${dd(h.d0)} 시가 ${fmt(h.p0)} → ${dd(h.d1)} 종가 ${fmt(h.p1)}</span><span>${pv(h.r, '%')}</span><span>시장 대비 ${pv(h.x, '%p')}</span></li>`).join('')}</ul></details>` : ''}
     ${buyWait ? `<p class="ws-note">매수 대기 ${buyWait}종목은 편입한 다음 거래일 시가부터 계산해요</p>` : ''}

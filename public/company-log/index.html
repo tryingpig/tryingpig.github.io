@@ -845,9 +845,11 @@ document.addEventListener('click', e => { if (e.target.closest('.vw-back')) exit
 // ── 편입·관심 페이지에서 바로 넣고 빼기 (사용자 요청 12-07 '바로 저장') ──
 // 저장소의 목록 파일(data/watch.json · data/interest.json)을 GitHub API 로 바로 고친다 — 텔레그램 명령(tools/watch_cmd.py)과 같은 모양
 // (편입을 빼면 removed 칸에 뺀 날을 붙여 성적표로). 저장 전에 PC 에서 등록한 비밀번호를 묻는다(아래 wUnlock).
+// 편입 목록 [편출]=관심으로 이동(성적표에 남김) · 관심 목록 [편입]=편입으로 이동 · [빼기]=아예 삭제(성적표에도 안 남김) — 사용자 요청 12-11
 function wActs(V, w) {
-  return `<span class="w-act">${V.k === 'interest' && !WATCH.has(w.code) ? `<button type="button" data-wa="move" data-l="interest" data-c="${w.code}" title="관심에서 빼고 편입에 넣기">편입으로</button>` : ''}` +
-    `<button type="button" data-wa="del" data-l="${V.k}" data-c="${w.code}" title="${V.nm}에서 빼기">빼기</button></span>`;
+  const mv = V.k === 'interest' ? (!WATCH.has(w.code) ? `<button type="button" data-wa="move" data-l="interest" data-c="${w.code}" title="관심에서 빼고 편입종목으로 이동">편입</button>` : '')
+    : `<button type="button" data-wa="out" data-l="watch" data-c="${w.code}" title="편입에서 빼고 관심종목으로 이동">편출</button>`;
+  return `<span class="w-act">${mv}<button type="button" data-wa="del" data-l="${V.k}" data-c="${w.code}" title="${V.nm}에서 종목 삭제">빼기</button></span>`;
 }
 // 아이디·비밀번호 (사용자 요청 12-07 — 사용자가 PC 의 company_log_manage.json 으로 직접 관리): tools/write_lock.py 가
 // 사용자마다 확인용 값(PBKDF2-SHA256)만 data/wlock.json 에 올린다. 페이지는 넣은 아이디·비밀번호로 같은 계산을 해 맞는지만 본다.
@@ -942,10 +944,10 @@ async function wAdd(k, it) {
     `${WL[k].nm} 종목 추가: ${it.name} (페이지 · {who})`);
   await wApply(k, doc); return doc;
 }
-async function wDel(k, code) {
+async function wDel(k, code, hist = true) {      // hist=false: [빼기] 아예 삭제 — 성적표(removed)에도 안 남김 (12-11)
   const doc = await wSave(k, d => { const x = d.items.find(y => y.code === code); if (!x) return false;
-    if (WL[k].hist) (d.removed ||= []).push({...x, removed: wToday()}); d.items = d.items.filter(y => y.code !== code); },
-    `${WL[k].nm} 종목 제거: ${code} (페이지 · {who})`);
+    if (WL[k].hist && hist) (d.removed ||= []).push({...x, removed: wToday()}); d.items = d.items.filter(y => y.code !== code); },
+    `${WL[k].nm} 종목 ${hist ? '제거' : '삭제'}: ${code} (페이지 · {who})`);
   await wApply(k, doc); return doc;
 }
 // 이름표(data/universe.json, [코드, 이름, P|Q]) — 입력칸을 처음 누를 때 받음
@@ -979,7 +981,7 @@ document.querySelectorAll('.w-add').forEach(bar => {
   inp.addEventListener('blur', () => setTimeout(() => { sug.hidden = true; }, 150));
   btn.addEventListener('click', async () => { hits = uniFind(await uniLoad(), inp.value); go(hits[0]); });
 });
-// 줄의 [빼기] · [편입으로] — 줄 전체가 링크라 버튼은 링크 밖(li 안)에 둔다
+// 줄의 [빼기] · [편입] · [편출] — 줄 전체가 링크라 버튼은 링크 밖(li 안)에 둔다
 document.addEventListener('click', async e => {
   const b = e.target.closest('.w-act button'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
@@ -988,14 +990,21 @@ document.addEventListener('click', async e => {
   const say = (t, bad) => { if (box) { box.textContent = t; box.classList.toggle('bad', !!bad); } };
   try {
     if (b.dataset.wa === 'del') {
-      if (!confirm(`${nm} 을(를) ${WL[k].nm}에서 뺄까요?${WL[k].hist ? '\n(뺀 날 종가로 성적표에 남아요)' : ''}`)) return;
-      b.disabled = true; say(`${nm} 빼는 중…`); await wDel(k, code); say(`${WL[k].nm}에서 ${nm} 뺌`);
+      if (!confirm(`⚠️ ${nm} 종목을 ${WL[k].nm}에서 삭제합니다.${k === 'watch' ? '\n성적표에도 남지 않고, 관심종목으로도 옮기지 않아요.\n(관심으로 옮기려면 [편출]을 누르세요)' : ''}\n\n그래도 삭제할까요?`)) return;
+      b.disabled = true; say(`${nm} 삭제 중…`); await wDel(k, code, false); say(`${WL[k].nm}에서 ${nm} 삭제함`);
+    } else if (b.dataset.wa === 'out') {
+      if (!confirm(`${nm} 을(를) 편출합니다.\n관심종목으로 이동합니다.\n(편입 성적은 오늘 종가로 성적표에 남아요)`)) return;
+      b.disabled = true; say(`${nm} 옮기는 중…`);
+      const w = watchItems.find(x => x.code === code);
+      if (!INTEREST.has(code)) await wAdd('interest', {code, name: w?.name || nm, market: w?.market || null});
+      await wDel('watch', code);
+      say(`${nm} 편출 — 관심종목으로 이동함`);
     } else {
-      if (!confirm(`${nm} 을(를) 관심에서 빼고 편입에 넣을까요?\n(오늘 종가부터 성적을 매겨요)`)) return;
+      if (!confirm(`${nm} 을(를) 편입합니다.\n편입종목으로 이동합니다.\n(오늘 종가부터 성적을 매겨요)`)) return;
       b.disabled = true; say(`${nm} 옮기는 중…`);
       const w = intItems.find(x => x.code === code);
       await wAdd('watch', {code, name: w?.name || nm, market: w?.market || null}); await wDel('interest', code);
-      say(`${nm} 편입으로 옮김`);
+      say(`${nm} 편입 — 편입종목으로 이동함`);
     }
   } catch (er) { b.disabled = false; say(er.message, true); }
 }, true);

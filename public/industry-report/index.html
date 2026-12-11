@@ -44,7 +44,19 @@
   /* 12-09 산업 스터디 공유 → PDF: 보는 기기의 브라우저 인쇄로 만든다(저장소에 아무것도 안 쌓임). 근거·출처 칩·메뉴는 뺀다 */
   .il-pdf{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 14px;font:inherit;font-size:.86rem;font-weight:700;border:1px solid var(--sline);border-radius:99px;background:var(--sbg);color:var(--sfg);cursor:pointer}
   .il-pdf[disabled]{opacity:.6;cursor:wait}
+  /* 12-11 읽음 표시: 안 읽은 카드는 제목 앞 빨간 점. 읽음 기록은 Company Log 사용자 폴더(data/<dir>/il_read.json) */
+  :root{--ildot:#d23f37}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ildot:#e5615a}}
+  :root[data-theme="dark"]{--ildot:#e5615a}
+  #app details.topic.il-unread>summary .tname::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--ildot);margin:0 .4em .15em 0;vertical-align:middle}
+  .il-rd{margin:8px 0 0;font-size:.84rem;color:var(--smuted);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;line-height:1.5}
+  .il-rd b{color:var(--sfg)}
+  .il-rd .dot{display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--ildot);margin-right:.35em;vertical-align:middle}
+  .il-rd button{font:inherit;font-size:.8rem;padding:3px 11px;border:1px solid var(--sline);border-radius:99px;background:var(--sbg);color:var(--sfg);cursor:pointer}
+  .il-rd input{font:inherit;font-size:.84rem;padding:4px 10px;border:1px solid var(--sline);border-radius:99px;background:var(--sbg);color:var(--sfg);min-width:0;flex:1 1 12em}
+  .il-rd .warn{color:var(--ildot);font-weight:600}
   @media print{
+    .il-rd{display:none!important}
     @page{size:A4;margin:14mm 13mm}
     :root{color-scheme:light!important}
     html,body{background:#fff!important;color:#0b0b0c}
@@ -147,7 +159,135 @@
     if (window.IL_afterRender) window.IL_afterRender();
     sdTerms();
     studyPdfBtn();
+    rdInit(); rdPaint();
   }
+
+  // ── 카드 읽음 표시(2026-12-11 사용자 결정) ─────────────────────────────────────
+  // 사용자는 Company Log 와 같다(assets/cl-login.js · data/wlock.json). 같은 사이트라 그쪽에 로그인한 기기는 다시 안 묻는다.
+  // 기록은 Company Log 저장소의 사용자 폴더 data/<dir>/il_read.json 에 둔다(기기 사이 맞춤). 이 저장소(industry-report)에 쓰면
+  // 밤 발행(push)과 부딪히므로 쓰지 않는다. 카드를 펼치면 읽음, ⋯ 메뉴 [안 읽음으로]로 되돌림. 처음엔 전부 안 읽음.
+  // 읽을 때마다 커밋하지 않고 모았다가 1분 뒤(또는 화면을 떠날 때) 한 번에 저장. 못 보낸 것은 이 기기에 남겨 다음에 보낸다.
+  // 카드 열쇠 = 카드 이름 + 한 줄 요약의 해시 → 날짜 쪽에 다시 나와도 같은 카드, 정리판으로 다시 쓰이면 새 카드(안 읽음).
+  var RD = { me: null, doc: {}, pend: {}, sha: null, timer: null, busy: false, need: false, started: false, ready: false };
+  var CL = "https://api.github.com/repos/tryingpig/company-log/contents/";
+  function rdH(s) {                          // cyrb53 → 36진 문자열
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0, c; i < s.length; i++) { c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+  function rdKey(d) {
+    var s = d.querySelector(":scope > summary"); if (!s) return null;
+    var t = s.querySelector(".tname"), o = s.querySelector(".one");
+    var txt = ((t ? t.textContent : "") + "|" + (o ? o.textContent : "")).replace(/\s+/g, " ").trim();
+    return txt.length > 1 ? rdH(txt) : null;
+  }
+  function rdLs(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+  function rdPath() { return "data/" + (RD.me.dir ? RD.me.dir + "/" : "") + "il_read.json"; }
+  function rdRead(k) { var p = RD.pend[k] || RD.doc[k]; return !!(p && p[0] === 1); }
+  function rdB64(t) { var s = ""; new TextEncoder().encode(t).forEach(function (c) { s += String.fromCharCode(c); }); return btoa(s); }
+  function rdUnb64(t) { return new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, "")), function (c) { return c.charCodeAt(0); })); }
+  function rdGet(tok) {                      // → {r, sha} (없으면 빈 기록)
+    return fetch(CL + rdPath(), { headers: { "Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, cache: "no-store" })
+      .then(function (r) {
+        if (r.status === 404) return { r: {}, sha: null };
+        if (!r.ok) throw new Error("읽음 기록 " + r.status);
+        return r.json().then(function (j) { var d = {}; try { d = JSON.parse(rdUnb64(j.content)).r || {}; } catch (e) {} return { r: d, sha: j.sha }; });
+      });
+  }
+  function rdInit() {
+    if (RD.started) return; RD.started = true;
+    window.CL_WLOCK = "../company-log/data/wlock.json";
+    var a = document.createElement("script"); a.src = "../company-log/assets/cl-data.js?v=1";
+    a.onload = function () {
+      var b = document.createElement("script"); b.src = "../company-log/assets/cl-login.js?v=2";
+      b.onload = function () {
+        if (!window.CL_USER) return;
+        window.CL_USER.then(function (u) {
+          if (!u || !u.id) return;
+          // 사용자 목록을 못 읽으면 cl-login 은 폴더 ''(관리자 자리)로 넘어간다 → 남의 기록에 섞이지 않게 목록에서 다시 확인
+          return fetch(window.CL_WLOCK, { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (L) {
+            var x = L && L.users && L.users[u.id]; if (!x) return null;
+            return { id: u.id, dir: x.dir || "" };
+          });
+        }).then(function (u) {
+          if (!u) return;
+          RD.me = u;
+          RD.doc = rdLs("il_rd_doc:" + u.id) || {};      // 지난번 받아 둔 것부터 바로 그린다
+          RD.pend = rdLs("il_rd_pend:" + u.id) || {};
+          RD.ready = true;
+          (RD.q || []).forEach(function (x) { rdMark(x[0].filter(function (d) { return d.isConnected; }), x[1]); }); RD.q = null;
+          rdPaint();
+          return rdGet(getPat()).then(function (g) { RD.doc = g.r; RD.sha = g.sha; rdLs("il_rd_doc:" + u.id, g.r); rdPaint(); if (Object.keys(RD.pend).length) rdFlush(); });
+        }).catch(function () {});
+      };
+      document.head.appendChild(b);
+    };
+    document.head.appendChild(a);
+  }
+  function rdMark(cards, v) {
+    if (!RD.ready) { (RD.q = RD.q || []).push([cards, v]); return; }      // 로그인 확인 전에 펼친 카드(#카드 링크로 연 것 등)는 모아 뒀다가
+    var t = Math.floor(Date.now() / 1000), n = 0;
+    cards.forEach(function (d) { var k = rdKey(d); if (k && rdRead(k) !== v) { RD.pend[k] = [v ? 1 : 0, t]; n++; } });
+    if (!n) return;
+    rdLs("il_rd_pend:" + RD.me.id, RD.pend); rdPaint();
+    clearTimeout(RD.timer); RD.timer = setTimeout(rdFlush, 60000);
+  }
+  function rdFlush() {
+    clearTimeout(RD.timer);
+    if (!RD.ready || RD.busy || !Object.keys(RD.pend).length) return;
+    var tok = (function () { try { return localStorage.getItem("cl_write_pat") || getPat(); } catch (e) { return getPat(); } })();
+    var snap = RD.pend, tries = 0; RD.busy = true;
+    function once() {
+      return rdGet(tok).then(function (g) {
+        var m = g.r;
+        Object.keys(snap).forEach(function (k) { if (!m[k] || m[k][1] <= snap[k][1]) m[k] = snap[k]; });     // 기기마다 늦게 누른 쪽이 이긴다
+        var body = { message: "Industry Log 읽음 기록 (" + RD.me.id + ")", content: rdB64(JSON.stringify({ v: 1, updated: new Date().toISOString(), r: m })) };
+        if (g.sha) body.sha = g.sha;
+        return fetch(CL + rdPath(), { method: "PUT", headers: { "Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" }, body: JSON.stringify(body) })
+          .then(function (r) {
+            if (r.ok) {
+              RD.doc = m; RD.need = false;
+              Object.keys(snap).forEach(function (k) { if (RD.pend[k] === snap[k]) delete RD.pend[k]; });
+              rdLs("il_rd_doc:" + RD.me.id, m); rdLs("il_rd_pend:" + RD.me.id, RD.pend);
+              return;
+            }
+            if ((r.status === 409 || r.status === 422) && ++tries < 4) return once();      // 다른 기기가 그 사이 저장함 → 다시 읽어 합치기
+            if (r.status === 401 || r.status === 403 || r.status === 404) { RD.need = true; return; }
+            throw new Error("저장 " + r.status);
+          });
+      });
+    }
+    once().catch(function () {}).then(function () { RD.busy = false; rdPaint(); if (Object.keys(RD.pend).length && !RD.need) RD.timer = setTimeout(rdFlush, 60000); });
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") rdFlush(); });
+  function rdPaint() {
+    var app = $("app"), cards = [].slice.call(app.querySelectorAll("details.topic")), un = 0;
+    var w = app.querySelector("header.top .wrap"), line = app.querySelector(".il-rd");
+    if (!RD.ready || !cards.length) { if (line) line.remove(); return; }
+    cards.forEach(function (d) { var k = rdKey(d), r = !k || rdRead(k); d.classList.toggle("il-unread", !r); if (!r) un++; });
+    if (!w) return;
+    if (!line) { line = document.createElement("p"); line.className = "il-rd"; w.appendChild(line); }
+    var h = un ? "<span><span class='dot'></span>안 읽은 카드 <b>" + un + "</b>장</span><button type='button' data-rd='all'>이 쪽 모두 읽음</button>" : "<span>이 쪽 카드는 다 읽었어요</span>";
+    h += "<span>· " + esc(RD.me.id) + "</span>";
+    if (RD.need) h += "<span class='warn'>읽음 기록을 저장하려면 쓰기 토큰이 필요해요</span><input type='password' data-rd='tok' placeholder='Company Log 쓰기 토큰' autocomplete='off' spellcheck='false'><button type='button' data-rd='save'>저장</button>";
+    if (line.getAttribute("data-h") !== h) { line.innerHTML = h; line.setAttribute("data-h", h); }
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".il-rd [data-rd]"); if (!b) return;
+    var f = b.getAttribute("data-rd");
+    if (f === "all") {
+      var l = [].slice.call($("app").querySelectorAll("details.topic.il-unread"));
+      if (l.length && confirm("이 쪽 안 읽은 카드 " + l.length + "장을 모두 읽음으로 할까요?")) { rdMark(l, true); rdFlush(); }
+    } else if (f === "save") {
+      var v = (b.parentNode.querySelector("[data-rd=tok]") || {}).value || "";
+      v = v.trim(); if (!/^[\x21-\x7e]{20,}$/.test(v)) return;
+      try { localStorage.setItem("cl_write_pat", v); } catch (er) {}
+      RD.need = false; rdPaint(); rdFlush();
+    }
+  });
+  window.IL_rdMark = rdMark; window.IL_rdFlush = rdFlush;
 
   // ── 산업 스터디 공유 → PDF(12-09) ── 스터디 쪽(study-*.html) 제목 아래 버튼. 그림을 다 받은 뒤 밝은 화면으로 바꿔 인쇄 창을 연다.
   //   폰: 인쇄 창에서 'PDF로 저장'(안드로이드) / 공유 아이콘(아이폰) → 텔레그램 등. 파일 이름은 쪽 제목_날짜.
@@ -229,7 +369,7 @@
   // 오른쪽 아래 ⋯ → (펼친 카드를 보고 있을 때만) 공유 · 접기 / 위로 (12-09 사용자: 순서 공유→접기→위로, 아이콘은 글자 왼쪽). 카드 안의 원래 공유·접기 줄은 숨긴다(#app details .acts).
   (function () {
     var w = document.createElement("div"); w.id = "fab"; w.hidden = true;
-    w.innerHTML = "<div class='fab-m' hidden><button type='button' data-f='share'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 15V3'/><path d='M7 8l5-5 5 5'/><path d='M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/></svg>공유</button><button type='button' data-f='fold'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 15l6-6 6 6'/></svg>접기</button><button type='button' data-f='top'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 4h14'/><path d='M12 20V9'/><path d='M7 13l5-5 5 5'/></svg>위로</button></div>" +
+    w.innerHTML = "<div class='fab-m' hidden><button type='button' data-f='share'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 15V3'/><path d='M7 8l5-5 5 5'/><path d='M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/></svg>공유</button><button type='button' data-f='fold'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 15l6-6 6 6'/></svg>접기</button><button type='button' data-f='unread'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='4' fill='currentColor' stroke='none'/></svg>안 읽음으로</button><button type='button' data-f='top'><svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M5 4h14'/><path d='M12 20V9'/><path d='M7 13l5-5 5 5'/></svg>위로</button></div>" +
       "<button type='button' class='fab-b' aria-label='메뉴: 위로·공유·접기' aria-expanded='false'>⋯</button>";
     document.body.appendChild(w);
     var m = w.querySelector(".fab-m"), b = w.querySelector(".fab-b");
@@ -245,6 +385,7 @@
     b.addEventListener("click", function () {
       if (!m.hidden) { close(); return; }
       var c = card(), st = document.body.classList.contains("il-study"); m.querySelector("[data-f=share]").hidden = !c && !st; m.querySelector("[data-f=fold]").hidden = !c;
+      m.querySelector("[data-f=unread]").hidden = !c || !window.IL_rdMark || c.classList.contains("il-unread") || !document.querySelector(".il-rd");
       m.hidden = false; b.textContent = "✕"; b.setAttribute("aria-expanded", "true");
     });
     m.addEventListener("click", function (e) {
@@ -254,6 +395,7 @@
       else if (c && f === "share") { if (window.ILShare) window.ILShare(c); }
       else if (f === "share" && window.IL_studyPdf) window.IL_studyPdf();
       else if (c && f === "fold") { c.open = false; c.scrollIntoView({ block: "start" }); sync(); }
+      else if (c && f === "unread") { c.open = false; window.IL_rdMark([c], false); c.scrollIntoView({ block: "start" }); sync(); }   // 접은 채로 빨간 점
     });
     document.addEventListener("click", function (e) { if (!m.hidden && !w.contains(e.target)) close(); });
     document.addEventListener("toggle", function () { sync(); }, true);
@@ -282,6 +424,7 @@
   // 카드 하나를 펼치면 다른 카드는 접는다. 위쪽 카드가 접혀 화면이 밀리지 않게 펼친 카드 자리를 유지한다.
   $("app").addEventListener("toggle", function (e) {
     var t = e.target; if (!t.matches || !t.matches("details.topic") || !t.open) return;
+    rdMark([t], true);                     // 12-11: 펼치면 읽음
     var y = t.getBoundingClientRect().top, n = 0;
     $("app").querySelectorAll("details.topic[open]").forEach(function (o) { if (o !== t && !o.contains(t) && !t.contains(o)) { o.open = false; n++; } });
     if (n) window.scrollBy(0, t.getBoundingClientRect().top - y);

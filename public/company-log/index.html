@@ -758,39 +758,73 @@ function renderList(V) {
 let watchDocUpd = '', watchRemoved = [], watchHist = null;
 // 선택 성적표 (사용자 요청 11-27): 지금 보유(지금 종가까지) + 뺀 종목(뺀 날 종가로 고정, tools/watch_hist.py)을 합쳐
 // ① 종합 한 줄 ② 추가한 달별 표(기록이 해를 넘기면 연도 줄도) ③ 뺀 종목 목록(접힘). 평균은 같은 금액씩 샀다고 본 단순 평균
+// 선택 성적표 (사용자 규칙 12-11): 편입한 날 다음 거래일 **시가**에 사고, 뺀 날 **종가**에 판 것으로 계산.
+// 달마다 그 달 수익률 — 그 달 처음 값(산 날 시가 또는 전달 마지막 거래일 종가) → 그 달 마지막 값(달 마지막 거래일 종가·판 날 종가·지금 값).
+// 지나간 달은 지난 종가로만 계산하니 바뀌지 않는다. 지수(코스피·코스닥)도 같은 구간(산 날은 지수 시가).
+// 뺀 종목은 PC(tools/watch_hist.py)가 같은 규칙으로 pts([날짜, 값, 지수]...)를 고정해 둔다.
+let IDXB = {};
+function posPts(w) {                    // 보유 중 종목 → pts, 아직 안 샀으면(편입한 다음 거래일 전) null
+  const b = watchPx[w.code]; if (!b?.length || !w.added) return null;
+  const i0 = b.findIndex(x => x.d > w.added); if (i0 < 0) return null;
+  const ix = IDXB[w.market];
+  const ic = d => { if (!ix) return null; let v = null; for (const q of ix) { if (q.d > d) break; v = q.c; } return v; };
+  const pts = [[b[i0].d, b[i0].o || b[i0].c, ix?.find(q => q.d === b[i0].d)?.o ?? null]];
+  for (let j = i0; j < b.length - 1; j++) if (b[j].d.slice(0, 7) !== b[j + 1].d.slice(0, 7)) pts.push([b[j].d, b[j].c, ic(b[j].d)]);
+  const cur = b[b.length - 1]; pts.push([cur.d, cur.c, ic(cur.d)]);
+  return pts;
+}
 function renderWatchScore() {
   const box = document.getElementById('watchScore'); if (!box) return;
-  const open = watchItems.map(w => ({w, v: watchRet(w)})).filter(q => q.v).map(({w, v}) => ({name: w.name, code: w.code, added: w.added, r: v.r, x: v.x, open: true}));
-  const shut = (watchHist?.items || []).map(h => ({...h, open: false}));
-  const wait = watchRemoved.filter(x => !shut.some(h => h.code === x.code && h.added === x.added && h.removed === x.removed)).length;
-  const all = [...open, ...shut];
-  if (!shut.length && !wait) { box.innerHTML = ''; return; }
+  const hist = watchHist?.items || [];
+  const open = watchItems.map(w => ({name: w.name, code: w.code, added: w.added, pts: posPts(w), open: true}));
+  const buyWait = open.filter(q => !q.pts).length;                      // 편입했지만 아직 다음 거래일 시가 전
+  const shut = hist.filter(h => h.pts?.length >= 2).map(h => ({...h, open: false}));
+  const sellWait = watchRemoved.filter(x => !hist.some(h => h.code === x.code && h.added === x.added && h.removed === x.removed && (h.pts || h.skip))).length;
+  if (!shut.length && !sellWait) { box.innerHTML = ''; return; }
+  const pos = [...open.filter(q => q.pts), ...shut];
   const avg = a => a.length ? a.reduce((t, v) => t + v, 0) / a.length : null;
   const pv = (n, u) => n == null ? '-' : `<b class="${n > 0 ? 'pos' : n < 0 ? 'neg' : ''}">${sg(n)}${u}</b>`;
+  // 구간별 수익률을 key(달·해)로 묶어 종목마다 곱해 쌓는다 → {key: [{r, x, open, sold}]}
+  const group = kf => {
+    const out = {};
+    pos.forEach(q => {
+      const acc = {};
+      for (let i = 1; i < q.pts.length; i++) {
+        const [d0, p0, m0] = q.pts[i - 1], [d1, p1, m1] = q.pts[i], k = kf(d1);
+        const a = acc[k] ||= {g: 1, gm: 1, last: i};
+        a.g *= p1 / p0; a.gm = a.gm != null && m0 && m1 ? a.gm * m1 / m0 : null; a.last = i;
+      }
+      for (const k in acc) { const a = acc[k], r = (a.g - 1) * 100;
+        (out[k] ||= []).push({r, x: a.gm == null ? null : r - (a.gm - 1) * 100, sold: !q.open && a.last === q.pts.length - 1}); }
+    });
+    return out;
+  };
   const stat = rs => { const xs = rs.filter(q => q.x != null); return {n: rs.length, r: avg(rs.map(q => q.r)), x: avg(xs.map(q => q.x)),
     beat: xs.length ? Math.round(100 * xs.filter(q => q.x > 0).length / xs.length) : null}; };
-  const t = stat(all);
-  const months = {};
-  all.forEach(q => (months[q.added.slice(0, 7)] ||= []).push(q));
+  const tot = group(() => 'all').all || [];
+  const t = stat(tot);
+  const months = group(d => d.slice(0, 7)), years = group(d => d.slice(0, 4));
   const mk = Object.keys(months).sort((a, b) => b.localeCompare(a));
-  const years = [...new Set(mk.map(m => m.slice(0, 4)))];
-  const row = (lab, rs, cls = '') => { const v = stat(rs), o = rs.filter(q => q.open).length;
-    return `<tr class="${cls}"><th>${lab}</th><td>${v.n}종목 <small>보유 ${o} · 뺀 ${v.n - o}</small></td><td>${pv(v.r, '%')}</td><td>${pv(v.x, '%p')}</td><td>${v.beat == null ? '-' : v.beat + '%'}</td></tr>`; };
+  const ys = Object.keys(years).sort((a, b) => b.localeCompare(a));
+  const row = (lab, rs, cls = '') => { const v = stat(rs), sold = rs.filter(q => q.sold).length;
+    return `<tr class="${cls}"><th>${lab}</th><td>${v.n}종목 <small>보유 ${v.n - sold} · 뺀 ${sold}</small></td><td>${pv(v.r, '%')}</td><td>${pv(v.x, '%p')}</td><td>${v.beat == null ? '-' : v.beat + '%'}</td></tr>`; };
+  const nowM = kstNow().slice(0, 7);
   let body = '';
-  years.forEach(y => {
-    if (years.length > 1) body += row(`${y}년`, all.filter(q => q.added.startsWith(y)), 'ws-y');
-    mk.filter(m => m.startsWith(y)).forEach(m => { body += row(`${+m.slice(5)}월`, months[m]); });
+  ys.forEach(y => {
+    if (ys.length > 1) body += row(`${y}년`, years[y], 'ws-y');
+    mk.filter(m => m.startsWith(y)).forEach(m => { body += row(`${+m.slice(5)}월${m === nowM ? ' <small>진행 중</small>' : ''}`, months[m]); });
   });
   const dd = d => d.slice(5).replace('-', '.');
   const gone = [...shut].sort((a, b) => b.removed.localeCompare(a.removed));
   box.innerHTML = `<section class="ws">
-    <h3 class="ws-h">선택 성적표 <small>뺀 종목은 뺀 날 종가에 판 것으로, 보유 중인 종목은 지금 종가까지</small></h3>
-    <p class="ws-all">지금까지 고른 <b>${t.n}종목</b> <small>보유 ${open.length} · 뺀 ${shut.length}${wait ? ` · 계산 대기 ${wait}` : ''}</small>
-      <span>평균 ${pv(t.r, '%')} · 시장 대비 ${pv(t.x, '%p')} · 시장 이긴 비율 <b>${t.beat == null ? '-' : t.beat + '%'}</b></span></p>
-    <div class="tbl-wrap"><table class="ws-t"><thead><tr><th>추가한 달</th><th>고른 종목</th><th>평균</th><th>시장 대비</th><th title="시장 대비가 플러스인 종목 비율">이긴 비율</th></tr></thead><tbody>${body}</tbody></table></div>
+    <h3 class="ws-h">선택 성적표 <small>편입한 다음 거래일 시가에 사고, 뺀 날 종가에 판 것으로 · 보유 중은 지금 값까지 · 달마다 그 달 수익률(전달 마지막 종가부터)</small></h3>
+    <p class="ws-all">지금까지 고른 <b>${t.n}종목</b> <small>보유 ${pos.filter(q => q.open).length} · 뺀 ${shut.length}${buyWait ? ` · 매수 대기 ${buyWait}` : ''}${sellWait ? ` · 계산 대기 ${sellWait}` : ''}</small>
+      <span>산 날부터 평균 ${pv(t.r, '%')} · 시장 대비 ${pv(t.x, '%p')} · 시장 이긴 비율 <b>${t.beat == null ? '-' : t.beat + '%'}</b></span></p>
+    <div class="tbl-wrap"><table class="ws-t"><thead><tr><th>달</th><th>그 달 종목</th><th>그 달 평균</th><th>시장 대비</th><th title="시장 대비가 플러스인 종목 비율">이긴 비율</th></tr></thead><tbody>${body}</tbody></table></div>
     ${gone.length ? `<details class="ws-gone"><summary>뺀 종목 ${gone.length}개</summary><ul>${gone.map(h =>
-      `<li><span class="ws-nm">${esc(h.name)}</span><span class="ws-d">${dd(h.d0)} ${fmt(h.p0)} → ${dd(h.d1)} ${fmt(h.p1)}</span><span>${pv(h.r, '%')}</span><span>시장 대비 ${pv(h.x, '%p')}</span></li>`).join('')}</ul></details>` : ''}
-    ${wait ? `<p class="ws-note">오늘 뺀 종목은 장 마감 뒤 저녁 갱신에서 뺀 날 종가로 계산해요</p>` : ''}
+      `<li><span class="ws-nm">${esc(h.name)}</span><span class="ws-d">${dd(h.d0)} 시가 ${fmt(h.p0)} → ${dd(h.d1)} 종가 ${fmt(h.p1)}</span><span>${pv(h.r, '%')}</span><span>시장 대비 ${pv(h.x, '%p')}</span></li>`).join('')}</ul></details>` : ''}
+    ${buyWait ? `<p class="ws-note">매수 대기 ${buyWait}종목은 편입한 다음 거래일 시가부터 계산해요</p>` : ''}
+    ${sellWait ? `<p class="ws-note">오늘 뺀 종목은 장 마감 뒤 갱신에서 뺀 날 종가로 계산해요</p>` : ''}
   </section>`;
 }
 // 사용자마다 따로 (12-07): 로그인한 사용자 폴더(data/<dir>/)의 목록 — 주 사용자는 dir '' 이라 예전 자리 그대로
@@ -813,9 +847,11 @@ async function loadLists(dir) {
   const j = u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
   const [mk, hist] = await Promise.all([j('data/market.json'), j(up('watch_hist.json')), ...both.map(async w => {
     const d = (await j(`data/stocks/${w.code}.json`)) || (watchChart[w.code] ? await j(`data/charts/${w.code}.json`) : null);
-    if (d?.prices?.length) watchPx[w.code] = d.prices.map(b => ({d: b.d, c: b.c}));
+    if (d?.prices?.length) watchPx[w.code] = d.prices.map(b => ({d: b.d, o: b.o, c: b.c}));
   })]);
   MKT = mk; watchHist = hist; renderWatch(); renderWatchScore();
+  if (!IDXB.KOSPI) Promise.all(['KOSPI', 'KOSDAQ'].map(m => j(`data/idx/${m}.json`))).then(([a, b]) => {     // 선택 성적표: 지수도 산 날 시가부터 (12-11)
+    IDXB = {KOSPI: a?.prices || null, KOSDAQ: b?.prices || null}; renderWatchScore(); });
 }
 CL_USER.then(u => { ME = u || ME;
   WL.watch.path = upath('watch.json'); WL.interest.path = upath('interest.json');
@@ -933,7 +969,7 @@ async function wApply(k, doc) {          // 저장한 목록을 화면에 바로
   await Promise.all(doc.items.filter(w => !(w.code in watchChart)).map(async w => {
     watchChart[w.code] = await fetch(`data/charts/${w.code}.json`, {method: 'HEAD', cache: 'no-cache'}).then(r => r.ok).catch(() => false);
     const d = (await j(`data/stocks/${w.code}.json`)) || (watchChart[w.code] ? await j(`data/charts/${w.code}.json`) : null);
-    if (d?.prices?.length) watchPx[w.code] = d.prices.map(b => ({d: b.d, c: b.c}));
+    if (d?.prices?.length) watchPx[w.code] = d.prices.map(b => ({d: b.d, o: b.o, c: b.c}));
   }));
   renderWatch(); renderWatchScore(); if (stocks.length) render();
 }

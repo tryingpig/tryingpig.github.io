@@ -1778,7 +1778,11 @@ body.t3 .legend { column-gap: 12px; }
 #watchScore .ws-gone .ws-nm { font-weight: 700; min-width: 7em; }
 #watchScore .ws-gone .ws-d { color: var(--muted); }
 #watchScore .ws-note { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
-#watchScore .ws-t { max-width: 640px; }
+#watchScore .ws-t { max-width: 780px; }
+/* 해마다 합계·월평균 줄 — 달 줄 밑에 굵은 선 (12-11) */
+#watchScore .ws-t tr.ws-sum th, #watchScore .ws-t tr.ws-sum td { border-top: 2px solid var(--text-2); font-weight: 700; }
+#watchScore .ws-t tr.ws-avg th, #watchScore .ws-t tr.ws-avg td { font-weight: 700; background: color-mix(in srgb, var(--text) 5%, transparent); }
+#watchScore .ws-t tr.ws-sum small, #watchScore .ws-t tr.ws-avg small { font-weight: 400; color: var(--muted); margin-left: 4px; }
 #watchScore .ws-t thead th:nth-child(2) { text-align: left; }
 @media (max-width: 560px) {
   #watchScore .ws { padding: 14px 12px; }

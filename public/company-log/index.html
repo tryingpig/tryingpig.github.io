@@ -725,7 +725,7 @@ function renderList(V) {
   if (!box) return;
   document.getElementById(V.tn).textContent = watchItems.length || '';
   if (!watchItems.length) {
-    box.innerHTML = `<div class="panel"><ul class="list"><li class="empty">아직 ${V.nm} 종목이 없어요 — 위 칸에서 넣거나 소곤소곤 방에서 ${V.cmd} 종목명</li></ul></div>`;
+    box.innerHTML = `<div class="panel"><ul class="list"><li class="empty">아직 ${V.nm} 종목이 없어요 — 위 칸에서 넣어 주세요</li></ul></div>`;
     document.getElementById(V.sub).textContent = '';
     return;
   }

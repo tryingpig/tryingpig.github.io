@@ -241,3 +241,8 @@ tr.go-row{cursor:pointer}
 footer{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
 footer button{font:inherit;font-size:12.5px;background:none;border:0;color:var(--text);cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){.flow path,.pick .car{transition:none}}
+/* 설명 확인 필요(주 1회 코드 지문 비교) — 운영 상태 색과 겹치지 않게 중립 (12-12) */
+.pill.doc{background:transparent;color:var(--text-2);border:1px solid var(--chip-line)}
+.drift{margin-top:14px;padding:10px 12px;border:1px dashed var(--chip-line);border-radius:10px;font-size:13px;color:var(--text-2)}
+.drift b{color:var(--text)}
+.drift ul{margin:6px 0 0;padding:0;list-style:none;font-size:12px}

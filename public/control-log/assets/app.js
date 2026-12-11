@@ -151,11 +151,19 @@
         '<button type="button" class="go" data-tab="' + esc(t.tab) + '">보기</button>' +
         '<span class="why">' + esc(t.w) + '</span></li>';
     }).join('') : '<li><b>모두 정상입니다.</b></li>';
+    // 설명 확인 필요(주 1회 비교) — 운영 상태와 별개라 확인 필요 수에는 넣지 않음 (12-12)
+    var dr = ag.filter(function (a) { return a.drift; });
+    $('#todo').innerHTML += dr.map(function (a) {
+      return '<li><span class="pill doc">설명</span><b>' + esc(a.name) + '</b>' +
+        '<button type="button" class="go" data-tab="a/' + esc(a.id) + '">보기</button>' +
+        '<span class="why">' + fmtD(a.drift.since) + ' 이후 코드가 바뀜 · ' + esc(a.drift.files.slice(0, 3).join(', ')) +
+        (a.drift.files.length + a.drift.more > 3 ? ' 외 ' + (a.drift.files.length + a.drift.more - 3) + '개' : '') + '</span></li>';
+    }).join('');
 
     renderFilters(); renderFlow(); renderTable(); renderCands(); renderWatch();
     var s = D.sources;
     $('#foot').innerHTML = '출처: 작업 스케줄러 ' + s.tasks + '개 · 오케스트레이터 등록부 ' + s.registry + '개 · 출석부 ' + s.sent +
-      '개 · 폴더 ' + s.folders + '개 · catalog/agents.json. PC 가 2시간마다 갱신합니다. 비밀값과 chat_id 는 싣지 않습니다. ' +
+      '개 · 폴더 ' + s.folders + '개 · catalog/agents.json. PC 가 2시간마다 갱신합니다(설명 확인 비교는 주 1회' + (D.drift_checked ? ', 마지막 ' + fmtD(D.drift_checked) : '') + '). 비밀값과 chat_id 는 싣지 않습니다. ' +
       (window.CTL_resetToken ? '<button type="button" id="resetTok">이 기기의 토큰 바꾸기</button>' : '');
     var rt = $('#resetTok'); if (rt) rt.addEventListener('click', function () { window.CTL_resetToken(); });
   }
@@ -309,11 +317,13 @@
         '<span class="ac-sum">' + esc(h.summary || a.when || '') + '</span>' +
         (prob ? '<span class="note">' + esc(prob) + '</span>' : '') +
         '<span class="ac-meta"><span>' + esc(a.when) + '</span>' + (lastText(a) ? '<span>마지막 ' + esc(lastText(a)) + '</span>' : '') +
-        (s !== 'ok' && s !== 'check' ? '<span class="pill ' + s + '">' + STATUS[s] + '</span>' : '') + '</span></a>';
+        (s !== 'ok' && s !== 'check' ? '<span class="pill ' + s + '">' + STATUS[s] + '</span>' : '') +
+        (a.drift ? '<span class="pill doc">설명 확인</span>' : '') + '</span></a>';
     }).join('') || '<p class="empty">조건에 맞는 에이전트가 없습니다.</p>';
   }
 
   /* ── 에이전트 상세 (#a/<id>) ── */
+  function fmtD(t) { return t ? t.slice(5, 10).replace('-', '-') : ''; }
   function renderAgent(id) {
     var a = D.agents.filter(function (x) { return x.id === id; })[0]; if (!a) return;
     var s = st(a), h = a.how || {};
@@ -355,7 +365,10 @@
     cards.push(card('지금 상태',
       '<p class="big"><span class="pill ' + s + '">' + STATUS[s] + '</span>' + (live ? ' <span class="sub">' + esc(live) + '</span>' : '') + '</p>' +
       (msgs.length ? '<ul class="msgs">' + msgs.join('') + '</ul>' : '<p class="muted">걸린 문제가 없습니다.</p>') +
-      (h.gotcha ? '<h3>알아둘 점</h3><p>' + esc(h.gotcha) + '</p>' : '')));
+      (h.gotcha ? '<h3>알아둘 점</h3><p>' + esc(h.gotcha) + '</p>' : '') +
+      (a.drift ? '<div class="drift"><b>설명 확인 필요</b> — ' + fmtD(a.drift.since) + '에 설명을 맞춘 뒤 코드가 바뀌었습니다. 위 설명이 지금과 다를 수 있어요.' +
+        '<ul class="plain mono">' + a.drift.files.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') +
+        (a.drift.more ? '<li>외 ' + a.drift.more + '개</li>' : '') + '</ul></div>' : '')));
 
     $('#pane-agent').innerHTML =
       '<button type="button" class="back" id="backBtn">← 에이전트 목록</button>' +

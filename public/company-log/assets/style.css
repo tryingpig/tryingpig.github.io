@@ -2351,3 +2351,14 @@ a.cyp-ix:hover .cyp-go { color: var(--text); }
 .adm-t .adm-gb { padding: 3px 12px; font: inherit; font-size: 12.5px; font-weight: 600; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); color: var(--muted); cursor: pointer; }
 .adm-t .adm-gb.on { background: var(--text); border-color: var(--text); color: var(--bg); }
 .adm-t .adm-gb:disabled { opacity: .5; }
+/* 수익률 게임: 선택 이유 · 상금 · 미국 표시 (12-11) */
+#pane-game .gm-slot { flex-wrap: wrap; }
+#pane-game .gm-wy { flex: 1 1 100%; margin-left: 46px; box-sizing: border-box; padding: 7px 12px; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); min-width: 0; width: calc(100% - 46px); }
+#pane-game .gm-tot { text-align: right; }
+#pane-game .gm-pz { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+#pane-game .gm-det .gm-pz { display: inline; }
+#pane-game .gm-us { margin-left: 3px; font-size: 10.5px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+#pane-game .gm-why { grid-column: 2 / -1; font-size: 12.5px; color: var(--text-2); }
+#pane-game .gm-why > summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+#pane-game .gm-why ul { margin: 4px 0 0; padding-left: 16px; }
+#pane-game .gm-why li { margin: 2px 0; }

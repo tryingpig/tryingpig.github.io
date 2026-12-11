@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261211j">
+<link rel="stylesheet" href="assets/style.css?v=20261211k">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -332,8 +332,8 @@
   <!-- 수익률 게임 (사용자 요청 12-11) — 월 시가 → 금 종가, 롱 3 + 숏 1. 입력 금 15:30 ~ 월 09:00. 계산은 PC tools/game.py → data/game/board.json -->
   <div role="tabpanel" id="pane-game" aria-labelledby="tab-game" hidden>
     <div class="mk-hd"><p class="mk-eb" id="gmSub"></p><h2 class="mk-h1">수익률 게임</h2>
-      <p class="mk-lead">월요일 시가에 사서 금요일 종가에 판다고 보고 겨뤄요. 롱 3종목 + 숏 1종목을 같은 비중으로 — 점수는 4종목 수익률 평균(숏은 주가가 내리면 +). 롱 1·2는 국내, 롱 3·숏은 국내 또는 미국. 종목은 금요일 15:30부터 월요일 09:00 전까지만 넣을 수 있고, 안 넣으면 지난 주 종목을 이어 가요.</p></div>
-    <div class="chips gm-tabs" id="gmTabs"><button type="button" class="chip" data-gv="week" aria-pressed="true">이번 주</button><button type="button" class="chip" data-gv="players" aria-pressed="false">참여자</button><button type="button" class="chip" data-gv="past" aria-pressed="false">지난 주</button></div>
+      <p class="mk-lead">월요일 시가에 사서 금요일 종가에 판다고 보고 겨뤄요. LONG 3종목 + SHORT 1종목을 같은 비중으로 — 점수는 4종목 수익률 평균(SHORT는 주가가 내리면 +). LONG 1·2는 국내, LONG 3·SHORT는 국내 또는 미국. 종목은 금요일 15:30부터 월요일 09:00 전까지만 넣을 수 있고, 안 넣으면 지난 주 종목을 이어 가요.</p></div>
+    <div class="chips gm-tabs" id="gmTabs"><button type="button" class="chip" data-gv="week" aria-pressed="true">이번 주</button><button type="button" class="chip" data-gv="players" aria-pressed="false">참여자</button><button type="button" class="chip" data-gv="past" aria-pressed="false">과거 수익률</button></div>
     <div id="gmBody"></div>
   </div>
 
@@ -1081,7 +1081,7 @@ const GM_OK = CL_USER.then(async u => {
   return ok;
 }).catch(() => false);
 const GM = {board: null, mine: null, view: 'week', sel: [null, null, null, null], hits: [[], [], [], []], WHY: ['', '', '', ''], dirty: false, at: 0};
-const GM_LAB = ['롱 1', '롱 2', '롱 3', '숏'];
+const GM_LAB = ['LONG 1', 'LONG 2', 'LONG 3', 'SHORT'];
 const GM_US = i => i >= 2;               // 롱 3·숏 = 국내 또는 미국 (엑셀 규칙, 사용자 12-11) — 미국은 달러 기준, 미국 월 시가 → 금 종가
 let USU = null;
 const usLoad = () => USU ||= fetch('data/universe_us.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => []);
@@ -1134,8 +1134,11 @@ function gmRowsHtml(w) {
     <span class="gm-rk">${r.rank}</span>
     <span class="gm-id">${gmNm(r.id)}${r.id === ME.id ? ' <small class="gm-me">나</small>' : ''}${r.carried ? ` <small class="gm-cr" title="이 주에 새로 안 넣어 지난 주 종목을 이어 감${r.why && r.why !== '없음' ? ' (' + esc(r.why) + ')' : ''}">이어감</small>` : ''}</span>
     <span class="gm-tot">${gmP(r.total)}${r.prize != null ? `<small class="gm-pz">${r.prize > 0 ? '+' : ''}${r.prize.toLocaleString('ko-KR')}원</small>` : ''}</span>
-    <span class="gm-legs">${r.legs.map(l => `<span class="gm-leg${l.side === 'S' ? ' s' : ''}" title="${l.d0 ? `${gmMD(l.d0)} 시가 ${fmt(l.p0)} → ${gmMD(l.d1)} 종가 ${fmt(l.p1)}` : '이 주 거래 없음 — 0으로'}"><i>${l.side === 'S' ? '숏' : '롱'}</i>${esc(l.name)}${l.market === 'US' ? '<small class="gm-us">미국</small>' : ''} ${l.r == null ? '<small>거래 없음</small>' : l.side === 'S' ? `${gmP(l.r)}<small> → ${sg(l.pts)}</small>` : gmP(l.r)}</span>`).join('')}</span>
-    ${r.legs.some(l => l.why) ? `<details class="gm-why"><summary>선택 이유</summary><ul>${r.legs.filter(l => l.why).map(l => `<li><b>${l.side === 'S' ? '숏 ' : ''}${esc(l.name)}</b> ${esc(l.why)}</li>`).join('')}</ul></details>` : ''}
+    <div class="gm-legs">${r.legs.map(l => `<div class="gm-leg${l.side === 'S' ? ' s' : ''}" title="${l.d0 ? `${gmMD(l.d0)} 시가 ${fmt(l.p0)} → ${gmMD(l.d1)} 종가 ${fmt(l.p1)}` : '이 주 거래 없음 — 0으로'}">
+      <span class="gm-tag">${l.side === 'S' ? 'SHORT' : 'LONG'}</span>${l.market === 'US' ? '<span class="gm-us">미국</span>' : ''}
+      <span class="gm-ln">${esc(l.name)}</span>
+      <span class="gm-lr">${l.r == null ? '<small>거래 없음</small>' : gmP(l.r)}${l.side === 'S' && l.r != null ? `<small class="gm-sp">점수 ${sg(l.pts)}</small>` : ''}</span>
+      ${l.why ? `<span class="gm-lw" title="${esc(l.why)}">${esc(l.why)}</span>` : ''}</div>`).join('')}</div>
   </li>`).join('')}</ol>`;
 }
 function gmWeekHead(w) {
@@ -1158,7 +1161,7 @@ function gmMineHtml() {
     else GM.sel = [null, null, null, null];
   }
   return `<section class="gm-box"><h3 class="gm-h">${gmWk(st.target)} 내 종목 <small class="gm-open">입력 중 · ${gmMD(st.target)}(월) 09:00 마감</small></h3>
-    ${src ? `<p class="gm-note">${src}</p>` : '<p class="gm-note">롱 3종목, 숏 1종목을 골라 저장해요. 숏은 주가가 내리면 점수가 올라요. 롱 3·숏은 미국 종목도 돼요(달러 기준, 미국 월 시가 → 금 종가).</p>'}
+    ${src ? `<p class="gm-note">${src}</p>` : '<p class="gm-note">LONG 3종목, SHORT 1종목을 골라 저장해요. SHORT는 주가가 내리면 점수가 올라요. LONG 3·SHORT는 미국 종목도 돼요(달러 기준, 미국 월 시가 → 금 종가).</p>'}
     <div class="gm-slots">${GM_LAB.map((lab, i) => `<div class="gm-slot${i === 3 ? ' s' : ''}"><span class="gm-lab">${lab}</span><div class="gm-in"><input type="search" data-i="${i}" value="${esc(GM.sel[i]?.name || '')}" placeholder="${GM_US(i) ? '국내·미국 종목 이름·티커' : '국내 종목 이름·코드'}" autocomplete="off" spellcheck="false" aria-label="${lab} 종목"><ul class="w-sug gm-sug" role="listbox" hidden></ul></div><input type="text" class="gm-wy" data-i="${i}" value="${esc(GM.sel[i]?.why || '')}" maxlength="200" placeholder="선택 이유 (필수)" aria-label="${lab} 선택 이유"></div>`).join('')}</div>
     <div class="gm-act"><button type="button" class="gm-save">저장</button><span class="gm-msg" role="status"></span></div></section>`;
 }
@@ -1170,7 +1173,7 @@ function gmRender() {
   const live = B.weeks.find(w => !w.final), done = B.weeks.filter(w => w.final);
   if (GM.view === 'week') {
     const w = live || done[0];
-    body.innerHTML = gmMineHtml() + `<section class="gm-sec"><h3 class="gm-h">${live ? '이번 주 순위' : '지난 주 순위'}</h3>` +
+    body.innerHTML = gmMineHtml() + `<section class="gm-sec"><h3 class="gm-h">${live ? '이번 주 순위' : '직전 주 순위'}</h3>` +
       (w ? gmWeekHead(w) + gmRowsHtml(w) : '<p class="gm-note">아직 잠긴 주가 없어요. 첫 주(12/14 월) 09:00에 모두의 종목이 잠기고 공개돼요.</p>') + '</section>';
   } else if (GM.view === 'players') {
     const P = B.players || {}, cw = B.weeks[0];
@@ -1186,8 +1189,8 @@ function gmRender() {
         return `<tr class="gm-pr${id === ME.id ? ' me' : ''}" data-id="${esc(id)}"><th><button type="button" class="gm-pn" aria-expanded="false">${gmNm(id)}</button>${id === ME.id ? ' <small class="gm-me">나</small>' : ''}</th><td>${p.weeks}주</td><td>${p.wins ? p.wins + '번' : '-'}</td><td>${p.weeks ? gmP(p.cum) : '-'}</td><td>${gmP(p.avg)}</td><td>${wr(id)}</td><td>${r4(id)}</td><td>${p.weeks ? `<b class="${p.prize > 0 ? 'pos' : p.prize < 0 ? 'neg' : ''}">${p.prize > 0 ? '+' : ''}${(p.prize || 0).toLocaleString('ko-KR')}</b>` : '-'}</td><td>${r ? `${r.rank}위 ${gmP(r.total)}` : '-'}</td></tr>`;
       }).join('')}</tbody></table></div>` : '<p class="gm-note">아직 참여자가 없어요. 첫 주(12/14 월) 09:00에 잠긴 사람부터 나와요.</p>'}</section>`;
   } else {
-    body.innerHTML = done.length ? `<section class="gm-sec">${done.map((w, i) => `<details class="gm-past"${i ? '' : ' open'}><summary>${gmWk(w.w)} <small>${w.rows.length}명 · 1위 ${w.rows.filter(r => r.rank === 1).map(r => gmNm(r.id)).join(', ') || '-'}</small></summary>${gmWeekHead(w)}${gmRowsHtml(w)}</details>`).join('')}</section>`
-      : '<section class="gm-sec"><p class="gm-note">아직 끝난 주가 없어요. 금요일 장 마감 뒤 결과가 확정되면 여기 쌓여요.</p></section>';
+    body.innerHTML = done.length ? `<section class="gm-sec"><p class="gm-note">확정된 ${done.length}주 · ${gmMD(done.at(-1).w)} 주부터 계속 쌓여요 · 최근 주가 위</p>${done.map((w, i) => `<details class="gm-past"${i ? '' : ' open'}><summary>${gmWk(w.w)} <small>${w.rows.length}명 · 1위 ${w.rows.filter(r => r.rank === 1).map(r => gmNm(r.id)).join(', ') || '-'}</small></summary>${gmWeekHead(w)}${gmRowsHtml(w)}</details>`).join('')}</section>`
+      : '<section class="gm-sec"><p class="gm-note">아직 확정된 주가 없어요. 주가 끝나 결과가 확정되면 여기 계속 쌓여요.</p></section>';
   }
 }
 // 참여자 기록 흐름 (사용자 요청 12-11) — ① 누적 수익률 꺾은선(확정된 주를 이어 곱함, 코스피 누적 점선) ② 코스피 이긴 비율(승률)·최근 4주 승률
@@ -1266,7 +1269,7 @@ function gmPlayerDetail(id) {
   const rows = (GM.board?.weeks || []).map(w => ({w, r: w.rows.find(x => x.id === id)})).filter(x => x.r);
   const p = GM.board?.players?.[id] || {};
   return `<div class="gm-det"><p class="gm-note">최고 ${gmP(p.best)} · 최저 ${gmP(p.worst)} · ${p.first ? gmMD(p.first) + ' 주부터' : ''}</p><ul>${rows.map(({w, r}) =>
-    `<li><span class="gm-dw">${gmMD(w.w)} 주${w.final ? '' : ' <small>진행 중</small>'}</span><span>${r.rank}위/${w.rows.length}명</span><span>${gmP(r.total)}</span>${r.prize != null ? `<span class="gm-pz">${r.prize > 0 ? '+' : ''}${r.prize.toLocaleString('ko-KR')}원</span>` : ''}<span class="gm-dl">${r.legs.map(l => `${l.side === 'S' ? '숏 ' : ''}${esc(l.name)}`).join(' · ')}${r.carried ? ' <small>(이어감)</small>' : ''}</span></li>`).join('')}</ul></div>`;
+    `<li><span class="gm-dw">${gmMD(w.w)} 주${w.final ? '' : ' <small>진행 중</small>'}</span><span>${r.rank}위/${w.rows.length}명</span><span>${gmP(r.total)}</span>${r.prize != null ? `<span class="gm-pz">${r.prize > 0 ? '+' : ''}${r.prize.toLocaleString('ko-KR')}원</span>` : ''}<span class="gm-dl">${r.legs.map(l => `${l.side === 'S' ? 'SHORT ' : ''}${esc(l.name)}`).join(' · ')}${r.carried ? ' <small>(이어감)</small>' : ''}</span></li>`).join('')}</ul></div>`;
 }
 (() => {
   const pane = document.getElementById('pane-game'); if (!pane) return;
@@ -1309,7 +1312,7 @@ function gmPlayerDetail(id) {
     if (miss >= 0) return msg(`${GM_LAB[miss]} 칸을 목록에서 골라 주세요`, true);
     if (new Set(GM.sel.map(x => x.market + x.code)).size < 4) return msg('같은 종목을 두 번 넣을 수 없어요', true);
     const us = GM.sel.findIndex((x, i) => x.market !== 'KOSPI' && x.market !== 'KOSDAQ' && !(GM_US(i) && x.market === 'US'));   // 롱 1·2 는 국내만
-    if (us >= 0) { body.querySelector(`.gm-in input[data-i="${us}"]`)?.focus(); return msg(`${GM_LAB[us]}: 롱 1·2는 국내 주식만 — ${GM.sel[us].name} 대신 국내 종목으로 바꿔 주세요 (미국은 롱 3·숏)`, true); }
+    if (us >= 0) { body.querySelector(`.gm-in input[data-i="${us}"]`)?.focus(); return msg(`${GM_LAB[us]}: LONG 1·2는 국내 주식만 — ${GM.sel[us].name} 대신 국내 종목으로 바꿔 주세요 (미국은 LONG 3·SHORT)`, true); }
     const nw = GM.sel.findIndex(x => !String(x.why || '').trim());
     if (nw >= 0) { body.querySelector(`.gm-wy[data-i="${nw}"]`)?.focus(); return msg(`${GM_LAB[nw]} 선택 이유를 적어 주세요`, true); }
     sv.disabled = true; msg('저장 중…');
@@ -2193,7 +2196,7 @@ fetch('data/theme/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : 
 }).catch(() => {});
 
 // 폰 메뉴: 탭 버튼을 그대로 옮겨 '현재 메뉴 ▾' 와 펼침 목록을 만든다 (숫자 배지는 탭 버튼 것을 복사)
-const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '산 것으로 보고 성적을 매기는 종목 · 성적표', interest: '앞으로 지켜볼 종목', game: '월 시가 → 금 종가 · 롱 3 + 숏 1 · 참여자 순위', admin: '사용자 계정 등록 · 비밀번호', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래',
+const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '산 것으로 보고 성적을 매기는 종목 · 성적표', interest: '앞으로 지켜볼 종목', game: '월 시가 → 금 종가 · LONG 3 + SHORT 1 · 참여자 순위', admin: '사용자 계정 등록 · 비밀번호', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래',
   edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '김탁 분기봉 경보 · 박세익 월봉 5개월선·10년선', macro: 'VIX 단계 · 하이일드 스프레드', ai: '기업분석·입문 가이드·산업분석 리포트', cycle: '10·20·60일선 순서로 본 스테이지 ①~⑥'};
 // 메뉴 아이콘 — 막연한 은유 말고 그 화면의 실물 모양: 리포트 문서 · 상향↔하향 화살표 · 거래량 막대 · 올라가는 이평선 · 달력 · 거르는 깔때기
 const MENU_ICON = {

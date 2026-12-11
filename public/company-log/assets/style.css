@@ -2315,14 +2315,20 @@ a.cyp-ix:hover .cyp-go { color: var(--text); }
 #pane-game .gm-st.live { color: var(--text); font-weight: 600; }
 #pane-game .gm-ix { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 #pane-game .gm-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-#pane-game .gm-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-areas: "rk id tot" ". legs legs"; gap: 4px 8px; padding: 11px 4px; border-bottom: 1px solid var(--line); align-items: baseline; }
+#pane-game .gm-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-areas: "rk id tot" ". legs legs"; gap: 4px 8px; padding: 14px 6px; border-bottom: 1px solid var(--line); align-items: baseline; }
 #pane-game .gm-row.me { background: color-mix(in srgb, var(--text) 4%, transparent); }
-#pane-game .gm-rk { grid-area: rk; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
-#pane-game .gm-id { grid-area: id; font-weight: 700; font-size: 14.5px; min-width: 0; overflow-wrap: anywhere; }
-#pane-game .gm-tot { grid-area: tot; font-size: 16px; font-variant-numeric: tabular-nums; }
-#pane-game .gm-legs { grid-area: legs; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
-#pane-game .gm-leg i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); margin-right: 4px; }
-#pane-game .gm-leg.s i { color: var(--text); }
+#pane-game .gm-rk { grid-area: rk; font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; }
+#pane-game .gm-id { grid-area: id; font-weight: 700; font-size: 15.5px; min-width: 0; overflow-wrap: anywhere; }
+#pane-game .gm-tot { grid-area: tot; font-size: 18px; font-variant-numeric: tabular-nums; }
+#pane-game .gm-legs { grid-area: legs; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+#pane-game .gm-leg { display: flex; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 3px 6px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+#pane-game .gm-leg.s { border-style: dashed; border-color: var(--text-2); }
+#pane-game .gm-tag { font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--text-2); color: var(--text-2); }
+#pane-game .gm-leg.s .gm-tag { background: var(--text); border-color: var(--text); color: var(--bg); }
+#pane-game .gm-ln { flex: 1 1 100%; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pane-game .gm-lr { flex: 1 1 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+#pane-game .gm-sp { margin-left: 6px; font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+#pane-game .gm-lw { flex: 1 1 100%; font-size: 11.5px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #pane-game .gm-leg small { color: var(--muted); }
 #pane-game .gm-me, #pane-game .gm-cr { font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
 #pane-game .gm-me { border-color: var(--text-2); color: var(--text-2); }
@@ -2357,7 +2363,7 @@ a.cyp-ix:hover .cyp-go { color: var(--text); }
 #pane-game .gm-tot { text-align: right; }
 #pane-game .gm-pz { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); }
 #pane-game .gm-det .gm-pz { display: inline; }
-#pane-game .gm-us { margin-left: 3px; font-size: 10.5px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+#pane-game .gm-us { font-size: 10px; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
 #pane-game .gm-why { grid-column: 2 / -1; font-size: 12.5px; color: var(--text-2); }
 #pane-game .gm-why > summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 #pane-game .gm-why ul { margin: 4px 0 0; padding-left: 16px; }
@@ -2392,3 +2398,10 @@ a.cyp-ix:hover .cyp-go { color: var(--text); }
 #pane-game .gm-up, #pane-game .gm-dn, #pane-game .gm-eq { font-size: 11px; }
 #pane-game .gm-up { color: var(--up); } #pane-game .gm-dn { color: var(--down); } #pane-game .gm-eq { color: var(--muted); }
 #pane-game .gm-t small { color: var(--muted); font-size: 11.5px; }
+
+@media (max-width: 640px) {
+  #pane-game .gm-legs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #pane-game .gm-row { grid-template-areas: "rk id tot" "legs legs legs"; }
+}
+#pane-game .gm-lab { width: 52px; font-size: 11.5px; letter-spacing: .03em; }
+#pane-game .gm-wy { margin-left: 60px; width: calc(100% - 60px); }

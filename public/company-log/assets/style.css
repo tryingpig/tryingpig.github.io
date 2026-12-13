@@ -1664,6 +1664,15 @@ body.t3 :is(#watchList, #intList) .list li:hover { background: var(--surface) !i
 #aiView .ai-vshare { flex: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-2); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
 #aiView .ai-vshare:hover { color: var(--text); border-color: var(--muted); }
 #aiView .ai-vshare[hidden] { display: none; }
+/* 12-13 사용자: 주간 분석 PDF 두 버튼은 색으로 구분 — PDF 생성(파랑)·요약 PDF(주황) */
+#aiView .ai-vpdf { color: #1d5fbf; background: #eef4fd; border-color: #b6cdf2; }
+#aiView .ai-vpdf:hover { color: #154a96; border-color: #1d5fbf; }
+#aiView .ai-vsum { color: #b4410f; background: #fff3ea; border-color: #f3c6a6; }
+#aiView .ai-vsum:hover { color: #8f330b; border-color: #b4410f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #aiView .ai-vpdf { color: #8fb6f2; background: #16233a; border-color: #2e4a75; }
+  :root:not([data-theme="light"]) #aiView .ai-vsum { color: #f2a679; background: #33200f; border-color: #6b3f1f; } }
+:root[data-theme="dark"] #aiView .ai-vpdf { color: #8fb6f2; background: #16233a; border-color: #2e4a75; }
+:root[data-theme="dark"] #aiView .ai-vsum { color: #f2a679; background: #33200f; border-color: #6b3f1f; }
 /* 종목 페이지를 메뉴 아래 칸에서 (사용자 요청 11-26) */
 #pane-stock .st-vbar { display: flex; align-items: center; gap: 12px; padding: 8px 0 10px; border-bottom: 1px solid var(--line); }
 #pane-stock .st-vback { font: inherit; font-size: 14px; font-weight: 600; color: var(--text-2); background: none; border: 0; padding: 4px 0; cursor: pointer; flex: none; }

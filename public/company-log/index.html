@@ -505,8 +505,8 @@
       <div class="ai-vbar"><button type="button" class="ai-vback" id="aiBack">← 목록</button><span class="ai-vt" id="aiVt"></span>
         <a class="ai-vstock" id="aiStock" href="stock.html" hidden title="이 종목의 차트·증권사 리포트 (메뉴 아래 칸에서)">차트·리포트 →</a>
         <button type="button" class="ai-vshare" id="aiShare" hidden title="외부 공유용 요약 카드 이미지 만들기 (근거·출처 뺌)">공유 카드</button>
-        <button type="button" class="ai-vshare" id="aiPdf" hidden title="PDF로 저장 (인쇄 창에서 'PDF로 저장' 선택 · 관심·편입 종목과 근거·출처는 빠짐)">PDF</button>
-        <button type="button" class="ai-vshare" id="aiSum" hidden title="바깥으로 보낼 A4 10장 요약본 PDF를 내려받아요 (출처·주소·관심종목 빠짐)">요약 PDF</button>
+        <button type="button" class="ai-vshare ai-vpdf" id="aiPdf" hidden title="PDF로 저장 (인쇄 창에서 'PDF로 저장' 선택 · 관심·편입 종목과 근거·출처는 빠짐)">PDF 생성</button>
+        <button type="button" class="ai-vshare ai-vsum" id="aiSum" hidden title="바깥으로 보낼 A4 10장 요약본 PDF를 내려받아요 (출처·주소·관심종목 빠짐)">요약 PDF</button>
         <a class="ai-vnew" id="aiVnew" target="_blank" rel="noopener" title="새 탭으로 열기">새 탭 ↗</a></div>
       <iframe id="aiFrame" title="AI 분석 리포트" scrolling="no"></iframe>
     </div>
@@ -1901,7 +1901,7 @@ document.getElementById('aiSum')?.addEventListener('click', async () => {
     const r = await fetch('ai/' + encodeURIComponent(pf));
     if (!r.ok) throw r.status;
     const u = URL.createObjectURL(await r.blob()), a = document.createElement('a');
-    a.href = u; a.download = '주간시장이야기_' + (m ? '20' + m[1] : '') + '_요약.pdf';
+    a.href = u; a.download = '_주간분석(노력하는뚱땡이)_' + (m ? '20' + m[1] : '') + '.pdf';   // 12-13 사용자 지정 파일명
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
   } catch (st) { alert(st === 404 ? '이 주의 요약본은 아직 없어요.' : '요약본을 받지 못했어요 (' + st + '). 새로고침한 뒤 다시 눌러 주세요.'); }
   b.disabled = false; b.textContent = t0;

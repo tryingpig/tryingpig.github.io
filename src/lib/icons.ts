@@ -90,6 +90,7 @@ export const TOPIC_ICONS: [RegExp, string][] = [
   [/삼성중공업|드릴십|drillship/i, 'drillship'],
   [/한온시스템|한온|hanon/i, 'radiator'],
   [/탄소섬유|carbon[_-]?fib(er|re)|카본파이버/i, 'carbonfiberspool'],
+  [/하나마이크론|067310/i, 'tsopchip'],
 ];
 
 /* 매칭되는 주제가 없을 때 — 파일명 해시로 색과 무늬가 정해지는 픽셀 타일.

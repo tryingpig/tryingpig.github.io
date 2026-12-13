@@ -506,6 +506,7 @@
         <a class="ai-vstock" id="aiStock" href="stock.html" hidden title="이 종목의 차트·증권사 리포트 (메뉴 아래 칸에서)">차트·리포트 →</a>
         <button type="button" class="ai-vshare" id="aiShare" hidden title="외부 공유용 요약 카드 이미지 만들기 (근거·출처 뺌)">공유 카드</button>
         <button type="button" class="ai-vshare" id="aiPdf" hidden title="PDF로 저장 (인쇄 창에서 'PDF로 저장' 선택 · 관심·편입 종목과 근거·출처는 빠짐)">PDF</button>
+        <button type="button" class="ai-vshare" id="aiSum" hidden title="바깥으로 보낼 A4 10장 요약본 PDF를 내려받아요 (출처·주소·관심종목 빠짐)">요약 PDF</button>
         <a class="ai-vnew" id="aiVnew" target="_blank" rel="noopener" title="새 탭으로 열기">새 탭 ↗</a></div>
       <iframe id="aiFrame" title="AI 분석 리포트" scrolling="no"></iframe>
     </div>
@@ -1883,12 +1884,27 @@ document.getElementById('aiFrame')?.addEventListener('load', e => {   // 리포�
     if (d?.title && !/^\s*$/.test(d.title)) document.getElementById('aiVt').textContent = d.title;
     document.getElementById('aiShare').hidden = !/_기업분석\.html$/.test(f);    // 공유 카드는 기업분석만 (assets/ai-share.js)
     document.getElementById('aiPdf').hidden = !/_주간분석\.html$/.test(f);      // PDF는 주간 분석만 — 인쇄 규칙(관심종목·근거·출처 빼기)이 거기 있음 (12-13)
+    document.getElementById('aiSum').hidden = !/_주간분석\.html$/.test(f);      // 요약본 PDF(토요일 만들 때 PC가 같이 만든 파일) (12-13)
   } catch (er) {}
 });
 // 주간 분석 PDF — 리포트 칸만 인쇄 창으로(브라우저 'PDF로 저장'). 빼는 것은 리포트 안 @media print 가 정한다 (12-13 사용자)
 document.getElementById('aiPdf')?.addEventListener('click', () => {
   const w = document.getElementById('aiFrame').contentWindow;
   try { w.focus(); w.print(); } catch (er) { alert('인쇄 창을 열지 못했어요. 새로고침한 뒤 다시 눌러 주세요.'); }
+});
+// 주간 분석 요약본 PDF — PC가 만들어 둔 ai/<YYMMDD>_주간분석_요약.pdf 를 받아 바로 내려받기 (12-13 사용자: 바깥 전송용)
+document.getElementById('aiSum')?.addEventListener('click', async () => {
+  const b = document.getElementById('aiSum'), f = document.getElementById('aiFrame').dataset.file || '';
+  const pf = f.replace(/\.html$/, '_요약.pdf'), m = f.match(/^(\d{6})_/);
+  b.disabled = true; const t0 = b.textContent; b.textContent = '받는 중…';
+  try {
+    const r = await fetch('ai/' + encodeURIComponent(pf));
+    if (!r.ok) throw r.status;
+    const u = URL.createObjectURL(await r.blob()), a = document.createElement('a');
+    a.href = u; a.download = '주간시장이야기_' + (m ? '20' + m[1] : '') + '_요약.pdf';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
+  } catch (st) { alert(st === 404 ? '이 주의 요약본은 아직 없어요.' : '요약본을 받지 못했어요 (' + st + '). 새로고침한 뒤 다시 눌러 주세요.'); }
+  b.disabled = false; b.textContent = t0;
 });
 // 리포트 칸 안의 공유 카드 기능을 부름. 칸에 옛 판이 떠 있어 기능이 없으면 새로 받아 다시 — 아무 반응 없는 일이 없게 (11-26 PC 에서 안 뜬다는 지적)
 document.getElementById('aiShare')?.addEventListener('click', () => {

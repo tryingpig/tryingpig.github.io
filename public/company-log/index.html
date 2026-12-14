@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261211k">
+<link rel="stylesheet" href="assets/style.css?v=20261214a">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -39,6 +39,7 @@
     <button type="button" role="tab" id="tab-list" aria-controls="pane-list" aria-selected="false" data-tab="list">종목 목록</button>
     <button type="button" role="tab" id="tab-flips" aria-controls="pane-flips" aria-selected="false" data-tab="flips">의견 전환 <span class="tn up" id="tnFlips" title="최근 날 목표가 상향 전환"></span><span class="tn dn" id="tnFlipsDn" title="최근 날 목표가 하향 전환"></span></button>
     <button type="button" role="tab" id="tab-signals" aria-controls="pane-signals" aria-selected="false" data-tab="signals">거래량 신호 <span class="tn up" id="tnSig" title="마지막 거래일 매수 우위"></span><span class="tn dn" id="tnSell" title="마지막 거래일 매도 우위"></span></button>
+    <button type="button" role="tab" id="tab-ep" aria-controls="pane-ep" aria-selected="false" data-tab="ep">EP 신호 <span class="tn up" id="tnEp" title="마지막 거래일 EP 신호"></span></button>
     <button type="button" role="tab" id="tab-edge" aria-controls="pane-edge" aria-selected="false" data-tab="edge">에지 <span class="tn up" id="tnEdge" title="마지막 종가 기준 새로 켜진 매수 에지"></span></button>
     <button type="button" role="tab" id="tab-cycle" aria-controls="pane-cycle" aria-selected="false" data-tab="cycle">대순환 <span class="tn up" id="tnCycle"></span></button>
     <button type="button" role="tab" id="tab-theme" aria-controls="pane-theme" aria-selected="false" data-tab="theme">테마 <span class="tn up" id="tnTheme" title="마지막 종가 하루 수익률이 코스피보다 높은 테마 수"></span></button>
@@ -201,6 +202,39 @@
       <div class="sc" id="scSell" hidden></div>
       <div class="chips sig-opt"><button type="button" class="chip" id="sellTrend" aria-pressed="false">상승 추세 중만 (전일 20일선 위)</button></div>
       <div class="panel"><ol class="feed-list sig-list" id="sellList"></ol><div class="feed-btns" id="sellBtns" hidden><button type="button" class="feed-more" id="sellMore">더 보기</button><button type="button" class="feed-more" id="sellLess" hidden>접기</button></div></div>
+    </section>
+  </div>
+
+  <!-- EP 신호 (에피소딕 피벗 국장판, 사용자 요청 12-14) — 계산 PC tools/ep.py(edges.py 가 부름) → data/ep.json · 기록 data/ep_log.json -->
+  <div role="tabpanel" id="pane-ep" aria-labelledby="tab-ep" hidden>
+    <section class="feed" aria-labelledby="epHead">
+      <h2 class="feed-h" id="epHead">EP 신호 <span class="sub" id="epSub"></span></h2>
+      <details class="sig-rule rule-top">
+        <summary class="rl-h">EP(에피소딕 피벗)란 · 쿨라매기 원래 조건 → 국장판 조건으로 바꾼 이유</summary>
+        <p class="ep-p">한동안 관심 밖에서 옆으로 기던 종목이 <b>큰 사건 하나</b>(실적 깜짝·대형 계약·임상 결과·규제 변화 등)로 <b>하루 만에 새 가격대로 다시 매겨지는 날</b>이에요.
+          Stockbee의 프라딥 본데가 이름 붙였고, 쿨라매기(Kristjan Kullamägi)가 대표 매매법 셋 중 하나로 써서 널리 알려졌어요. 그날이 몇 주~몇 달 오름세의 출발점이 된다는 생각이에요.</p>
+        <h4 class="ep-h4">쿨라매기 원래 조건 (미국)</h4>
+        <ol class="rl">
+          <li><b>촉매</b> — 실적 깜짝(특히 큰 성장 + 전망 상향), 대형 계약, 임상, 규제 변화, 업종 호재. 이유 없이 오른 건 아님 (가장 중요)</li>
+          <li><b>시초가 갭 약 10% 이상</b> (8~10%로 적은 글도 있음)</li>
+          <li><b>거래량이 평소의 여러 배</b> — 장 시작 15~20분 만에 하루 평균 거래량을 채울 만큼 초반에 몰림</li>
+          <li><b>그 전 몇 달 소외</b> — 크게 안 오르고 옆으로 기던 종목</li>
+          <li>산 자리 = 시초가 뒤 1분·5분·1시간 범위 고점 돌파 · 손절 = <b>그날 저가</b> · 3~5일 안에 1/3~1/2 팔고 나머지는 10일·20일선 깨면 정리</li>
+        </ol>
+        <h4 class="ep-h4">국장판 지금 조건 <small>12-14 결정 · 같은 날 모두</small></h4>
+        <ol class="rl">
+          <li><b>갭상승 2% 이상</b> (시가 ÷ 전일 종가) — 10% 갭은 미국 기준이라 국장, 특히 대형주에선 거의 안 나와요. 셀트리온 11/5(갭 +2.7%, 거래량 4.5배)가 계기</li>
+          <li><b>양봉</b> (종가 &gt; 시가) — 갭 뒤 밀려 음봉으로 끝난 날은 뺌</li>
+          <li><b>거래량 3배 이상</b> — 그날을 뺀 앞 50거래일 평균 대비</li>
+          <li><b>앞 50거래일(약 2.5개월) 상승률 30% 이하</b> — 원래의 '몇 달 소외'를 가볍게 옮긴 것. 거래량 3배는 이미 많이 오른 종목의 꼭지에서도 똑같이 나와서, 크게 오른 뒤의 같은 모양만 걸러요
+            (12-14 시험: 30% 넘게 오른 뒤 같은 모양은 20일 뒤 중앙값 -16%로 가장 나빴음)</li>
+        </ol>
+        <p class="rl-n"><b>빠진 것</b> — 촉매는 일봉으로 알 수 없어 조건에 없어요(종목을 눌러 리포트·뉴스로 직접 확인). 초반 15~20분 거래량 몰림도 일봉엔 없어요.
+          손절선은 원래대로 <b>그날 저가</b>로 줄마다 지켰는지 표시해요. 전 상장사(보통주) 대상 · 공개매수·거래정지·가격 고정 종목은 뺌 · 장중엔 잠정(넥스트 20:00 마감 뒤 확정).</p>
+        <p class="rl-n"><b>지켜보며 고치기</b> — 조건보다 넓게(갭상승 + 거래량 2배 이상인 날 전부) 그 뒤 결과와 함께 계속 쌓고 있어요. 아래 성적표가 그 기록으로 매일 다시 계산돼요. 조건을 바꿀 땐 이 숫자로 정해요.</p>
+      </details>
+      <div class="ep-sc" id="epStats"></div>
+      <div class="panel"><ol class="feed-list sig-list ep-list" id="epList"></ol><div class="feed-btns" id="epBtns" hidden><button type="button" class="feed-more" id="epMore">더 보기</button><button type="button" class="feed-more" id="epLess" hidden>접기</button></div></div>
     </section>
   </div>
 
@@ -2122,7 +2156,7 @@ document.getElementById('stToc')?.addEventListener('click', e => {
 });
 
 // 탭: 종목 목록 / 의견 전환 / 강도·거래량 신호 / 실적 캘린더 (주소 끝 #flips · #signals · #earn 으로 바로 열기)
-const TABS = ['home', 'list', 'flips', 'signals', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'interest', 'game', 'admin', 'macro', 'risk', 'ai', 'stock'];
+const TABS = ['home', 'list', 'flips', 'signals', 'ep', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'interest', 'game', 'admin', 'macro', 'risk', 'ai', 'stock'];
 var UPDATED = '';   // 데이터 갱신 시각 — 종목 목록 개수 옆에 표시
 let stOrigin = 'list', stInApp = false;            // 종목 칸을 열기 전 보던 탭 · 앱 안에서 눌러 연 것인지(돌아가기 = 뒤로)
 function showTab(t) {
@@ -2225,7 +2259,7 @@ fetch('data/theme/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : 
 }).catch(() => {});
 
 // 폰 메뉴: 탭 버튼을 그대로 옮겨 '현재 메뉴 ▾' 와 펼침 목록을 만든다 (숫자 배지는 탭 버튼 것을 복사)
-const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '산 것으로 보고 성적을 매기는 종목 · 성적표', interest: '앞으로 지켜볼 종목', game: '월 시가 → 금 종가 · LONG 3 + SHORT 1 · 참여자 순위', admin: '사용자 계정 등록 · 비밀번호', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래',
+const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '산 것으로 보고 성적을 매기는 종목 · 성적표', interest: '앞으로 지켜볼 종목', game: '월 시가 → 금 종가 · LONG 3 + SHORT 1 · 참여자 순위', admin: '사용자 계정 등록 · 비밀번호', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래', ep: '에피소딕 피벗 · 갭 + 거래량 3배 · 소외 뒤 첫 분출',
   edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '김탁 분기봉 경보 · 박세익 월봉 5개월선·10년선', macro: 'VIX 단계 · 하이일드 스프레드', ai: '기업분석·입문 가이드·산업분석 리포트', cycle: '10·20·60일선 순서로 본 스테이지 ①~⑥'};
 // 메뉴 아이콘 — 막연한 은유 말고 그 화면의 실물 모양: 리포트 문서 · 상향↔하향 화살표 · 거래량 막대 · 올라가는 이평선 · 달력 · 거르는 깔때기
 const MENU_ICON = {
@@ -2236,6 +2270,7 @@ const MENU_ICON = {
   flips: '<path d="M8 20V5M4 9l4-4 4 4"/><path d="M16 4v15M12 15l4 4 4-4"/>',
   signals: '<path d="M3 21h18"/><path d="M6 18v-3M10 18v-6M14 18V5M18 18v-4"/>',
   edge: '<path d="M3 19l5-5 4 2 9-9"/><path d="M15 7h6v6"/>',
+  ep: '<path d="M7 12v8M17 3v11"/><rect x="4.5" y="14" width="5" height="4" rx="1"/><rect x="14.5" y="5" width="5" height="7" rx="1"/><path d="M9.5 14l5-2" stroke-dasharray="1.5 2"/>',   // EP: 아래 캔들 → 갭 뛰어 위 캔들
   theme: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5"/>',   // 테마: 칸으로 나뉜 지도(테마 맵)
   game: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>',   // 수익률 게임: 우승컵
   earn: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
@@ -2266,7 +2301,7 @@ function tabName(b) { return [...b.childNodes].filter(n => n.nodeType === 3).map
 // 대메뉴엔 배지·점 없음(12-02 사용자: 늘 떠 있어 뜻 없음 — 숫자는 소메뉴에만). 주소(#cycle 등)·탭·배지 계산은 그대로.
 const MENU_GROUPS = [
   {g: 'stock', nm: '종목', ico: 'list', tabs: ['list', 'flips', 'ai']},
-  {g: 'chart', nm: '차트', ico: 'g-chart', tabs: ['signals', 'edge', 'cycle']},
+  {g: 'chart', nm: '차트', ico: 'g-chart', tabs: ['signals', 'ep', 'edge', 'cycle']},
   {g: 'earn', nm: '실적', ico: 'earn', tabs: ['earn', 'scr']},
   {g: 'mkt', nm: '시장', ico: 'theme', tabs: ['theme', 'macro', 'risk']},
   {g: 'watch', nm: '내 종목', ico: 'watch', tabs: ['watch', 'interest', 'game']},   // 내 종목 ▸ 편입 종목 · 관심 종목 (12-07, 12-11 '관심'→'내 종목' 사용자 결정 — 수익률 게임도 여기 들어올 예정)
@@ -3021,6 +3056,55 @@ fetch('data/signals.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null
   document.getElementById('nBuy').textContent = sigs.length;
   document.getElementById('nSell').textContent = sells.length;
   renderSig(); renderSell();
+}).catch(() => {});
+
+// EP 신호 (에피소딕 피벗 국장판, 사용자 요청 12-14) — data/ep.json (PC tools/ep.py, 전 상장사 · 매 실행)
+// 조건: 갭 2%↑ · 양봉 · 거래량 3배(앞 50일 평균) · 앞 50거래일 상승 30% 이하. 줄마다 손절선(그날 저가) 지킴 여부
+let EP = null, epWeeks = WEEKS_FIRST, epPage = {};
+function renderEpStats(st) {
+  const box = document.getElementById('epStats'); if (!st) { box.innerHTML = ''; return; }
+  const cell = (g, h) => { const v = st[g]?.[h]; if (!v) return '<td>-</td>';
+    return `<td><b class="${v.r >= 0 ? 'pos' : 'neg'}">${sg(v.r)}%</b><small>오른 비율 ${v.up}%</small></td>`; };
+  const rows = [['ep', '지금 조건 (EP)'], ['ep_gap5', '┗ 그중 갭 5% 이상'], ['ep_rng', '┗ 그중 고가 근처 마감'], ['cut_pre', '④ 때문에 빠진 것 (앞 30%↑ 오른 뒤)'],
+    ['wide', '모으는 그물 전체 (갭 + 거래량 2배)'], ['base', '아무 날이나 샀다면']];
+  box.innerHTML = `<details class="sc-card" open><summary class="sc-h">조건별 성적 <span>신호일 종가 → N거래일 뒤 종가 · 중앙값 · ${EP.since ? EP.since.slice(2).replace(/-/g, '.') + '부터' : ''} ${(EP.logged || 0).toLocaleString('ko-KR')}건 기록</span></summary>
+    <div class="sc-tw"><table class="sc-t"><thead><tr><th></th><th>건수</th><th>5일 뒤</th><th>10일 뒤</th><th>20일 뒤</th><th title="다음 5거래일 동안 신호일 저가(손절선)를 안 깬 비율">5일간 저가 지킴</th></tr></thead><tbody>
+    ${rows.map(([g, nm]) => `<tr class="${g === 'base' ? 'base' : ''}"><th>${nm}</th><td>${st[g]?.n != null ? st[g].n.toLocaleString('ko-KR') : '-'}</td>${cell(g, '5')}${cell(g, '10')}${cell(g, '20')}<td>${st[g]?.held5 != null ? st[g].held5 + '%' : '-'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="sc-n">고가 근처 마감 = 그날 고가~저가 중 위쪽 30% 안에서 끝남 · 촉매(사건)는 계산에 없어요 · 일봉 창이 약 6개월이라 첫 기록은 그만큼 거슬러 올라가 채웠고, 그 뒤로는 매일 쌓여요 · 하락장 구간이 섞여 있으면 모든 줄이 마이너스일 수 있어요 — 줄끼리 비교해서 봐요</p></details>`;
+}
+function renderEp() {
+  if (!EP) return;
+  const rows = byDayCap((EP.items || []).map(f => ({...f, date: f.d})), f => f.date);
+  const live = EP.live ? ` · 오늘은 장중 잠정(${EP.live})` : '';
+  document.getElementById('epSub').textContent = `최근 ${EP.tdays?.length || 30}거래일 · ${rows.length}건 · 전 상장사 ${(EP.universe || 0).toLocaleString('ko-KR')}종목 중 · 같은 날은 시총 큰 순${live}`;
+  epPage = weekPage(rows, epWeeks);
+  let html = '', day = '';
+  epPage.vis.forEach(f => {
+    if (f.date !== day) { day = f.date; html += `<li class="feed-day">${day.slice(5).replace('-', '.')} (${WD[new Date(day + 'T00:00:00').getDay()]})${EP.live && day === EP.d ? ' <small class="ep-live">장중 잠정</small>' : ''}</li>`; }
+    const stop = f.brk ? `<span class="ep-stop brk" title="신호일 저가 ${fmt(f.l)}원을 ${f.brk.slice(5).replace('-', '.')}에 깼어요">${f.brk.slice(5).replace('-', '.')} 저가 깨짐</span>`
+      : f.days ? `<span class="ep-stop ok" title="신호일 저가 ${fmt(f.l)}원 — 손절선">저가 ${fmt(f.l)} 지킴</span>` : `<span class="ep-stop" title="손절선 = 오늘 저가">손절선 ${fmt(f.l)}</span>`;
+    html += `<li><a class="sig-row" href="stock.html?code=${f.code}">
+      <span class="fn">${esc(f.name || f.code)}${f.market ? `<small class="mk">${MK[f.market]}</small>` : ''}${thTag(f.code)}</span>
+      <span class="sv cp"><span class="k">시총</span><b>${f.cap ? (f.cap >= 10000 ? (f.cap / 10000).toFixed(1) + '조' : Math.round(f.cap).toLocaleString('ko-KR') + '억') : capTxt(f.code)}</b></span>
+      <span class="sv"><span class="k">갭</span><b class="pos">${sg(f.gap)}%</b></span>
+      <span class="sv"><span class="k">그날</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
+      <span class="sv"><span class="k">거래량</span><b>${f.vr.toFixed(1)}배</b></span>
+      <span class="sv" title="신호 전날까지 50거래일 상승률"><span class="k">앞 50일</span><b>${f.pre == null ? '-' : sg(f.pre) + '%'}</b></span>
+      ${afterCell(f)}
+      ${stop}</a></li>`;
+  });
+  document.getElementById('epList').innerHTML = html || weekEmpty(rows.length, 'EP 신호가');
+  dayBoxes(document.getElementById('epList'));
+  weekBtns('ep', epPage, epWeeks);
+}
+document.getElementById('epMore').onclick = () => { epWeeks = epPage.next; renderEp(); };
+document.getElementById('epLess').onclick = () => { epWeeks = WEEKS_FIRST; renderEp(); document.getElementById('pane-ep').scrollIntoView({block: 'start'}); };
+fetch('data/ep.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d) return; EP = d;
+  const n = (d.items || []).filter(f => f.d === d.d).length;
+  document.getElementById('tnEp').textContent = n ? n : '';
+  renderEpStats(d.stats); renderEp();
 }).catch(() => {});
 
 // 매수 에지(전 상장사, tools/edges.py) — 미니 차트 카드 (사용자 요청 11-11: 매수만, 최근 켜짐 우선 + 전체·시총 등 정렬)

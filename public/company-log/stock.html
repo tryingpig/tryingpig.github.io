@@ -27,7 +27,7 @@
   // Company Log 메인의 종목 칸(iframe) 안에서 열렸으면 위쪽 줄은 메인 것을 씀 (사용자 요청 11-26)
   (function () { var f = false; try { f = window.self !== window.top; } catch (e) { f = true; } if (f) document.documentElement.classList.add('in-frame'); })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261209a">
+<link rel="stylesheet" href="assets/style.css?v=20261214a">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -393,13 +393,15 @@ function sixMonthsBefore(iso) {
 // 차트 표시 (조정 ㉑, 사용자 결정 11-24 C안) — 표시 종류·자리·숫자는 그대로(리포트는 캔들 위아래 화살표, 신호·매도 우위·급증),
 // 차트 라이브러리 표시 대신 직접 그려서: 숫자는 모양 오른쪽에 회색, 캔들·이평선·볼린저·거래량 막대와 다른 표시를 가리지 않는 첫 빈자리로 비켜 놓음.
 // 캔들에서 멀어지면 옅은 점선으로 이어 줌. 빈자리를 못 찾으면 원래 자리.
-let mkPaint = null, mkDraw = () => {}, mkHit = [], mkOps = [], mkHover = null;
+let mkPaint = null, mkDraw = () => {}, mkHit = [], mkOps = [], mkHover = null, EPM = null;
 function drawMarks(vis, byDay, from) {
   const bar = Object.fromEntries(vis.map(b => [b.d, b]));
   // 날짜별 위(up)·아래(dn) 묶음. 캔들에 가까운 순서: 거래량 표시 → 급증 → 리포트
   const day = {};
   const at = (d, side) => ((day[d] ||= {up: [], dn: []})[side]);
   // 매도 우위 대량 거래(음봉 + 거래량 2배↑): 캔들 위 네모
+  // EP 신호(에피소딕 피벗 국장판, 사용자 요청 12-14): 캔들 맨 위 보라 'EP' 표 + 거래량 배수 — data/ep_marks.json (PC tools/ep.py)
+  (EPM || []).filter(x => x[0] >= from).forEach(x => at(x[0], 'up').push({k: 'ep', c: '--ep', t: `갭 ${x[1] >= 0 ? '+' : ''}${x[1].toFixed(1)}% · ${x[2].toFixed(1)}배`}));
   (data.sells || []).filter(x => x.d >= from).forEach(x => at(x.d, 'up').push({k: 'sell', c: '--sell', t: x.volx.toFixed(1) + '배'}));
   // 강도·거래량 신호(상대강도 20일 신고가 + 거래량 2배 + 20일선 위): 캔들 아래 주황 네모, 첫 신호는 주황 ★
   //   — 매도 우위(남색 네모)와 짝, 급증(빨강·파랑 마름모)과 모양으로 구분 (사용자 결정 11-25 B안)
@@ -422,6 +424,11 @@ function drawMarks(vis, byDay, from) {
     else if (k === 'adn') { g.moveTo(x, y + 5); g.lineTo(x + 5, y - 1); g.lineTo(x + 2, y - 1); g.lineTo(x + 2, y - 5); g.lineTo(x - 2, y - 5); g.lineTo(x - 2, y - 1); g.lineTo(x - 5, y - 1); }
     else if (k === 'sell') g.rect(x - 3.5, y - 3.5, 7, 7);
     else if (k === 'dia') { g.moveTo(x, y - 5.5); g.lineTo(x + 5.5, y); g.lineTo(x, y + 5.5); g.lineTo(x - 5.5, y); }
+    else if (k === 'ep') {                                   // EP: 보라 알약 + 흰 글자 'EP'
+      (g.roundRect ? g.roundRect(x - 8.5, y - 6, 17, 12, 3) : g.rect(x - 8.5, y - 6, 17, 12)); g.fill();
+      g.save(); g.fillStyle = '#fff'; g.font = '800 8.5px Pretendard Variable, Pretendard, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('EP', x, y + 0.5); g.restore(); return;
+    }
     else if (k === 'star') { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 6; g[i ? 'lineTo' : 'moveTo'](x + r * Math.cos(a), y + r * Math.sin(a)); } }
     else g.arc(x, y, 3.5, 0, 7);
     g.closePath(); g.fill();
@@ -463,8 +470,9 @@ function drawMarks(vis, byDay, from) {
         if (y0 == null) return;
         let y = y0 + dir * 9;
         sides[side].forEach(m => {
-          const col = css(m.c), tw = m.t ? g.measureText(m.t).width : 0, L = x + 12 + tw + 6 > w;   // 오른쪽 끝이면 글자를 왼쪽에
-          const r = {x: L ? x - 9 - tw : x - 6, y: y - 6, w: 12 + (tw ? tw + 3 : 0), h: 12};
+          const sw = m.k === 'ep' ? 9 : 6;                          // 모양 반폭 (EP 알약은 넓음)
+          const col = css(m.c), tw = m.t ? g.measureText(m.t).width : 0, L = x + sw * 2 + tw + 6 > w;   // 오른쪽 끝이면 글자를 왼쪽에
+          const r = {x: L ? x - sw - 3 - tw : x - sw, y: y - 6, w: sw * 2 + (tw ? tw + 3 : 0), h: 12};
           const yStart = y;
           for (let n = 0; n < 40 && (hit(r) || blocked(r)); n++) { y += dir * 4; r.y = y - 6; }
           if (blocked(r) || r.y < 0 || r.y + r.h > h) { y = yStart; r.y = y - 6; for (let n = 0; n < 6 && hit(r); n++) { y += dir * 12; r.y = y - 6; } }
@@ -498,8 +506,9 @@ function drawMarks(vis, byDay, from) {
       shape(g, m.k, x, y, col);
       if (m.t) {
         g.textAlign = L ? 'right' : 'left'; g.lineWidth = 3; g.strokeStyle = surf; g.lineJoin = 'round';
-        if (!focus) g.strokeText(m.t, L ? x - 7 : x + 7, y + 0.5);
-        g.fillStyle = focus ? txt : ink; g.fillText(m.t, L ? x - 7 : x + 7, y + 0.5);
+        const tx = m.k === 'ep' ? 11 : 7;
+        if (!focus) g.strokeText(m.t, L ? x - tx : x + tx, y + 0.5);
+        g.fillStyle = focus ? txt : ink; g.fillText(m.t, L ? x - tx : x + tx, y + 0.5);
       }
     };
     g.globalAlpha = hov ? 0.3 : 1;
@@ -1762,9 +1771,10 @@ Promise.all([
   fetch('data/edge_excl.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})),
   fetch(`data/ext/${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch(`data/flipcmp/${code}.json`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
+  fetch('data/ep_marks.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
 ])
-  .then(([d, a, m, fin, biz, fl, ex, gx, fc]) => {
-    data = d; analysis = a; market = m; flow = fl; EDGE_EXCL = ex || {}; EXT = gx; FLIPCMP = fc;
+  .then(([d, a, m, fin, biz, fl, ex, gx, fc, epm]) => {
+    data = d; analysis = a; market = m; flow = fl; EDGE_EXCL = ex || {}; EXT = gx; FLIPCMP = fc; EPM = epm?.marks?.[code] || [];
     idxMap = {};
     (m && d.market && m[d.market] || []).forEach(x => { idxMap[x.d] = x.c; });
     renderHead(); drawChart(); renderRelPerf(); renderCompany(fin, biz);
@@ -1773,7 +1783,7 @@ Promise.all([
       document.querySelectorAll('#fabMenu a').forEach(a => { if (!(d.index ? ['#secChart'] : ['#secChart', '#relHead']).includes(a.getAttribute('href'))) a.remove(); });   // 지수는 시장 대비 성과 없음 (12-09)
       const n = document.getElementById('chartOnly');
       n.innerHTML = d.index ? `${esc(d.name)} 지수 차트 (${esc(d.updated.slice(5).replace('-', '.'))} 갱신)`
-        : `리포트 로그에 없는 종목 — 차트만 보여드려요 · 「매수 에지」 탭에 있는 동안만 열려요 (${esc(d.updated.slice(5).replace('-', '.'))} 갱신)`;
+        : `리포트 로그에 없는 종목 — 차트만 보여드려요 · 「매수 에지」·「EP 신호」 목록에 있는 동안만 열려요 (${esc(d.updated.slice(5).replace('-', '.'))} 갱신)`;
       n.hidden = false;
     } else {
       renderConsensus(); renderForward(); renderBrokers(); renderLog();

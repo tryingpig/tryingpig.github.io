@@ -2480,3 +2480,6 @@ body.t3 #pane-ep .sc-card .sc-tw, body.t3 #pane-ep .sc-card .sc-n { margin-botto
 :is(#watchList, #intList) li:has(> .w-memo) > a { padding-bottom: 6px !important; }   /* 메모 있는 줄: 버튼 자리는 메모 아래로 */
 :is(#watchList, #intList) .w-act .mo-i { display: none; }
 @media (min-width: 721px) { :is(#watchList, #intList) .w-act .mo-i { display: inline; } :is(#watchList, #intList) .w-act .mo-t { display: none; } }   /* 넓은 화면: 칸이 좁아 ✎ 만 */
+:is(#watchList, #intList) .w-memo .w-md { flex: none; margin-left: auto; padding-left: 10px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 1px; }   /* 메모 쓴 날 (12-14) */
+#watchScore .ws-gone .ws-memo small { color: var(--muted); font-size: 11px; }
+@media (max-width: 720px) { :is(#watchList, #intList) .w-memo .w-mx { -webkit-line-clamp: 4; } }   /* 폰은 마우스 올려 보기가 없어 네 줄까지 */

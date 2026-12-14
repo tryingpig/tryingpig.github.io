@@ -2502,3 +2502,5 @@ body.t3 #pane-ep .sc-card .sc-tw, body.t3 #pane-ep .sc-card .sc-n { margin-botto
 :is(#watchList, #intList) .w-me button:hover { color: var(--text); border-color: var(--text-2); }
 body.viewing .w-me { display: none !important; }
 @media (max-width: 720px) { :is(#watchList, #intList) .w-mh li { grid-template-columns: 3.2em 1fr; } :is(#watchList, #intList) .w-me { grid-column: 2; } }
+#pane-ep .ep-mkt { margin: 2px 0 14px; padding: 9px 14px; font-size: 13.5px; line-height: 1.6; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--ep); border-radius: 8px; }   /* 강세장 신호 안내 (12-15) */
+#pane-ep .ep-mkt b { color: var(--text); }

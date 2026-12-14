@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261214h">
+<link rel="stylesheet" href="assets/style.css?v=20261215a">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -209,6 +209,7 @@
   <div role="tabpanel" id="pane-ep" aria-labelledby="tab-ep" hidden>
     <section class="feed" aria-labelledby="epHead">
       <h2 class="feed-h" id="epHead">EP 신호 <span class="sub" id="epSub"></span></h2>
+      <p class="ep-mkt"><b>강세장에서 잘 통하는 신호예요.</b> 시장 전체가 오를 때 갭·거래량 분출이 추세로 이어지기 쉽고, 약세장에선 분출 뒤 다시 밀리는 일이 많아요. 쿨라매기도 시장이 나쁠 땐 매매를 줄인다고 해요 — 지금 시장 상태는 「시장 › 리스크 관리」에서 같이 보세요.</p>
       <details class="sig-rule rule-top">
         <summary class="rl-h">EP(에피소딕 피벗)란 · 쿨라매기 원래 조건 → 국장판 조건으로 바꾼 이유</summary>
         <p class="ep-p">한동안 관심 밖에서 옆으로 기던 종목이 <b>큰 사건 하나</b>(실적 깜짝·대형 계약·임상 결과·규제 변화 등)로 <b>하루 만에 새 가격대로 다시 매겨지는 날</b>이에요.

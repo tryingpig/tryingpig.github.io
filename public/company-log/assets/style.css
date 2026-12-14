@@ -2521,3 +2521,5 @@ body.viewing .w-me { display: none !important; }
 .msd { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: 0; margin-right: 2px; background: #c9c8c2; }
 .msd.k-go { background: #2e9e5b; } .msd.k-warn { background: #e0b100; } .msd.k-no { background: #d23f37; } .msd.k-mid { background: #c9c8c2; border: 1px solid #a8a7a1; box-sizing: border-box; }
 #pane-ep .ep-ms .msd { width: 8px; height: 8px; }
+#pane-ep .ep-tt tr.ep-tsec th { padding-top: 12px; font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; border-top: 1px solid var(--line); }   /* 청산 규칙 표 묶음 머리 (12-15) */
+#pane-ep .ep-tt tbody th { font-weight: 600; }

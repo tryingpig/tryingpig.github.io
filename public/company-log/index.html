@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261215b">
+<link rel="stylesheet" href="assets/style.css?v=20261215c">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -3122,7 +3122,7 @@ function renderEpRegime(R) {
     `<p class="ep-rg-n">띠 = 최근 60거래일(오른쪽이 최근) · ${['go', 'warn', 'no', 'mid'].map(k => `${MS[k].e} ${MS[k].nm}`).join(' ')} — 기준은 아래 「EP란」 펼치기 안에</p>`;
 }
 function renderEpStats(st) {
-  // 성적표 (사용자 요청 12-14: 읽기 쉽게) — 결론 한 줄 + ① EP 대 아무 날 + ② 조건을 바꿨다면(접힘). 넓은 그물 줄은 기록에만
+  // 성적표 — 맨 위 '청산 규칙대로'(12-15) + 접힌 '그냥 들고 있었다면'(EP 대 아무 날 · 시장 상태별 · 조건을 바꿨다면). 넓은 그물 줄은 기록에만
   const box = document.getElementById('epStats'); if (!st) { box.innerHTML = ''; return; }
   const cell = (g, h) => { const v = st[g]?.[h]; if (!v) return '<td>-</td>';
     return `<td><b class="${v.r >= 0 ? 'pos' : 'neg'}">${sg(v.r)}%</b><small>오른 비율 ${v.up}%</small></td>`; };
@@ -3132,20 +3132,36 @@ function renderEpStats(st) {
   const e = st.ep?.['20'], b = st.base?.['20'];
   const d = e && b ? e.r - b.r : null;
   const since = EP.since ? EP.since.slice(2).replace(/-/g, '.') + '부터' : '';
-  box.innerHTML = `${d == null ? '' : `<p class="ep-verdict">신호 뒤 20거래일 — EP <b class="${e.r >= 0 ? 'pos' : 'neg'}">${sg(e.r)}%</b> · 아무 날이나 샀다면 <b class="${b.r >= 0 ? 'pos' : 'neg'}">${sg(b.r)}%</b>
-      → 지금까지는 아무 날보다 <b class="${d >= 0 ? 'pos' : 'neg'}">${Math.abs(d).toFixed(1)}%p ${d >= 0 ? '나아요' : '나빠요'}</b> <small>(중앙값 · ${since})</small></p>`}
+  // 청산 규칙대로 사고판 성적 (사용자 결정 12-15: 맨 위 대표 성적) — tools/ep.py trade()·tsumm()
+  const T = EP.tstats || {}, ta = T.all || {};
+  const pc = v => v == null ? '-' : `<b class="${v >= 0 ? 'pos' : 'neg'}">${sg(v)}%</b>`;
+  const trow = (g, nm, cls) => { const t = T[g] || {}; if (!t.n) return `<tr class="${cls || ''}"><th>${nm}</th><td>0</td><td colspan="6">-</td></tr>`;
+    return `<tr class="${cls || ''}"><th>${nm}</th><td>${t.n.toLocaleString('ko-KR')}</td><td>${pc(t.avg)}<small>중앙 ${t.med == null ? '-' : sg(t.med) + '%'}</small></td><td>${t.win}%</td>` +
+      `<td>${pc(t.aw)} / ${pc(t.al)}</td><td><b class="${(t.pf ?? 0) >= 1 ? 'pos' : 'neg'}">${t.pf == null ? '-' : t.pf.toFixed(2)}</b></td><td>${t.stop}%<small>1/3 익절 ${t.part}%</small></td><td>${t.days ?? '-'}일<small>${t.open ? `보유 중 ${t.open}` : ''}</small></td></tr>`; };
+  const tsec = nm => `<tr class="ep-tsec"><th colspan="8">${nm}</th></tr>`;
+  box.innerHTML = `${ta.n ? `<p class="ep-verdict">청산 규칙대로 사고팔았다면 — 거래당 평균 ${pc(ta.avg)} · 이긴 비율 <b>${ta.win}%</b> · 손익비 <b class="${(ta.pf ?? 0) >= 1 ? 'pos' : 'neg'}">${ta.pf == null ? '-' : ta.pf.toFixed(2)}</b>
+      <small>(손익비 = 번 돈 합 ÷ 잃은 돈 합, 1이 넘어야 남는 장사 · ${ta.n.toLocaleString('ko-KR')}거래 · ${since})</small></p>` : ''}
     <div class="sc">
-    <details class="sc-card" open><summary class="sc-h">EP 신호 성적 <span>신호일 종가에 샀다면 → N거래일 뒤 종가 · 중앙값 · ${since}</span></summary>
+    <details class="sc-card" open><summary class="sc-h">청산 규칙대로 사고팔았다면 <span>신호일 종가에 사서 손절 → 3~5일 1/3 익절·본전 손절 → 10일선 1/3 · 20일선 나머지</span></summary>
+      <div class="sc-tw"><table class="sc-t ep-tt"><thead><tr><th></th><th>거래</th><th>평균 수익</th><th>이긴 비율</th><th>평균 이익 / 손실</th><th title="번 돈 합 ÷ 잃은 돈 합 — 1이 넘어야 남는 장사">손익비</th><th>손절로 끝남</th><th>보유 일수</th></tr></thead><tbody>
+      ${trow('all', 'EP 전체')}
+      ${tsec('신호 날 시장 상태')}${['go', 'mid', 'warn', 'no'].map(k => trow('ms_' + k, `${MS[k].e} ${MS[k].nm}`)).join('')}
+      ${tsec('시가총액')}${[['huge', '2조 이상'], ['big', '5천억~2조'], ['mid', '1천억~5천억'], ['small', '1천억 미만']].map(([k, nm]) => trow('cap_' + k, nm)).join('')}
+      </tbody></table></div>
+      <p class="sc-n">일봉이라 원래 자리(첫 5분봉 돌파) 대신 <b>신호일 종가</b>에 산 것으로 계산해요 — 그래서 손절선(그날 저가)까지 거리가 원래보다 멀어요 ·
+        손절 = 신호일 저가에 닿으면 남은 물량 전부 · 3~5거래일째 종가가 산 값보다 높은 첫날 1/3 익절 → 남은 물량 손절선은 본전 · 그 뒤 종가가 10일선 아래면 1/3, 20일선 아래면 나머지(1/3 익절을 못 했으면 6일째부터 10일선 2/3) ·
+        아직 안 끝난 거래는 마지막 종가로 계산 · 평균 수익 = 물량 비중대로 합친 거래 하나의 수익률</p></details>
+    <details class="sc-card"><summary class="sc-h">그냥 들고 있었다면 <span>신호일 종가에 사서 N거래일 뒤 종가 · 중앙값 · ${since}${d == null ? '' : ` · 20일 뒤 EP ${sg(e.r)}% / 아무 날 ${sg(b.r)}%`}</span></summary>
       ${tbl([['ep', 'EP 신호'], ['base', '아무 날이나 샀다면', 'base']])}
       <p class="sc-n">오른 비율 = 그 기간 뒤 플러스였던 신호 비율 · 하락장 구간이 섞여 있으면 둘 다 마이너스일 수 있어요 — 두 줄을 비교해서 봐요 · 촉매(사건)는 계산에 없어요</p></details>
-    <details class="sc-card" open><summary class="sc-h">시장 상태별 <span>신호가 난 날 그 시장 상태에 따라 · EP 중앙값 · 작은 글씨 = 같은 기간 지수 대비 · 같은 상태의 아무 날</span></summary>
+    <details class="sc-card"><summary class="sc-h">그냥 들고 있었다면 · 시장 상태별 <span>신호가 난 날 그 시장 상태에 따라 · EP 중앙값 · 작은 글씨 = 같은 기간 지수 대비 · 같은 상태의 아무 날</span></summary>
       <div class="sc-tw"><table class="sc-t"><thead><tr><th></th><th>건수</th><th>5일 뒤</th><th>10일 뒤</th><th>20일 뒤</th><th>5일간 손절선 지킴</th></tr></thead><tbody>
       ${['go', 'mid', 'warn', 'no'].map(k => { const g = st['ep_' + k] || {}, bb = st['base_' + k] || {};
         const c = h => g[h] ? `<td><b class="${g[h].r >= 0 ? 'pos' : 'neg'}">${sg(g[h].r)}%</b><small>시장 대비 ${g[h].x != null ? sg(g[h].x) + '%p' : '-'} · 아무 날 ${bb[h] ? sg(bb[h].r) + '%' : '-'}</small></td>` : '<td>-</td>';
         return `<tr><th>${MS[k].e} ${MS[k].nm} 날</th><td>${g.n != null ? g.n.toLocaleString('ko-KR') : '-'}</td>${c('5')}${c('10')}${c('20')}<td>${g.held5 != null ? g.held5 + '%' : '-'}</td></tr>`; }).join('')}
       </tbody></table></div>
       <p class="sc-n">진입 가능 줄의 시장 대비가 다른 줄보다 좋으면 '상승장에서 잘 통한다'가 우리 기록에서도 맞는 것 · 수익률 자체는 그 뒤 시장이 어땠는지에 크게 좌우돼요(진입 가능 뒤에 하락장이 오면 그 줄도 마이너스) · 건수가 작은 줄은 흔들려요</p></details>
-    <details class="sc-card"><summary class="sc-h">조건을 바꿨다면 <span>같은 기간, EP 신호를 더 좁히거나 지금 빼는 것과 비교</span></summary>
+    <details class="sc-card"><summary class="sc-h">그냥 들고 있었다면 · 조건을 바꿨다면 <span>같은 기간, EP 신호를 더 좁히거나 지금 빼는 것과 비교</span></summary>
       ${tbl([['ep', '지금 EP 신호 (기준)', 'base'], ['ep_gap5', '갭 5% 이상만 골랐다면'], ['ep_rng', '고가 근처에서 끝난 날만 골랐다면'], ['cut_pre', '이미 30% 넘게 오른 종목 (지금 EP에서 빼는 것)']])}
       <p class="sc-n">고가 근처 = 그날 고가~저가 중 위쪽 30% 안에서 끝남 · 맨 아랫줄은 갭·양봉·거래량은 맞았지만 앞 50일 동안 이미 30% 넘게 올라 EP에서 뺀 날이에요 — 이 줄이 EP보다 나쁘면 그 조건이 제 역할을 하는 것 ·
         조건을 고칠 때 쓰려고 더 넓게(갭상승 + 거래량 2배) 모은 기록 ${(EP.logged || 0).toLocaleString('ko-KR')}건이 따로 쌓이고 있어요</p></details>
@@ -3160,8 +3176,11 @@ function renderEp() {
   let html = '', day = '';
   epPage.vis.forEach(f => {
     if (f.date !== day) { day = f.date; html += `<li class="feed-day">${day.slice(5).replace('-', '.')} (${WD[new Date(day + 'T00:00:00').getDay()]})${EP.live && day === EP.d ? ' <small class="ep-live">장중 잠정</small>' : ''}</li>`; }
-    const stop = f.brk ? `<span class="ep-stop brk" title="신호일 저가 ${fmt(f.l)}원을 ${f.brk.slice(5).replace('-', '.')}에 깼어요">${f.brk.slice(5).replace('-', '.')} 저가 깨짐</span>`
-      : f.days ? `<span class="ep-stop ok" title="신호일 저가 ${fmt(f.l)}원 — 손절선">저가 ${fmt(f.l)} 지킴</span>` : `<span class="ep-stop" title="손절선 = 오늘 저가">손절선 ${fmt(f.l)}</span>`;
+    // 청산 규칙대로라면 지금 어디인지 (12-15): 다 팔았으면 결과, 1/3 익절했으면 본전 손절 중, 아니면 손절선
+    const md = x => x.slice(5).replace('-', '.');
+    const stop = f.tend && !f.topen ? `<span class="ep-stop ${f.tr >= 0 ? 'ok' : 'brk'}" title="청산 규칙대로 ${md(f.tend)}에 다 팔았어요 (처음 정리: ${f.tex})">${f.tex === '손절' ? '손절' : '청산'} ${md(f.tend)} ${sg(f.tr)}%</span>`
+      : f.tpart ? `<span class="ep-stop ok" title="3~5일 안에 1/3 익절 — 남은 물량 손절선은 본전(${fmt(f.c)}원)">1/3 익절 · 본전 ${fmt(f.c)}</span>`
+      : f.days ? `<span class="ep-stop" title="신호일 저가 ${fmt(f.l)}원 — 손절선">손절선 ${fmt(f.l)}</span>` : `<span class="ep-stop" title="손절선 = 오늘 저가">손절선 ${fmt(f.l)}</span>`;
     html += `<li><a class="sig-row" href="stock.html?code=${f.code}">
       <span class="fn">${f.ms && MS[f.ms] ? `<span class="ep-ms" title="신호 날 ${MK[f.market] || ''} ${MS[f.ms].nm}">${MS[f.ms].e}</span>` : ''}${esc(f.name || f.code)}${f.market ? `<small class="mk">${MK[f.market]}</small>` : ''}${thTag(f.code)}</span>
       <span class="sv cp"><span class="k">시총</span><b>${f.cap ? (f.cap >= 10000 ? (f.cap / 10000).toFixed(1) + '조' : Math.round(f.cap).toLocaleString('ko-KR') + '억') : capTxt(f.code)}</b></span>
@@ -3722,7 +3741,7 @@ function dayBoxes(ol) {
     intList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     sigList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r">그날</span>', '이후 · 시장 대비 · 20일선', '시장 대비 3개월', '몇 번째'],
     sellList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r">그날</span>', '이후 · 시장 대비 · 20일선', '시장 대비 3개월', '추세'],
-    epList: ['종목', '<span class="r">시총</span>', '<span class="r">갭</span>', '<span class="r">그날</span>', '<span class="r">거래량</span>', '<span class="r">앞 50일</span>', '이후 · 시장 대비 · 20일선', '손절선(그날 저가)'],
+    epList: ['종목', '<span class="r">시총</span>', '<span class="r">갭</span>', '<span class="r">그날</span>', '<span class="r">거래량</span>', '<span class="r">앞 50일</span>', '이후 · 시장 대비 · 20일선', '청산 규칙대로'],
     earnList: ['종목', '분기', '실적 · 상태', ''],
     scrList: ['종목', '<span class="r">매출 YoY</span>', '<span class="r">영업익 YoY</span>', '<span class="r">이익 레버리지</span>', '판정 · 표시', ''],
   };

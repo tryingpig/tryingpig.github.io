@@ -2505,7 +2505,8 @@ body.viewing .w-me { display: none !important; }
 #pane-ep .ep-mkt { margin: 2px 0 14px; padding: 9px 14px; font-size: 13.5px; line-height: 1.6; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--ep); border-radius: 8px; }   /* 강세장 신호 안내 (12-15) */
 #pane-ep .ep-mkt b { color: var(--text); }
 /* EP: 쿨라매기식 시장 상태 (12-15) */
-#pane-ep .ep-reg { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px 14px; margin: 0 0 14px; }
+#pane-ep .ep-reg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0 0 14px; }   /* 코스피·코스닥 반반 (12-15) */
+@media (max-width: 600px) { #pane-ep .ep-reg { grid-template-columns: 1fr; } }
 #pane-ep .ep-rg { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
 #pane-ep .ep-rg-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 #pane-ep .ep-rg-m { font-weight: 700; color: var(--text); }
@@ -2523,3 +2524,6 @@ body.viewing .w-me { display: none !important; }
 #pane-ep .ep-ms .msd { width: 8px; height: 8px; }
 #pane-ep .ep-tt tr.ep-tsec th { padding-top: 12px; font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; border-top: 1px solid var(--line); }   /* 청산 규칙 표 묶음 머리 (12-15) */
 #pane-ep .ep-tt tbody th { font-weight: 600; }
+#pane-ep .ep-sub { margin: 16px 0 6px; font-size: 13.5px; color: var(--text); }   /* '그냥 들고 있었다면' 안 소제목 (12-15) */
+#pane-ep .ep-sub:first-of-type { margin-top: 6px; }
+#pane-ep .ep-sub small { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }

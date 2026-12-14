@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261215a">
+<link rel="stylesheet" href="assets/style.css?v=20261215b">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -209,7 +209,8 @@
   <div role="tabpanel" id="pane-ep" aria-labelledby="tab-ep" hidden>
     <section class="feed" aria-labelledby="epHead">
       <h2 class="feed-h" id="epHead">EP 신호 <span class="sub" id="epSub"></span></h2>
-      <p class="ep-mkt"><b>강세장에서 잘 통하는 신호예요.</b> 시장 전체가 오를 때 갭·거래량 분출이 추세로 이어지기 쉽고, 약세장에선 분출 뒤 다시 밀리는 일이 많아요. 쿨라매기도 시장이 나쁠 땐 매매를 줄인다고 해요 — 지금 시장 상태는 「시장 › 리스크 관리」에서 같이 보세요.</p>
+      <p class="ep-mkt"><b>강세장에서 잘 통하는 신호예요.</b> 시장 전체가 오를 때 갭·거래량 분출이 추세로 이어지기 쉽고, 약세장에선 분출 뒤 다시 밀리는 일이 많아요. 쿨라매기도 시장이 나쁠 땐 매매를 줄인다고 해요 — 아래가 그 기준(지수 10일선·20일선)으로 본 지금 시장이에요.</p>
+      <div class="ep-reg" id="epReg"></div>
       <details class="sig-rule rule-top">
         <summary class="rl-h">EP(에피소딕 피벗)란 · 쿨라매기 원래 조건 → 국장판 조건으로 바꾼 이유</summary>
         <p class="ep-p">한동안 관심 밖에서 옆으로 기던 종목이 <b>큰 사건 하나</b>(실적 깜짝·대형 계약·임상 결과·규제 변화 등)로 <b>하루 만에 새 가격대로 다시 매겨지는 날</b>이에요.
@@ -230,6 +231,14 @@
           <li><b>앞 50거래일(약 2.5개월) 상승률 30% 이하</b> — 원래의 '몇 달 소외'를 가볍게 옮긴 것. 거래량 3배는 이미 많이 오른 종목의 꼭지에서도 똑같이 나와서, 크게 오른 뒤의 같은 모양만 걸러요
             (12-14 시험: 30% 넘게 오른 뒤 같은 모양은 20일 뒤 중앙값 -16%로 가장 나빴음)</li>
         </ol>
+        <h4 class="ep-h4">시장 상태 <small>쿨라매기 기준 · 코스피·코스닥 지수 종가의 단순이동평균 · 기울기 = 전날 값보다 오르면 상승</small></h4>
+        <ol class="rl">
+          <li><i class="msd k-no" aria-hidden="true"></i> <b>진입 금지</b> — 10일선·20일선 <b>둘 다 하락</b> (가장 먼저 봄)</li>
+          <li><i class="msd k-warn" aria-hidden="true"></i> <b>경계</b> — 10일선이 20일선 <b>아래</b></li>
+          <li><i class="msd k-go" aria-hidden="true"></i> <b>진입 가능(상승장)</b> — 10일선·20일선 <b>둘 다 상승</b></li>
+          <li><i class="msd k-mid" aria-hidden="true"></i> <b>중립</b> — 그 밖 (10일선이 20일선 위인데 둘 중 하나만 상승)</li>
+        </ol>
+        <p class="rl-n">신호 줄의 동그라미 = 그 신호가 난 날 그 종목 시장(코스피·코스닥)의 상태 · 성적표 「시장 상태별」에서 상태마다 EP가 어땠는지 비교해요</p>
         <p class="rl-n"><b>빠진 것</b> — 촉매는 일봉으로 알 수 없어 조건에 없어요(종목을 눌러 리포트·뉴스로 직접 확인). 초반 15~20분 거래량 몰림도 일봉엔 없어요.
           손절선은 원래대로 <b>그날 저가</b>로 줄마다 지켰는지 표시해요. 전 상장사(보통주) 대상 · 공개매수·거래정지·가격 고정 종목은 뺌 · 장중엔 잠정(넥스트 20:00 마감 뒤 확정).</p>
         <p class="rl-n"><b>지켜보며 고치기</b> — 조건보다 넓게(갭상승 + 거래량 2배 이상인 날 전부) 그 뒤 결과와 함께 계속 쌓고 있어요. 아래 성적표가 그 기록으로 매일 다시 계산돼요. 조건을 바꿀 땐 이 숫자로 정해요.</p>
@@ -3101,6 +3110,17 @@ fetch('data/signals.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null
 // EP 신호 (에피소딕 피벗 국장판, 사용자 요청 12-14) — data/ep.json (PC tools/ep.py, 전 상장사 · 매 실행)
 // 조건: 갭 2%↑ · 양봉 · 거래량 3배(앞 50일 평균) · 앞 50거래일 상승 30% 이하. 줄마다 손절선(그날 저가) 지킴 여부
 let EP = null, epWeeks = WEEKS_FIRST, epPage = {};
+// 쿨라매기식 시장 상태 (사용자 정리 12-15) — tools/ep.py regimes()
+const MS = Object.fromEntries([['go', '진입 가능'], ['warn', '경계'], ['no', '진입 금지'], ['mid', '중립']].map(([k, nm]) => [k, {e: `<i class="msd k-${k}" aria-hidden="true"></i>`, nm}]));   // 색 동그라미(그림 글자는 기기마다 달라 보임)
+function renderEpRegime(R) {
+  const box = document.getElementById('epReg'); if (!R) { box.innerHTML = ''; return; }
+  const ar = u => u ? '<b class="pos">↑</b>' : '<b class="neg">↓</b>';
+  box.innerHTML = ['KOSPI', 'KOSDAQ'].filter(m => R[m]).map(m => { const r = R[m], ms = MS[r.k] || MS.mid;
+    return `<div class="ep-rg"><div class="ep-rg-h"><span class="ep-rg-m">${MK[m]}</span><span class="ep-rg-k k-${r.k}">${ms.e} ${ms.nm}</span><small>${r.since.slice(5).replace('-', '.')}부터 · ${r.d.slice(5).replace('-', '.')} 종가 기준</small></div>
+      <div class="ep-rg-v">10일선 ${fmt(r.s10)} ${ar(r.u10)} · 20일선 ${fmt(r.s20)} ${ar(r.u20)} ${r.s10 >= r.s20 ? '· 10일선이 위' : '· 10일선이 아래'}</div>
+      <div class="ep-strip" aria-label="최근 ${r.days.length}거래일 시장 상태">${r.days.map(([d, k]) => `<i class="k-${k}" title="${d.slice(5).replace('-', '.')} ${(MS[k] || MS.mid).nm}"></i>`).join('')}</div></div>`; }).join('') +
+    `<p class="ep-rg-n">띠 = 최근 60거래일(오른쪽이 최근) · ${['go', 'warn', 'no', 'mid'].map(k => `${MS[k].e} ${MS[k].nm}`).join(' ')} — 기준은 아래 「EP란」 펼치기 안에</p>`;
+}
 function renderEpStats(st) {
   // 성적표 (사용자 요청 12-14: 읽기 쉽게) — 결론 한 줄 + ① EP 대 아무 날 + ② 조건을 바꿨다면(접힘). 넓은 그물 줄은 기록에만
   const box = document.getElementById('epStats'); if (!st) { box.innerHTML = ''; return; }
@@ -3118,6 +3138,13 @@ function renderEpStats(st) {
     <details class="sc-card" open><summary class="sc-h">EP 신호 성적 <span>신호일 종가에 샀다면 → N거래일 뒤 종가 · 중앙값 · ${since}</span></summary>
       ${tbl([['ep', 'EP 신호'], ['base', '아무 날이나 샀다면', 'base']])}
       <p class="sc-n">오른 비율 = 그 기간 뒤 플러스였던 신호 비율 · 하락장 구간이 섞여 있으면 둘 다 마이너스일 수 있어요 — 두 줄을 비교해서 봐요 · 촉매(사건)는 계산에 없어요</p></details>
+    <details class="sc-card" open><summary class="sc-h">시장 상태별 <span>신호가 난 날 그 시장 상태에 따라 · EP 중앙값 · 작은 글씨 = 같은 기간 지수 대비 · 같은 상태의 아무 날</span></summary>
+      <div class="sc-tw"><table class="sc-t"><thead><tr><th></th><th>건수</th><th>5일 뒤</th><th>10일 뒤</th><th>20일 뒤</th><th>5일간 손절선 지킴</th></tr></thead><tbody>
+      ${['go', 'mid', 'warn', 'no'].map(k => { const g = st['ep_' + k] || {}, bb = st['base_' + k] || {};
+        const c = h => g[h] ? `<td><b class="${g[h].r >= 0 ? 'pos' : 'neg'}">${sg(g[h].r)}%</b><small>시장 대비 ${g[h].x != null ? sg(g[h].x) + '%p' : '-'} · 아무 날 ${bb[h] ? sg(bb[h].r) + '%' : '-'}</small></td>` : '<td>-</td>';
+        return `<tr><th>${MS[k].e} ${MS[k].nm} 날</th><td>${g.n != null ? g.n.toLocaleString('ko-KR') : '-'}</td>${c('5')}${c('10')}${c('20')}<td>${g.held5 != null ? g.held5 + '%' : '-'}</td></tr>`; }).join('')}
+      </tbody></table></div>
+      <p class="sc-n">진입 가능 줄의 시장 대비가 다른 줄보다 좋으면 '상승장에서 잘 통한다'가 우리 기록에서도 맞는 것 · 수익률 자체는 그 뒤 시장이 어땠는지에 크게 좌우돼요(진입 가능 뒤에 하락장이 오면 그 줄도 마이너스) · 건수가 작은 줄은 흔들려요</p></details>
     <details class="sc-card"><summary class="sc-h">조건을 바꿨다면 <span>같은 기간, EP 신호를 더 좁히거나 지금 빼는 것과 비교</span></summary>
       ${tbl([['ep', '지금 EP 신호 (기준)', 'base'], ['ep_gap5', '갭 5% 이상만 골랐다면'], ['ep_rng', '고가 근처에서 끝난 날만 골랐다면'], ['cut_pre', '이미 30% 넘게 오른 종목 (지금 EP에서 빼는 것)']])}
       <p class="sc-n">고가 근처 = 그날 고가~저가 중 위쪽 30% 안에서 끝남 · 맨 아랫줄은 갭·양봉·거래량은 맞았지만 앞 50일 동안 이미 30% 넘게 올라 EP에서 뺀 날이에요 — 이 줄이 EP보다 나쁘면 그 조건이 제 역할을 하는 것 ·
@@ -3136,7 +3163,7 @@ function renderEp() {
     const stop = f.brk ? `<span class="ep-stop brk" title="신호일 저가 ${fmt(f.l)}원을 ${f.brk.slice(5).replace('-', '.')}에 깼어요">${f.brk.slice(5).replace('-', '.')} 저가 깨짐</span>`
       : f.days ? `<span class="ep-stop ok" title="신호일 저가 ${fmt(f.l)}원 — 손절선">저가 ${fmt(f.l)} 지킴</span>` : `<span class="ep-stop" title="손절선 = 오늘 저가">손절선 ${fmt(f.l)}</span>`;
     html += `<li><a class="sig-row" href="stock.html?code=${f.code}">
-      <span class="fn">${esc(f.name || f.code)}${f.market ? `<small class="mk">${MK[f.market]}</small>` : ''}${thTag(f.code)}</span>
+      <span class="fn">${f.ms && MS[f.ms] ? `<span class="ep-ms" title="신호 날 ${MK[f.market] || ''} ${MS[f.ms].nm}">${MS[f.ms].e}</span>` : ''}${esc(f.name || f.code)}${f.market ? `<small class="mk">${MK[f.market]}</small>` : ''}${thTag(f.code)}</span>
       <span class="sv cp"><span class="k">시총</span><b>${f.cap ? (f.cap >= 10000 ? (f.cap / 10000).toFixed(1) + '조' : Math.round(f.cap).toLocaleString('ko-KR') + '억') : capTxt(f.code)}</b></span>
       <span class="sv"><span class="k">갭</span><b class="pos">${sg(f.gap)}%</b></span>
       <span class="sv"><span class="k">그날</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
@@ -3155,7 +3182,7 @@ fetch('data/ep.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).the
   if (!d) return; EP = d;
   const n = (d.items || []).filter(f => f.d === d.d).length;
   document.getElementById('tnEp').textContent = n ? n : '';
-  renderEpStats(d.stats); renderEp();
+  renderEpRegime(d.regime); renderEpStats(d.stats); renderEp();
 }).catch(() => {});
 
 // 매수 에지(전 상장사, tools/edges.py) — 미니 차트 카드 (사용자 요청 11-11: 매수만, 최근 켜짐 우선 + 전체·시총 등 정렬)

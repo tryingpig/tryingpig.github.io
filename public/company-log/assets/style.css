@@ -2504,3 +2504,20 @@ body.viewing .w-me { display: none !important; }
 @media (max-width: 720px) { :is(#watchList, #intList) .w-mh li { grid-template-columns: 3.2em 1fr; } :is(#watchList, #intList) .w-me { grid-column: 2; } }
 #pane-ep .ep-mkt { margin: 2px 0 14px; padding: 9px 14px; font-size: 13.5px; line-height: 1.6; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--ep); border-radius: 8px; }   /* 강세장 신호 안내 (12-15) */
 #pane-ep .ep-mkt b { color: var(--text); }
+/* EP: 쿨라매기식 시장 상태 (12-15) */
+#pane-ep .ep-reg { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px 14px; margin: 0 0 14px; }
+#pane-ep .ep-rg { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
+#pane-ep .ep-rg-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+#pane-ep .ep-rg-m { font-weight: 700; color: var(--text); }
+#pane-ep .ep-rg-k { font-weight: 700; font-size: 15px; color: var(--text); }
+#pane-ep .ep-rg-h small { color: var(--muted); font-size: 12px; }
+#pane-ep .ep-rg-v { margin: 4px 0 8px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+#pane-ep .ep-rg-v b.pos { color: var(--up); } #pane-ep .ep-rg-v b.neg { color: var(--down); }
+#pane-ep .ep-strip { display: flex; gap: 1px; height: 12px; }
+#pane-ep .ep-strip i { flex: 1; border-radius: 1px; background: var(--line); }
+#pane-ep .ep-strip i.k-go { background: #2e9e5b; } #pane-ep .ep-strip i.k-warn { background: #e0b100; } #pane-ep .ep-strip i.k-no { background: #d23f37; } #pane-ep .ep-strip i.k-mid { background: #c9c8c2; }
+#pane-ep .ep-rg-n { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+#pane-ep .ep-ms { font-size: 11px; margin-right: 5px; vertical-align: 1px; }
+.msd { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: 0; margin-right: 2px; background: #c9c8c2; }
+.msd.k-go { background: #2e9e5b; } .msd.k-warn { background: #e0b100; } .msd.k-no { background: #d23f37; } .msd.k-mid { background: #c9c8c2; border: 1px solid #a8a7a1; box-sizing: border-box; }
+#pane-ep .ep-ms .msd { width: 8px; height: 8px; }

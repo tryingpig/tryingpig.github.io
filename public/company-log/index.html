@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261214e">
+<link rel="stylesheet" href="assets/style.css?v=20261214f">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -788,7 +788,7 @@ function renderList(V) {
       const ws = days[d].sort((a, b) => (watchRet(b)?.r ?? -1e9) - (watchRet(a)?.r ?? -1e9));
       const dt = d ? new Date(d + 'T00:00:00') : null;
       return `<section class="w-grp"><h3 class="w-day">${d ? `${d.slice(5).replace('-', '.')} (${WD[dt.getDay()]}) 추가` : '추가한 날 기록 없음'} <span class="w-n">${ws.length}종목</span> <span class="w-sum">${sumTxt(ws)}</span></h3>` +
-        `<div class="panel"><ul class="list">${ws.map(w => watchRow(w, V.star, `${V.nm} 종목`).replace(/<\/li>\s*$/, `${w.memo ? `<p class="w-memo" title="메모">${esc(w.memo)}</p>` : ''}${wActs(V, w)}</li>`)).join('')}</ul></div></section>`;
+        `<div class="panel"><ul class="list">${ws.map(w => watchRow(w, V.star, `${V.nm} 종목`).replace(/<\/li>\s*$/, `${w.memo ? memoHtml(w.memo) : ''}${wActs(V, w)}</li>`)).join('')}</ul></div></section>`;
     }).join('');
   // 맨 위 한 줄: 이미 받은 데이터에서 센 것만 (새 기준 없음)
   const eon = watchItems.filter(w => (inLog(w)?.edge?.s === 1) || edges.some(x => x.code === w.code && x.s === 1)).length;
@@ -872,7 +872,7 @@ function renderWatchScore() {
     <p class="ws-all">지금까지 고른 <b>${pos.length}종목</b> <small>보유 ${pos.filter(q => q.open).length} · 뺀 ${shut.length}${buyWait ? ` · 매수 대기 ${buyWait}` : ''}${sellWait ? ` · 계산 대기 ${sellWait}` : ''}</small></p>
     <div class="tbl-wrap"><table class="ws-t"><thead><tr><th>달</th><th>그 달 종목</th><th title="그 달 보유한 종목들의 그 달 수익률 평균">월별 수익률</th><th title="각 종목과 같은 기간 코스피·코스닥 지수 수익률 평균">시장 수익률</th><th>시장 대비</th><th title="그 달 같은 기간 시장(코스피·코스닥)보다 더 오른 종목 수 / 그 달 종목 수">시장보다 오른 종목</th></tr></thead><tbody>${body}</tbody></table></div>
     ${gone.length ? `<details class="ws-gone"><summary>뺀 종목 ${gone.length}개</summary><ul>${gone.map(h =>
-      `<li><span class="ws-nm">${esc(h.name)}</span>${h.memo ? `<span class="ws-memo">${esc(h.memo)}</span>` : ''}<span class="ws-d">${dd(h.d0)} 시가 ${fmt(h.p0)} → ${dd(h.d1)} 종가 ${fmt(h.p1)}</span><span>${pv(h.r, '%')}</span><span>시장 대비 ${pv(h.x, '%p')}</span></li>`).join('')}</ul></details>` : ''}
+      `<li><span class="ws-nm">${esc(h.name)}</span>${h.memo ? `<span class="ws-memo">${memoTxt(h.memo)}</span>` : ''}<span class="ws-d">${dd(h.d0)} 시가 ${fmt(h.p0)} → ${dd(h.d1)} 종가 ${fmt(h.p1)}</span><span>${pv(h.r, '%')}</span><span>시장 대비 ${pv(h.x, '%p')}</span></li>`).join('')}</ul></details>` : ''}
     ${buyWait ? `<p class="ws-note">매수 대기 ${buyWait}종목은 편입한 다음 거래일 시가부터 계산해요</p>` : ''}
     ${sellWait ? `<p class="ws-note">오늘 뺀 종목은 장 마감 뒤 갱신에서 뺀 날 종가로 계산해요</p>` : ''}
   </section>`;
@@ -932,6 +932,10 @@ document.addEventListener('click', e => { if (e.target.closest('.vw-back')) exit
 // 저장소의 목록 파일(data/watch.json · data/interest.json)을 GitHub API 로 바로 고친다 — 텔레그램 명령(tools/watch_cmd.py)과 같은 모양
 // (편입을 빼면 removed 칸에 뺀 날을 붙여 성적표로). 저장 전에 PC 에서 등록한 비밀번호를 묻는다(아래 wUnlock).
 // 편입 목록 [편출]=관심으로 이동 · 관심 목록 [편입]=편입으로 이동 · [빼기]=목록에서 삭제 — 편입은 편출·빼기 모두 성적표(removed)에 남김 (사용자 12-11: 성적표는 매달 기록이라 삭제해도 남아야)
+// 메모 표시 (사용자 요청 12-14 다시 디자인) — 긴 주소는 '도메인 ↗' 짧은 링크로, 상자는 두 줄까지(전체는 마우스 올리면)
+const memoTxt = m => esc(m).replace(/https?:\/\/[^\s<)\]]+/g, u => { let h = u; try { h = new URL(u.replace(/&amp;/g, '&')).hostname.replace(/^(www|m|n)\./, ''); } catch (e) {}
+  return `<a class="w-ml" href="${u}" target="_blank" rel="noopener" title="${u}">${h} ↗</a>`; });
+const memoHtml = m => `<div class="w-memo" title="${esc(m)}"><span class="w-mt">메모</span><span class="w-mx">${memoTxt(m)}</span></div>`;
 function wActs(V, w) {
   const mv = V.k === 'interest' ? (!WATCH.has(w.code) ? `<button type="button" data-wa="move" data-l="interest" data-c="${w.code}" title="관심에서 빼고 편입종목으로 이동">편입</button>` : '')
     : `<button type="button" data-wa="out" data-l="watch" data-c="${w.code}" title="편입에서 빼고 관심종목으로 이동">편출</button>`;

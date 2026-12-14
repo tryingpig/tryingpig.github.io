@@ -675,7 +675,7 @@ function drawChart() {
     layout: {background: {color: 'transparent'}, textColor: css('--text-2'), fontSize: 12},
     grid: {vertLines: {visible: false}, horzLines: {color: css('--line')}},
     rightPriceScale: {borderVisible: false, minimumWidth: 78, mode: scaleMode()},
-    timeScale: {borderVisible: false, fixLeftEdge: true, fixRightEdge: true},
+    timeScale: {borderVisible: false, fixLeftEdge: true, fixRightEdge: false, rightOffset: 6},
     crosshair: {mode: LightweightCharts.CrosshairMode.Normal},
     // 0 밑 눈금(거래량 자리 때문에 생기는 가짜 숫자)은 비움 (11-30)
     // 거래량 자리(차트 아래) 눈금 = 가격이 간 적 없는 가짜 숫자 → 6개월 최저가의 90% 밑은 비움 (11-30)
@@ -952,7 +952,7 @@ function drawFlow(vis, hasRS) {
     layout: {background: {color: 'transparent'}, textColor: css('--text-2'), fontSize: 12},
     grid: {vertLines: {visible: false}, horzLines: {color: css('--line')}},
     rightPriceScale: {borderVisible: false, minimumWidth: 78, scaleMargins: {top: 0.1, bottom: 0.08}},
-    timeScale: {borderVisible: false, fixLeftEdge: true, fixRightEdge: true, visible: !hasRS},
+    timeScale: {borderVisible: false, fixLeftEdge: true, fixRightEdge: false, rightOffset: 6, visible: !hasRS},
     crosshair: {mode: LightweightCharts.CrosshairMode.Normal},
     localization: {priceFormatter: v => fmtQty(Math.round(v), false).replace('주', '')},
   });
@@ -1043,7 +1043,7 @@ function drawRS(rows) {
     layout: {background: {color: 'transparent'}, textColor: css('--text-2'), fontSize: 12},
     grid: {vertLines: {visible: false}, horzLines: {color: css('--line')}},
     rightPriceScale: {borderVisible: false, minimumWidth: 78, scaleMargins: {top: 0.12, bottom: 0.08}},
-    timeScale: {borderVisible: false, fixLeftEdge: true, fixRightEdge: true},
+    timeScale: {borderVisible: false, fixLeftEdge: true, fixRightEdge: false, rightOffset: 6},
     crosshair: {mode: LightweightCharts.CrosshairMode.Normal},
     localization: {priceFormatter: v => v.toFixed(0)},
   });

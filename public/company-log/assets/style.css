@@ -2462,3 +2462,13 @@ body.t3 #pane-ep .sc-card .sc-tw, body.t3 #pane-ep .sc-card .sc-n { margin-botto
   body.t3 #pane-ep .sig-row .fn { font-weight: 700; }
   body.t3 #pane-ep .ep-stop { justify-self: start; }
 }
+
+/* 편입·관심 메모 (12-14) */
+.w-add .w-memo-in { flex: 1 1 160px; max-width: 260px; min-width: 0; box-sizing: border-box; padding: 9px 12px; font: inherit; font-size: 14.5px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
+:is(#watchList, #intList) .w-memo { margin: -4px 0 0; padding: 0 200px 12px 34px; font-size: 13px; color: var(--text-2); line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
+:is(#watchList, #intList) .w-memo::before { content: '메모 '; color: var(--muted); font-size: 12px; }
+@media (max-width: 720px) { :is(#watchList, #intList) .w-memo { padding: 0 12px 44px 12px; } }
+#watchScore .ws-gone .ws-memo { color: var(--text-2); font-size: 12.5px; }
+:is(#watchList, #intList) li:has(> .w-memo) > a { padding-bottom: 6px !important; }   /* 메모 있는 줄: 버튼 자리는 메모 아래로 */
+:is(#watchList, #intList) .w-act .mo-i { display: none; }
+@media (min-width: 721px) { :is(#watchList, #intList) .w-act .mo-i { display: inline; } :is(#watchList, #intList) .w-act .mo-t { display: none; } }   /* 넓은 화면: 칸이 좁아 ✎ 만 */

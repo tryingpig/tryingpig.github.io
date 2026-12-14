@@ -2464,7 +2464,7 @@ body.t3 #pane-ep .sc-card .sc-tw, body.t3 #pane-ep .sc-card .sc-n { margin-botto
 }
 
 /* 편입·관심 메모 (12-14) */
-.w-add .w-memo-in { flex: 1 1 160px; max-width: 260px; min-width: 0; box-sizing: border-box; padding: 9px 12px; font: inherit; font-size: 14.5px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
+.w-add .w-memo-in { flex: 2 1 300px; max-width: 560px; min-width: 0; box-sizing: border-box; padding: 9px 12px; font: inherit; font-size: 14.5px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
 :is(#watchList, #intList) .w-memo { margin: -4px 0 0; padding: 0 200px 12px 34px; font-size: 13px; color: var(--text-2); line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
 :is(#watchList, #intList) .w-memo::before { content: '메모 '; color: var(--muted); font-size: 12px; }
 @media (max-width: 720px) { :is(#watchList, #intList) .w-memo { padding: 0 12px 44px 12px; } }

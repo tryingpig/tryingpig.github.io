@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261214d">
+<link rel="stylesheet" href="assets/style.css?v=20261214e">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -1053,26 +1053,30 @@ function uniFind(rows, q) {
 document.querySelectorAll('.w-add').forEach(bar => {
   const k = bar.dataset.list, inp = bar.querySelector('input'), sug = bar.querySelector('.w-sug'), msg = bar.querySelector('.w-msg'), btn = bar.querySelector('.w-addb');
   const memo = bar.querySelector('.w-memo-in');          // 메모 (사용자 요청 12-14, 선택)
-  let hits = [], busy = false;
+  // 종목을 고르면 바로 저장하지 않고 메모 칸으로 — 저장은 메모 칸 Enter 또는 [추가] (사용자 요청 12-14)
+  let hits = [], busy = false, picked = null;
   const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
+  const pick = r => { if (!r) { say(inp.value.trim() ? '그런 종목을 못 찾았어요' : '종목 이름을 넣어 주세요', true); return; }
+    picked = r; inp.value = r[1]; hits = []; sug.hidden = true; memo.focus(); say(`${r[1]} 선택 — 메모를 쓰고 Enter 또는 [추가]`); };
+  const target = async () => picked && picked[1] === inp.value.trim() ? picked : uniFind(await uniLoad(), inp.value)[0];
   const show = () => { sug.innerHTML = hits.map((r, i) => `<li role="option" data-i="${i}"><b>${esc(r[1])}</b><small>${r[0]}</small><span class="mk">${r[2] === 'P' ? '코스피' : r[2] === 'Q' ? '코스닥' : ''}</span></li>`).join(''); sug.hidden = !hits.length; };
   inp.addEventListener('focus', uniLoad);
-  inp.addEventListener('input', async () => { hits = uniFind(await uniLoad(), inp.value); show(); say(''); });
+  inp.addEventListener('input', async () => { picked = null; hits = uniFind(await uniLoad(), inp.value); show(); say(''); });
   async function go(r) {
     if (busy) return;
     if (!r) { say(inp.value.trim() ? '그런 종목을 못 찾았어요' : '종목 이름을 넣어 주세요', true); return; }
     if ((k === 'watch' ? WATCH : INTEREST).has(r[0])) { say(`${r[1]} 은(는) 이미 있어요`, true); return; }
     busy = true; btn.disabled = true; say(`${r[1]} 저장 중…`); sug.hidden = true;
     const mm = memo.value.trim();
-    try { await wAdd(k, {code: r[0], name: r[1], market: r[2] === 'P' ? 'KOSPI' : r[2] === 'Q' ? 'KOSDAQ' : null, ...(mm ? {memo: mm} : {})}); inp.value = ''; memo.value = ''; hits = []; say(`${WL[k].nm}에 ${r[1]} 추가됨`); }
+    try { await wAdd(k, {code: r[0], name: r[1], market: r[2] === 'P' ? 'KOSPI' : r[2] === 'Q' ? 'KOSDAQ' : null, ...(mm ? {memo: mm} : {})}); inp.value = ''; memo.value = ''; hits = []; picked = null; say(`${WL[k].nm}에 ${r[1]} 추가됨`); }
     catch (e) { say(e.message, true); }
     busy = false; btn.disabled = false;
   }
-  sug.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); go(hits[+li.dataset.i]); } });
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(hits[0]); } else if (e.key === 'Escape') sug.hidden = true; });
-  memo.addEventListener('keydown', async e => { if (e.key === 'Enter') { e.preventDefault(); hits = uniFind(await uniLoad(), inp.value); go(hits[0]); } });
+  sug.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); pick(hits[+li.dataset.i]); } });
+  inp.addEventListener('keydown', async e => { if (e.key === 'Enter') { e.preventDefault(); pick(hits[0] || await target()); } else if (e.key === 'Escape') sug.hidden = true; });
+  memo.addEventListener('keydown', async e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(await target()); } });
   inp.addEventListener('blur', () => setTimeout(() => { sug.hidden = true; }, 150));
-  btn.addEventListener('click', async () => { hits = uniFind(await uniLoad(), inp.value); go(hits[0]); });
+  btn.addEventListener('click', async () => go(await target()));
 });
 // 줄의 [빼기] · [편입] · [편출] — 줄 전체가 링크라 버튼은 링크 밖(li 안)에 둔다
 document.addEventListener('click', async e => {

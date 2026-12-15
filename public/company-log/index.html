@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261215s">
+<link rel="stylesheet" href="assets/style.css?v=20261215t">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -320,6 +320,8 @@
       </ol>
       <p class="rl-n">대상 = 이 사이트 종목 페이지가 있는 종목(리포트·차트) · 네이버 일봉 종가 · 저녁 정규 실행(20:05)에 다시 계산 · 종목 페이지 차트 아래 띠와 같은 기준</p>
     </details>
+    <div class="cyp-subtabs" id="cypSubTabs" role="tablist" aria-label="대순환 보기"><button type="button" role="tab" data-v="main" class="on" aria-selected="true">메인</button><button type="button" role="tab" data-v="ana" aria-selected="false">스테이지 분포 · 해석</button></div>
+    <div id="cypAna" hidden></div>
     <div class="cyp-idx" id="cypIdx"></div>
     <div class="cyp-top">
       <div class="cyp-wheel" id="cypWheel"></div>
@@ -4065,6 +4067,6 @@ function dayBoxes(ol) {
   fix();
 })();
 </script>
-<script src="assets/cycpage.js?v=20261215a"></script>
+<script src="assets/cycpage.js?v=20261215b"></script>
 </body>
 </html>

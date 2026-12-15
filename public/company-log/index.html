@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261215f">
+<link rel="stylesheet" href="assets/style.css?v=20261215g">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -199,7 +199,7 @@
           <li><b>음봉</b> (종가가 시가보다 낮음)</li>
           <li><b>거래량</b>이 평소(그날을 뺀 직전 20거래일 평균)의 2배 이상</li>
         </ol>
-        <p class="rl-n">많이 거래됐지만 파는 쪽이 이긴 날이에요. 상대강도·20일선은 보지 않고, 대신 줄마다 "상승 추세 중"(전날 종가가 20일선 위) / "20일선 아래"를 표시해요 · 일봉엔 매수·매도 체결 구분이 없어 캔들로 판단해요</p>
+        <p class="rl-n">많이 거래됐지만 파는 쪽이 이긴 날이에요. 상대강도·20일선은 보지 않고, 대신 줄마다 20일선을 <b>신호 전날 → 지금</b>으로 표시해요 — 유지(위→위) · 이탈(위→아래) · 회복(아래→위) · 아래 지속 · 일봉엔 매수·매도 체결 구분이 없어 캔들로 판단해요</p>
       </details>
       <div class="sc" id="scSell" hidden></div>
       <div class="chips sig-opt"><button type="button" class="chip" id="sellTrend" aria-pressed="false">상승 추세 중만 (전일 20일선 위)</button></div>
@@ -2705,9 +2705,10 @@ function renderSig() {
       <span class="fn">${esc(f.name)}<small class="mk">${MK[f.market]}</small>${thTag(f.code)}</span>
       <span class="sv cp"><span class="k">시총</span><b>${capTxt(f.code)}</b></span>
       <span class="sv"><span class="k">거래량</span><b>${f.volx.toFixed(1)}배</b></span>
-      <span class="sv"><span class="k">그날</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
-      ${afterCell(f)}
+      <span class="sv"><span class="k">신호일 등락</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
+      ${afterCell(f, true)}
       <span class="ss"><span class="k">시장 대비 3개월</span><b class="${(f.rel3 ?? 0) >= 0 ? 'pos' : 'neg'}">${f.rel3 == null ? '-' : sg(f.rel3) + '%p'}</b>${sigSpark(f.rs)}</span>
+      ${f.days ? ma20Chip(f, true, '신호 때') : '<span class="m20"></span>'}
       <span class="nth ${f.nth === 1 ? 'first' : 'again'}">${f.nth === 1 ? '첫 신호' : `20일 내 ${f.nth}번째`}</span></a></li>`;
   });
   document.getElementById('sigList').innerHTML = html || weekEmpty(rows.length, '신호가');
@@ -2730,10 +2731,10 @@ function renderSell() {
       <span class="fn">${esc(f.name)}${f.market ? `<small class="mk">${MK[f.market]}</small>` : ''}</span>
       <span class="sv cp"><span class="k">시총</span><b>${capTxt(f.code)}</b></span>
       <span class="sv"><span class="k">거래량</span><b>${f.volx.toFixed(1)}배</b></span>
-      <span class="sv"><span class="k">그날</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
-      ${afterCell(f)}
+      <span class="sv"><span class="k">신호일 등락</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
+      ${afterCell(f, true)}
       <span class="ss"><span class="k">시장 대비 3개월</span><b class="${(f.rel3 ?? 0) >= 0 ? 'pos' : 'neg'}">${f.rel3 == null ? '-' : sg(f.rel3) + '%p'}</b>${sigSpark(f.rs)}</span>
-      <span class="nth ${f.trend ? 'trend' : 'again'}">${f.trend ? '상승 추세 중' : '20일선 아래'}</span></a></li>`;
+      ${ma20Chip(f, !!f.trend, '신호 전날')}</a></li>`;
   });
   document.getElementById('sellList').innerHTML = html || weekEmpty(rows.length, '해당 종목이');
   dayBoxes(document.getElementById('sellList'));
@@ -3249,14 +3250,21 @@ fetch('data/screen.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null)
 }).catch(() => {});
 
 // 신호 뒤 결과: 신호일 종가 → 최근 종가 (사용자 요청 10-27)
-function afterCell(f) {
+// 20일선 '신호 때 → 지금' 한 칩 (사용자 결정 12-15: 같은 줄에 20일선이 시점 다른 뜻으로 두 번 나와 헷갈림)
+// 매수 신호는 조건에 '종가 20일선 위'가 있어 출발은 늘 위 · 매도는 신호 전날 종가 기준(f.trend) · 지금 = 최근 종가(f.ma20)
+function ma20Chip(f, start, when) {
+  if (f.ma20 == null || start == null) return '<span class="m20"></span>';
+  const [k, t] = start ? (f.ma20 ? ['keep', '유지'] : ['brk', '이탈']) : (f.ma20 ? ['rec', '회복'] : ['low', '아래 지속']);
+  return `<span class="m20 ${k}" title="${when} 20일선 ${start ? '위' : '아래'} → 지금 ${f.ma20 ? '위' : '아래'}">20일선 ${t}</span>`;
+}
+function afterCell(f, noMa) {
   // 윗줄 = D+거래일 수 + 그 후 수익률, 아랫줄 = 시장 대비·20일선 (사용자 요청 11-09: 한 줄에 섞여 읽기 어려움)
   if (f.rnow == null) return '<span class="sv af"></span>';
   if (!f.days) return '<span class="sv af" title="신호가 오늘 났어요"><span class="at"><span class="dd">D+0</span><b class="mut">오늘 신호</b></span><span class="ax">수익률은 내일부터</span></span>';
   const cls = v => v >= 0 ? 'pos' : 'neg';
   return `<span class="sv af" title="신호일 종가 → 최근 종가, ${f.days}거래일 뒤"><span class="at"><span class="dd">D+${f.days}</span><b class="${cls(f.rnow)}">${sg(f.rnow)}%</b></span>` +
     `<span class="ax">${f.xnow == null ? '' : `시장 대비 <b class="${cls(f.xnow)}">${sg(f.xnow)}%p</b>`}` +
-    (f.ma20 == null ? '' : `<span class="ma ${f.ma20 ? 'on' : ''}">${f.ma20 ? '20일선 위' : '20일선 아래'}</span>`) + '</span></span>';
+    (noMa || f.ma20 == null ? '' : `<span class="ma ${f.ma20 ? 'on' : ''}">${f.ma20 ? '20일선 위' : '20일선 아래'}</span>`) + '</span></span>';
 }
 
 // 신호 성적표 + 추세 차트 (signal_stats.json, 매일 build.py가 누적 기록으로 다시 계산)
@@ -3439,7 +3447,7 @@ function renderEp() {
       <span class="fn">${f.ms && MS[f.ms] ? `<span class="ep-ms" title="신호 날 ${MK[f.market] || ''} ${MS[f.ms].nm}">${MS[f.ms].e}</span>` : ''}${esc(f.name || f.code)}${f.market ? `<small class="mk">${MK[f.market]}</small>` : ''}${thTag(f.code)}</span>
       <span class="sv cp"><span class="k">시총</span><b>${f.cap ? (f.cap >= 10000 ? (f.cap / 10000).toFixed(1) + '조' : Math.round(f.cap).toLocaleString('ko-KR') + '억') : capTxt(f.code)}</b></span>
       <span class="sv"><span class="k">갭</span><b class="pos">${sg(f.gap)}%</b></span>
-      <span class="sv"><span class="k">그날</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
+      <span class="sv"><span class="k">신호일 등락</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
       <span class="sv"><span class="k">거래량</span><b>${f.vr.toFixed(1)}배</b></span>
       <span class="sv" title="신호 전날까지 50거래일 상승률"><span class="k">앞 50일</span><b>${f.pre == null ? '-' : sg(f.pre) + '%'}</b></span>
       ${afterCell(f)}
@@ -3993,8 +4001,8 @@ function dayBoxes(ol) {
     groups: ['종목', '최근 리포트', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     watchList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     intList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
-    sigList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r">몇 번째</span>'],
-    sellList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r">추세</span>'],
+    sigList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r" title="신호 때 → 지금 (매수 신호는 늘 20일선 위에서 출발)">20일선</span>', '<span class="r">몇 번째</span>'],
+    sellList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r" title="신호 전날 → 지금">20일선 전날→지금</span>'],
     epList: ['종목', '<span class="r">시총</span>', '<span class="r">갭</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '<span class="r">거래량</span>', '<span class="r">앞 50일</span>', '신호 뒤 수익률 · 시장 대비', '청산 규칙대로'],
     earnList: ['종목', '분기', '실적 · 상태', ''],
     scrList: ['종목', '<span class="r">매출 YoY</span>', '<span class="r">영업익 YoY</span>', '<span class="r">이익 레버리지</span>', '판정 · 표시', ''],

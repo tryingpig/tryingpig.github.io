@@ -2710,7 +2710,7 @@ function renderSig() {
       <span class="sv"><span class="k">신호일 등락</span><b class="${f.chg >= 0 ? 'pos' : 'neg'}">${sg(f.chg)}%</b></span>
       ${afterCell(f, true)}
       <span class="ss"><span class="k">시장 대비 3개월</span><b class="${(f.rel3 ?? 0) >= 0 ? 'pos' : 'neg'}">${f.rel3 == null ? '-' : sg(f.rel3) + '%p'}</b>${sigSpark(f.rs)}</span>
-      ${f.days ? ma20Chip(f, true, '신호 때') : '<span class="m20"></span>'}
+      ${ma20Chip(f, true, '신호 때')}
       <span class="nth ${f.nth === 1 ? 'first' : 'again'}">${f.nth === 1 ? '첫 신호' : `20일 내 ${f.nth}번째`}</span></a></li>`;
   });
   document.getElementById('sigList').innerHTML = html || weekEmpty(rows.length, '신호가');
@@ -4003,8 +4003,8 @@ function dayBoxes(ol) {
     groups: ['종목', '최근 리포트', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     watchList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     intList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
-    sigList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r" title="신호 때 → 지금 (매수 신호는 늘 20일선 위에서 출발)">20일선</span>', '<span class="r">몇 번째</span>'],
-    sellList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r" title="신호 전날 → 지금">20일선 전날→지금</span>'],
+    sigList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r" title="지금(최근 종가) 20일선 위치 — 신호 때와 비교: 유지·이탈 (매수 신호는 늘 20일선 위에서 출발)">20일선 (현재)</span>', '<span class="r" title="신호가 난 그 시점에 최근 20거래일 안에서 몇 번째 신호였나">몇 번째 (시점)</span>'],
+    sellList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r" title="지금(최근 종가) 20일선 위치 — 신호 전날과 비교: 유지·이탈·회복·아래 지속">20일선 (현재)</span>'],
     epList: ['종목', '<span class="r">시총</span>', '<span class="r">갭</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '<span class="r">거래량</span>', '<span class="r">앞 50일</span>', '신호 뒤 수익률 · 시장 대비', '청산 규칙대로'],
     earnList: ['종목', '분기', '실적 · 상태', ''],
     scrList: ['종목', '<span class="r">매출 YoY</span>', '<span class="r">영업익 YoY</span>', '<span class="r">이익 레버리지</span>', '판정 · 표시', ''],

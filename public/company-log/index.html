@@ -1963,12 +1963,8 @@ function renderToday() {
   document.getElementById('tdSub').textContent = `${ymd(B.d || E.d)} 기준 · ${ymd(TODAY.updated)} 갱신`;
   let h = '';
 
-  // ① 한 줄 결론 + 경보
-  const one = M.filter(m => B.mk?.[m] || E.idx?.[m]).map(m => { const x = E.idx?.[m], b = B.mk?.[m];
-    return `<b>${KO[m]}</b> ${x ? pc(x.d1) : ''}${b ? ` · ${zb(b.zone)} <small>신고가 비율 ${b.hli ?? '-'}%</small>` : ''}`; }).join('<span class="td-sep"></span>');
-  const tp = B.total_prev, dd = tp == null ? null : B.total - tp;
-  h += `<div class="td-con"><p class="td-con-h">오늘 결론</p>`;
-  h += `<p class="td-one">${one}${B.mk ? `<span class="td-sep"></span>신고가 − 신저가 <b class="${cls(B.total)}">${sg(B.total)}</b>${dd == null ? '' : ` <small>(어제 ${sg(tp)} → ${dd > 0 ? '좋아짐 ↑' : dd < 0 ? '나빠짐 ↓' : '그대로'})</small>`}` : ''}</p>`;
+  // ① 맨 위는 굵은 선만 (12-15)
+  h += `<div class="td-con">`;   // 결론 윗줄은 뺌 (사용자 결정 12-15: 아래 카드와 같은 내용) — 굵은 선만, 어긋남·기준일 경고는 있을 때만
   // ⚠️ 경보 칩은 뺌 (사용자 결정 12-15: 시장마다 들쭉날쭉해 오히려 헷갈림) — 데이터(breadth.alerts)는 그대로 둠
   const divs = M.filter(m => B.mk?.[m]?.div);
   if (divs.length) h += `<p class="td-div"><b>지수와 어긋남</b> ${divs.map(m => `${KO[m]} 지수 ${pc(E.idx?.[m]?.d1)} ↔ 신고가 − 신저가 ${sg(B.mk[m].b)}`).join(' · ')} <small>— 지수와 종목 체력이 반대로 간 날</small></p>`;

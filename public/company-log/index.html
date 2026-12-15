@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261215t">
+<link rel="stylesheet" href="assets/style.css?v=20261216lq">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -51,6 +51,7 @@
     <button type="button" role="tab" id="tab-admin" aria-controls="pane-admin" aria-selected="false" data-tab="admin" hidden>관리</button>
     <button type="button" role="tab" id="tab-today" aria-controls="pane-today" aria-selected="false" data-tab="today">오늘의 시장 <span class="tn imp" id="tnToday" title="오늘 켜진 Breadth 경보 수"></span></button>
     <button type="button" role="tab" id="tab-macro" aria-controls="pane-macro" aria-selected="false" data-tab="macro">MACRO</button>
+    <button type="button" role="tab" id="tab-liq" aria-controls="pane-liq" aria-selected="false" data-tab="liq">유동성</button>
     <button type="button" role="tab" id="tab-credit" aria-controls="pane-credit" aria-selected="false" data-tab="credit">신용잔고</button>
     <button type="button" role="tab" id="tab-risk" aria-controls="pane-risk" aria-selected="false" data-tab="risk">리스크 관리 <span class="tn imp" id="tnRisk" title="지금 켜진 경보 수"></span></button>
     <button type="button" role="tab" id="tab-ai" aria-controls="pane-ai" aria-selected="false" data-tab="ai">AI 분석 <span class="tn" id="tnAi" title="최근 7일 올라온 리포트 수"></span></button>
@@ -533,6 +534,68 @@
     <p class="rk-note">검증(12-04, 대체 지표 HYG/IEF 2007~): 스프레드는 주가와 <b>같이</b> 움직였고(같은 20일 상관 +0.73) 다음 20일 주가를 미리 알려 주지는 못했어요(상관 -0.06)<br>확인용 지표 · 자세한 분석은 나중에 따로 · 자료 FRED BAMLH0A0HYM2(최근 3년만 공개)</p>
     </section>
     </section>
+  </div>
+
+  <!-- 유동성 (사용자 요청 12-16) — 메르 블로그 12-15 「연준이 다시 돈을 푸는 이유가 뭘까? (feat 유동성, RMP)」·12-16 「연준과 재무부의 돈풀기 합동작전이?」를 지표로.
+       두괄식(사용자 요청): 맨 위 결론 → 아래 근거 ①~④. 데이터 tools/liquidity.py → data/liquidity.json (FRED, 하루 한 번). 1단계 = 연준 쪽, 2단계(재무부 단기채 비중·바이백)는 보류 -->
+  <div role="tabpanel" id="pane-liq" aria-labelledby="tab-liq" hidden>
+    <div class="mk-hd"><p class="mk-eb" id="liqSub"></p><h2 class="mk-h1">유동성</h2>
+      <p class="mk-lead">미국 금융시장에 돈이 넉넉한지 — 연준이 보는 단기자금 신호와 연준의 대응</p></div>
+    <div id="lqCon"><p class="empty">불러오는 중…</p></div>
+    <section class="lq-part" id="lq-1" aria-labelledby="lq1T">
+      <h3 class="lq-h" id="lq1T"><span class="lq-n">근거 ①</span>단기자금 온도계 <small>SOFR − IORB</small></h3>
+      <p class="lq-say" id="lq1Say"></p>
+      <p class="lq-d"><b>SOFR</b> = 미국 국채를 맡기고 하루 돈을 빌리는 금리 · <b>IORB</b> = 은행이 남는 돈을 연준에 넣어 두면 받는 이자.<br>은행에 남는 돈이 많으면 조금이라도 더 주는 쪽(SOFR)으로 돈을 빌려줘서 SOFR가 IORB 아래에 머물러요. SOFR가 IORB <b>위로</b> 올라오면 빌려줄 돈이 모자란다는 뜻이에요.</p>
+      <div class="mc-ch" id="lqCh1"></div>
+      <p class="rk-key"><span class="lq-kup">▮ 0 위 = 돈이 귀함</span><span class="lq-kmu">▮ 0 아래 = 여유</span><span>막대 = 그날 차이(bp, 0.01%p) · 처음엔 최근 1년 · 끌어서 2021년부터</span></p>
+      <p class="rk-note" id="lq1Note"></p>
+    </section>
+    <section class="lq-part" id="lq-2" aria-labelledby="lq2T">
+      <h3 class="lq-h" id="lq2T"><span class="lq-n">근거 ②</span>비상 수도꼭지 <small>상설레포(SRF) 사용액</small></h3>
+      <p class="lq-say" id="lq2Say"></p>
+      <p class="lq-d">민간에서 돈을 못 빌릴 때 금융회사가 국채 등을 맡기고 <b>연준에서 직접</b> 빌려 가는 창구예요. 평소엔 거의 0이고, 많이 쓴 날 = 시장에서 돈 구하기 어려웠던 날이에요.</p>
+      <div class="mc-ch" id="lqCh2"></div>
+      <p class="rk-key"><span class="lq-kup">▮ 100억 달러 이상 쓴 날</span><span class="lq-kmu">▮ 그 밖</span><span>단위 억 달러 · 국채·MBS 담보 합계 · 처음엔 최근 1년</span></p>
+      <p class="rk-note" id="lq2Note"></p>
+    </section>
+    <section class="lq-part" id="lq-3" aria-labelledby="lq3T">
+      <h3 class="lq-h" id="lq3T"><span class="lq-n">근거 ③</span>은행의 여유 돈 <small>지급준비금 · 재무부 계좌(TGA)</small></h3>
+      <p class="lq-say" id="lq3Say"></p>
+      <p class="lq-d"><b>지급준비금</b> = 은행들이 연준 계좌에 넣어 둔 돈. 은행끼리 결제하고 돈을 빌려주는 밑천이에요. 2019년 9월 이게 1.4조 달러 아래로 줄자 단기금리가 10%까지 튀었어요(레포 발작).</p>
+      <div class="mc-ch" id="lqCh3"></div>
+      <p class="rk-key"><span>━ 지급준비금 (조 달러, 주간)</span><span class="lq-kfl">┄ 2019년 발작 때 바닥</span></p>
+      <p class="lq-d" style="margin-top:22px"><b>재무부 계좌(TGA)</b> = 연준에 있는 미국 정부 통장. 기업이 세금을 내거나 새 국채 대금을 치르면 돈이 은행에서 빠져 이 계좌로 들어가요 — <b>TGA가 불어나면 그만큼 지급준비금이 줄어요.</b></p>
+      <div class="mc-ch lq-sm" id="lqCh3b"></div>
+      <p class="rk-key"><span>━ 재무부 계좌 TGA (조 달러, 주간)</span></p>
+      <p class="rk-note" id="lq3Note"></p>
+    </section>
+    <section class="lq-part" id="lq-4" aria-labelledby="lq4T">
+      <h3 class="lq-h" id="lq4T"><span class="lq-n">근거 ④</span>연준의 대응 <small>RMP · 지급준비금 관리 매입</small></h3>
+      <p class="lq-say" id="lq4Say"></p>
+      <p class="lq-d">연준이 만기 1년 이하 <b>단기국채</b>를 사들여 은행에 돈(지급준비금)을 채워 주는 것. 채권을 사서 돈을 푼다는 점은 양적완화(QE)와 같지만, QE는 장기국채·MBS를 대규모로 사서 장기금리를 낮추고 경기를 띄우는 게 목적이라 규모와 목적이 달라요.</p>
+      <div class="lq-cmp" id="lqCmp"></div>
+      <table class="lq-tb" id="lqRmp"></table>
+      <h4 class="lq-h4">실제로 샀는지 — 연준이 가진 단기국채, 주마다 늘어난 양</h4>
+      <div class="mc-ch lq-sm" id="lqCh4"></div>
+      <p class="rk-key"><span class="lq-kac">▮ 늘어남(연준이 삼)</span><span class="lq-kmu">▮ 줄어듦</span><span>단위 억 달러 · 처음엔 최근 1년</span></p>
+      <p class="rk-note" id="lq4Note"></p>
+    </section>
+    <details class="lq-gl">
+      <summary>용어 풀이 · 출처</summary>
+      <dl>
+        <dt>레포(Repo)</dt><dd>국채 등을 맡기고 하루~며칠 돈을 빌리는 시장. 흔하면 싸지고 귀하면 비싸지는 「흔싸귀비」가 그대로 작동</dd>
+        <dt>지급준비금(지준)</dt><dd>은행들이 연준 계좌에 넣어 둔 돈. 연준이 채권을 사면 늘고, 양적긴축(QT)·TGA 증가 때 줄어듦</dd>
+        <dt>SOFR · IORB</dt><dd>SOFR = 국채 담보 하루짜리 대표 시장금리 · IORB = 연준이 지급준비금에 주는 이자. 두 금리 차이 = 단기자금시장 온도계</dd>
+        <dt>상설레포(SRF)</dt><dd>비상시 금융회사가 국채 등을 맡기고 연준에서 직접 돈을 빌리는 창구 — 연준이 만들어 둔 수도꼭지</dd>
+        <dt>RMP</dt><dd>Reserve Management Purchases · 지급준비금을 충분히 유지하려고 연준이 단기국채를 사는 것. 25.12 시작 → 26.8 중단 → 26.12 재개</dd>
+        <dt>TGA</dt><dd>Treasury General Account · 연준에 있는 미국 재무부 계좌</dd>
+        <dt>QE · QT</dt><dd>양적완화(연준이 장기국채·MBS를 대규모로 사서 돈을 풂) · 양적긴축(가진 채권을 줄여 돈을 거둠)</dd>
+        <dt>스텔스 QE · 바이백 <small>(2단계에서 지표 추가 예정)</small></dt><dd>재무부가 장기채 대신 단기채를 더 찍거나(스텔스 QE), 장기채를 만기 전에 되사(바이백) 장기금리를 누르는 것. 재무부의 장기채 바이백 + 연준의 단기채 매입을 합치면 QE와 비슷해진다는 게 두 번째 글의 요지</dd>
+      </dl>
+      <p class="rk-note">출처 글 · 메르 블로그 <a href="https://blog.naver.com/ranto28/224515834052" target="_blank" rel="noopener">「연준이 다시 돈을 푸는 이유가 뭘까? (feat 유동성, RMP)」</a>(12-15) · <a href="https://blog.naver.com/ranto28/224517161047" target="_blank" rel="noopener">「연준과 재무부의 돈풀기 합동작전이?」</a>(12-16)<br>
+      자료 FRED(미국 세인트루이스 연은) SOFR · IORB · RPONTTLD · WRESBAL · WTREGEN · WSHOBL · RMP 일정은 <span id="lqRmpSrc"></span> — 새 발표는 손으로 추가해요<br>
+      맨 위 결론은 아래 정해 둔 규칙으로 자동 판정해요(투자 의견 아님): 온도계 최근 5일 평균이 0 위이거나 최근 5일 안에 상설레포를 100억 달러 넘게 쓴 날이 있으면 「빡빡」, 최근 20일 안에만 있으면 「가라앉음」, 없으면 「조용」</p>
+    </details>
   </div>
 
   <!-- 오늘의 시장 (사용자 요청 12-15) — 텔레그램 '📊 시장지표'(EpicAI-Monitor market_brief)를 한 장으로.
@@ -1942,6 +2005,111 @@ function renderMacro() {
   rkPage('pane-macro');
 }
 
+// ── 유동성 탭 (사용자 요청 12-16) — data/liquidity.json (tools/liquidity.py, FRED). 메르 블로그 12-15·12-16 두 글의 논리를 지표로.
+// 두괄식(사용자 요청 「해석이 어려우니 결론 먼저」): 맨 위 결론 상자(자동 판정) → 근거 ①~④ 각 칸도 첫 줄에 한 줄 해석 → 차트. 차트는 탭을 처음 열 때 그림
+let LIQ = null, liqDrawn = false;
+fetch('data/liquidity.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+  LIQ = d; if (d && !document.getElementById('pane-liq').hidden) renderLiq();
+}).catch(() => {});
+function renderLiq() {
+  if (!LIQ || !LIQ.spread || liqDrawn) return; liqDrawn = true;
+  const D = LIQ, cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const md = t => `${+t.slice(5, 7)}.${+t.slice(8)}`, sg = x => (x > 0 ? '+' : '') + x;
+  const eok = x => Math.abs(x) >= 10000 ? `${(x / 10000).toFixed(2)}조` : `${Math.round(x).toLocaleString()}억`;
+  const jo = x => `${x.toFixed(2)}조`, sum = a => a.reduce((s, x) => s + x, 0), tail = (a, k) => a.slice(-k);
+  const y1 = t => `${+t.slice(0, 4) - 1}${t.slice(4)}`;
+  document.getElementById('liqSub').textContent = D.updated.slice(2).replace(/-/g, '.') + ' 갱신 · 미국 연준 자료(FRED)';
+  document.getElementById('lqRmpSrc').textContent = D.rmp_src || '';
+  // ── 숫자 모으기
+  const S = D.spread, sn = S.bp.length, bp = S.bp[sn - 1], s5 = tail(S.bp, 5), s20 = tail(S.bp, 20);
+  const avg5 = sum(s5) / s5.length, up20 = s20.filter(x => x > 0).length;
+  const s40 = tail(S.bp, 40), pk = Math.max(...s40), pkd = tail(S.d, 40)[s40.indexOf(pk)];
+  const byY = {}; S.d.forEach((t, i) => { const y = t.slice(0, 4); byY[y] = (byY[y] || 0) + (S.bp[i] > 0 ? 1 : 0); });
+  const yrs = Object.keys(byY).filter(y => y >= '2022');
+  const R = D.srf, rn = R.v.length, BIG = 100, r5 = tail(R.v, 5), r20 = tail(R.v, 20), r20d = tail(R.d, 20);
+  const r20max = Math.max(...r20), r20md = r20d[r20.indexOf(r20max)], big5 = r5.some(x => x >= BIG), big20 = r20.filter(x => x >= BIG).length;
+  const ry = R.d.map((t, i) => [t, R.v[i]]).filter(([t]) => t > y1(R.d[rn - 1])), rymax = ry.reduce((a, b) => b[1] > a[1] ? b : a, ['', 0]);
+  const two = r20.map((x, i) => i ? [x + r20[i - 1], r20d[i - 1], r20d[i]] : null).filter(Boolean).reduce((a, b) => b[0] > a[0] ? b : a, [0]);
+  const Q = D.res, qn = Q.v.length, res = Q.v[qn - 1], res13 = Q.v[qn - 14];
+  const q19 = Q.d.map((t, i) => [t, Q.v[i]]).filter(([t]) => t >= '2019-01-01' && t < '2020-01-01').reduce((a, b) => b[1] < a[1] ? b : a, ['', 9]);
+  const T = D.tga, tn = T.v.length, tga = T.v[tn - 1], tga4 = T.v[tn - 5];
+  const B = D.bills, bn = B.v.length, b4 = Math.round((B.v[bn - 1] - B.v[bn - 5]) * 10000);
+  const rmp = (D.rmp || [])[D.rmp.length - 1] || {amt: 0, d: '', t: ''};
+  // ── 결론 (판정 규칙은 맨 아래 「용어 풀이 · 출처」에 그대로 적어 둠)
+  const lv1 = avg5 > 0 ? 2 : up20 ? 1 : 0, lv2 = big5 ? 2 : big20 ? 1 : 0, lv = Math.max(lv1, lv2);
+  const ST = ['조용', '가라앉음', '빡빡'], CLS = ['lv0', 'lv1', 'lv2'];
+  const head = lv === 2 ? '지금 미국 단기자금시장에 돈이 빡빡해요' : lv === 1 ? '최근 돈이 모자란 신호가 나왔다가, 지금은 가라앉았어요' : '미국 단기자금시장은 조용해요 — 돈이 모자란 신호 없음';
+  const why = [];
+  if (pk > 0) why.push(`최근 두 달 온도계(SOFR−IORB)가 <b>${md(pkd)} ${sg(pk)}bp</b>까지 올라갔고${lv1 < 2 ? `, 지금은 ${sg(bp)}bp로 내려왔어요` : `, 지금도 ${sg(bp)}bp예요`}.`);
+  if (r20max >= BIG) why.push(`비상 수도꼭지(상설레포)에서 <b>${md(two[1])}~${md(two[2])} 이틀에 ${eok(two[0])} 달러</b>가 나갔어요${rymax[0] && rymax[1] <= r20max + .1 ? ' — 최근 1년 중 가장 많은 날이 이때예요' : ''}.`);
+  why.push(rmp.amt > 0 ? `그래서 연준이 <b>${md(rmp.d)} RMP를 다시 시작</b>해 단기국채를 사서 돈을 채우는 중이에요. 다만 규모는 <b>월 ${rmp.amt}억 달러</b>로, 코로나 때 돈풀기(월 1,200억)의 ${Math.round(1200 / rmp.amt)}분의 1이에요.`
+                       : `연준의 RMP(단기국채를 사서 돈을 채우는 것)는 ${md(rmp.d)}부터 멈춰 있어요.`);
+  const ck = (id, nm, l, st, v, d) => `<a class="lq-ck" href="#${id}"><span class="lq-ckn"><i class="lq-dot ${l}"></i>${nm}<span class="lq-st ${l}">${st}</span></span><span class="lq-ckv">${v}</span><span class="lq-ckd">${d}</span></a>`;
+  const rchg = res - res13;
+  document.getElementById('lqCon').innerHTML = `<div class="lq-con">
+    <p class="lq-eb">결론 · ${md(S.d[sn - 1])} 기준</p>
+    <p class="lq-head"><i class="lq-dot ${CLS[lv]}"></i><span>${head}</span></p>
+    <p class="lq-why">${why.join(' ')}</p>
+    <div class="lq-cks">
+      ${ck('lq-1', '① 단기자금 온도계', CLS[lv1], ST[lv1], `${sg(bp)}bp`, `0 위면 돈이 귀함 · 최근 20일 중 <b>${up20}일</b> 0 위`)}
+      ${ck('lq-2', '② 비상 수도꼭지', CLS[lv2], ST[lv2], `${eok(R.v[rn - 1])} 달러`, `${md(R.d[rn - 1])} 사용액 · 최근 20일 최대 ${md(r20md)} ${eok(r20max)}`)}
+      ${ck('lq-3', '③ 은행의 여유 돈', 'lv0', rchg < 0 ? '줄어드는 중' : '유지·증가', `${jo(res)} 달러`, `2019년 발작 때 바닥 ${jo(q19[1])}의 <b>${(res / q19[1]).toFixed(1)}배</b> · 3개월 ${rchg >= 0 ? '+' : '−'}${eok(Math.abs(rchg * 10000))}`)}
+      ${ck('lq-4', '④ 연준의 대응', 'act', rmp.amt > 0 ? '돈 채우는 중' : '멈춤', rmp.amt > 0 ? `월 ${rmp.amt}억 달러` : 'RMP 중단', `${md(rmp.d)} ${rmp.amt > 0 ? 'RMP 재개' : '중단'} · 연준 단기국채 4주 ${b4 > 0 ? '+' : ''}${eok(b4)}`)}
+    </div>
+    <div class="lq-next"><b>앞으로 볼 것</b> <small>— 두 글이 꼽은 관전 포인트</small><ul>
+      <li>연준 RMP가 <b>월 ${rmp.amt || 100}억 달러에서 더 커지는지</b> — 커질수록 연준이 돈이 모자라다고 보는 것 (근거 ④ 표에 새 발표를 추가해요)</li>
+      <li><b>월말·세금 납부일·국채 대금 결제일</b>에 온도계가 다시 0 위로 튀는지 — 2019년 발작도, 11월 말 신호도 돈이 재무부 계좌로 빠져나가는 날 나왔어요 (근거 ①·③)</li>
+      <li>재무부가 장기채 대신 <b>단기채 비중을 늘리는지</b> · 장기채 바이백 규모 — 2단계에서 지표를 붙일 예정이에요</li>
+    </ul></div></div>`;
+  // ── 근거별 한 줄 해석
+  document.getElementById('lq1Say').innerHTML = `지금 <b>${sg(bp)}bp</b> (SOFR ${S.sofr[sn - 1].toFixed(2)}% · IORB ${S.iorb[sn - 1].toFixed(2)}%, ${md(S.d[sn - 1])}) — ${bp > 0 ? 'SOFR가 IORB 위라 <b>돈이 귀한 상태</b>예요' : 'SOFR가 IORB 아래(또는 같음)라 <b>아직 은행에 빌려줄 돈이 있는 상태</b>예요'}. `
+    + `다만 0 위로 올라온 날이 ${yrs.map(y => `${y.slice(2)}년 <b>${byY[y]}일</b>`).join(' → ')}로 늘었어요 — 예전보다 돈이 빠듯해진 날이 잦아졌다는 뜻이에요.`;
+  document.getElementById('lq1Note').innerHTML = `최근 두 달 가장 높았던 날 ${md(pkd)} ${sg(pk)}bp · 글에 나온 숫자: 11.30 SOFR 4.03% vs IORB 3.90%(+13bp), 12.2 +9bp · 올해는 연준이 금리를 올려 IORB가 바뀌어도 차이로 보면 같은 잣대예요`;
+  document.getElementById('lq2Say').innerHTML = `${md(R.d[rn - 1])} 사용액 <b>${eok(R.v[rn - 1])} 달러</b> — `
+    + (big5 ? '최근 5일 안에 100억 달러 넘게 쓴 날이 있어요. <b>지금 시장에서 돈 구하기가 어렵다</b>는 신호예요.' : big20 ? `최근 20일 안에 크게 쓴 날(${md(two[1])}~${md(two[2])} 이틀 ${eok(two[0])})이 있었고, 지금은 다시 거의 안 써요.` : '최근 20일 크게 쓴 날이 없어요.');
+  document.getElementById('lq2Note').innerHTML = `최근 1년 가장 많이 쓴 날 ${rymax[0] ? `${rymax[0].slice(2).replace(/-/g, '.')} ${eok(rymax[1])} 달러` : '-'} · 글: 「11월 27일과 30일 이틀간 650억 달러 — 최근 1년간 가장 큰 규모」 · 1억 달러 안팎의 작은 값은 연준의 시험 거래예요`;
+  document.getElementById('lq3Say').innerHTML = `지급준비금 <b>${jo(res)} 달러</b> — 2019년 발작 때 바닥(${jo(q19[1])}, ${q19[0].slice(2).replace(/-/g, '.')})의 <b>${(res / q19[1]).toFixed(1)}배</b>, 3개월 전(${jo(res13)})보다 ${rchg >= 0 ? '늘었거나 비슷해요' : '줄었어요'}. `
+    + `숫자만 보면 넉넉해 보여도 11월 말 신호가 나왔어요 — 글에 따르면 규제 등으로 은행이 돈을 빌려주기 어려우면 지준이 있어도 금리 차이가 벌어질 수 있어요.`;
+  document.getElementById('lq3Note').innerHTML = `재무부 계좌(TGA) ${jo(tga)} 달러 · 4주 전 ${jo(tga4)} → ${tga > tga4 ? '<b>불어남</b>(그만큼 은행 돈이 빠짐)' : '줄어듦(그만큼 은행으로 돈이 돌아옴)'} · 둘 다 매주 수요일 기준, 목요일 발표`;
+  document.getElementById('lq4Say').innerHTML = rmp.amt > 0
+    ? `연준이 <b>${md(rmp.d)}</b> RMP를 다시 시작했어요 — <b>월 ${rmp.amt}억 달러</b>. 연준이 가진 단기국채는 최근 4주 <b>${b4 > 0 ? '+' : ''}${eok(b4)} 달러</b> 늘었어요. 아직은 「윤활유를 보충하는 정도」(글)라 앞으로 규모가 커지는지가 관건이에요.`
+    : `RMP는 ${md(rmp.d)}부터 멈춰 있어요. 연준이 가진 단기국채 최근 4주 ${b4 > 0 ? '+' : ''}${eok(b4)} 달러.`;
+  const QE = 1200, cmpW = x => Math.max(1.5, x / QE * 100);
+  document.getElementById('lqCmp').innerHTML = `<p class="lq-cmpt">한 달에 푸는 돈 비교</p>
+    <div class="lq-cr"><span class="lq-cl">지금 RMP</span><span class="lq-cb"><i class="lq-ca" style="width:${cmpW(rmp.amt)}%"></i></span><span class="lq-cv">${rmp.amt}억 달러</span></div>
+    <div class="lq-cr"><span class="lq-cl">처음 RMP (25.12)</span><span class="lq-cb"><i class="lq-ca lq-cmu" style="width:${cmpW(400)}%"></i></span><span class="lq-cv">400억</span></div>
+    <div class="lq-cr"><span class="lq-cl">코로나 때 QE</span><span class="lq-cb"><i class="lq-ca lq-cmu" style="width:100%"></i></span><span class="lq-cv">1,200억</span></div>`;
+  document.getElementById('lqRmp').innerHTML = `<thead><tr><th>날짜</th><th>월 매입</th><th>무슨 일</th></tr></thead><tbody>`
+    + [...D.rmp].reverse().map(x => `<tr><td>${x.d.slice(2).replace(/-/g, '.')}</td><td class="${x.amt ? '' : 'lq-mu'}">${x.amt ? x.amt + '억 달러' : '중단'}</td><td>${x.t}</td></tr>`).join('') + '</tbody>';
+  document.getElementById('lq4Note').innerHTML = `주의: 이 막대는 RMP 말고도 연준이 MBS 만기 돈을 단기국채로 다시 사는 몫이 섞여 있어요 — RMP를 멈춘 동안에도 조금씩 늘어난 이유 · 자료 FRED WSHOBL(매주 수요일 기준)`;
+  // ── 차트
+  const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif'},
+    grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, handleScroll: {vertTouchDrag: false}, handleScale: true,
+    rightPriceScale: {borderVisible: false}, crosshair: {mode: 0}, localization: {timeFormatter: t => typeof t === 'string' ? t.replace(/-/g, '.') : t}};
+  const mk = id => { const ch = LightweightCharts.createChart(document.getElementById(id), opt); rkZoom(ch); return ch; };
+  const last1y = (ch, d) => { const to = d[d.length - 1], from = y1(to), f = () => ch.timeScale().setVisibleRange({from, to}); f(); ch.rkReset = f; };
+  const bars = (id, d, v, colOf, fmt, oneYear = true) => {
+    const ch = mk(id), s = ch.addHistogramSeries({priceLineVisible: false, lastValueVisible: false, priceFormat: {type: 'custom', formatter: fmt, minMove: 0.01}});
+    s.setData(d.map((t, i) => ({time: t, value: v[i], color: colOf(v[i])})));
+    if (oneYear) last1y(ch, d); else ch.timeScale().fitContent();
+    return s;
+  };
+  const cUp = cv('--up'), cMu = cv('--vol-mid'), cAc = cv('--ma20'), cT = cv('--text');
+  bars('lqCh1', S.d, S.bp, x => x > 0 ? cUp : cMu, x => Math.round(x) + 'bp').createPriceLine({price: 0, color: cT, lineWidth: 1, lineStyle: 0, title: ''});
+  bars('lqCh2', R.d, R.v, x => x >= BIG ? cUp : cMu, x => eok(x));
+  const ch3 = mk('lqCh3'), s3 = ch3.addLineSeries({color: cT, lineWidth: 2, priceLineVisible: false, priceFormat: {type: 'custom', formatter: x => x.toFixed(2) + '조', minMove: 0.01}});
+  s3.setData(Q.d.map((t, i) => ({time: t, value: Q.v[i]}))); ch3.timeScale().fitContent();
+  s3.createPriceLine({price: q19[1], color: cv('--sig'), lineStyle: 2, lineWidth: 1, title: `19년 바닥 ${q19[1].toFixed(2)}`});
+  const ch3b = mk('lqCh3b'), s3b = ch3b.addLineSeries({color: cv('--ma60'), lineWidth: 2, priceLineVisible: false, priceFormat: {type: 'custom', formatter: x => x.toFixed(2) + '조', minMove: 0.01}});
+  s3b.setData(T.d.map((t, i) => ({time: t, value: T.v[i]}))); ch3b.timeScale().fitContent();
+  const bd = B.d.slice(1), bv = B.v.slice(1).map((x, i) => Math.round((x - B.v[i]) * 10000));
+  bars('lqCh4', bd, bv, x => x > 0 ? cAc : cMu, x => eok(x));
+}
+document.getElementById('lqCon').addEventListener('click', e => {      // 결론 카드 → 아래 근거로 스크롤 (주소 #는 메뉴 이동이라 막음)
+  const a = e.target.closest('a.lq-ck'); if (!a) return; e.preventDefault();
+  document.getElementById(a.getAttribute('href').slice(1)).scrollIntoView({behavior: 'smooth', block: 'start'});
+});
+
 // ── 오늘의 시장 (사용자 요청 12-15) — data/today.json (EpicAI-Monitor/market_page.py). 네이버 지수·수급 + 자체 계산 신고가·신저가 (12-15 epic 뗌, 텔레그램 시장지표 은퇴).
 // 순서: 한 줄 결론·경보 → 지수(겉) → Breadth(속) → 신고가·신저가 추세 → 오늘 신고가·신저가(연속 일수 포함, 펼침) → 돈이 몰린 곳 → 출처
 let TODAY = null, todayDrawn = false;
@@ -2496,7 +2664,7 @@ document.getElementById('stToc')?.addEventListener('click', e => {
 });
 
 // 탭: 종목 목록 / 의견 전환 / 강도·거래량 신호 / 실적 캘린더 (주소 끝 #flips · #signals · #earn 으로 바로 열기)
-const TABS = ['home', 'list', 'flips', 'signals', 'ep', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'interest', 'game', 'admin', 'today', 'macro', 'credit', 'risk', 'ai', 'stock'];
+const TABS = ['home', 'list', 'flips', 'signals', 'ep', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'interest', 'game', 'admin', 'today', 'macro', 'liq', 'credit', 'risk', 'ai', 'stock'];
 var UPDATED = '';   // 데이터 갱신 시각 — 종목 목록 개수 옆에 표시
 let stOrigin = 'list', stInApp = false;            // 종목 칸을 열기 전 보던 탭 · 앱 안에서 눌러 연 것인지(돌아가기 = 뒤로)
 function showTab(t) {
@@ -2516,6 +2684,7 @@ function showTab(t) {
   TABS.forEach(k => { document.getElementById('pane-' + k).hidden = k !== t; });
   if (t === 'risk') renderRisk();
   if (t === 'macro') renderMacro();
+  if (t === 'liq') renderLiq();
   if (t === 'credit') renderCredit();
   if (t === 'today') renderToday();
   if (t === 'cycle' && window.cyRender) cyRender();
@@ -2602,7 +2771,7 @@ fetch('data/theme/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : 
 
 // 폰 메뉴: 탭 버튼을 그대로 옮겨 '현재 메뉴 ▾' 와 펼침 목록을 만든다 (숫자 배지는 탭 버튼 것을 복사)
 const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '산 것으로 보고 성적을 매기는 종목 · 성적표', interest: '앞으로 지켜볼 종목', game: '월 시가 → 금 종가 · LONG 3 + SHORT 1 · 참여자 순위', admin: '사용자 계정 등록 · 비밀번호', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래', ep: '에피소딕 피벗 · 갭 + 거래량 3배 · 소외 뒤 첫 분출',
-  edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '김탁 분기봉 경보 · 박세익 월봉 5개월선·10년선', macro: 'VIX 단계 · 하이일드 스프레드', credit: '빚투(신용) · 예탁금 · 신용/예탁금 비율 · 미수금', today: '지수·수급 · 신고가·신저가 · 연속 신고가', ai: '기업분석·입문 가이드·산업분석 리포트', cycle: '10·20·60일선 순서로 본 스테이지 ①~⑥'};
+  edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '김탁 분기봉 경보 · 박세익 월봉 5개월선·10년선', macro: 'VIX 단계 · 하이일드 스프레드', liq: '연준 단기자금 신호 · SOFR−IORB · 상설레포 · 지준 · RMP', credit: '빚투(신용) · 예탁금 · 신용/예탁금 비율 · 미수금', today: '지수·수급 · 신고가·신저가 · 연속 신고가', ai: '기업분석·입문 가이드·산업분석 리포트', cycle: '10·20·60일선 순서로 본 스테이지 ①~⑥'};
 // 메뉴 아이콘 — 막연한 은유 말고 그 화면의 실물 모양: 리포트 문서 · 상향↔하향 화살표 · 거래량 막대 · 올라가는 이평선 · 달력 · 거르는 깔때기
 const MENU_ICON = {
   list: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/>',
@@ -2622,6 +2791,7 @@ const MENU_ICON = {
   'g-chart': '<path d="M7 3v18M17 3v18"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="5" width="5" height="10" rx="1"/>',   // 차트 묶음: 캔들 두 개
   risk: '<path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5"/><path d="M12 17.3v.1"/>',
   macro: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z"/>',   // MACRO: 지구본(세계 시장)
+  liq: '<path d="M2.5 9.5h9.5a4.5 4.5 0 0 1 4.5 4.5v1.5"/><path d="M2.5 13.5h7.5a2.5 2.5 0 0 1 2.5 2.5"/><path d="M7.5 9.5V6M4.5 5.5h6"/><path d="M14.5 19c.8-1 1.2-1.6 1.5-2.3.3.7.7 1.3 1.5 2.3a1.5 1.5 0 0 1-3 0z"/>',   // 유동성: 수도꼭지(글의 비유 — 연준이 틀어 주는 돈)
   today: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M6.5 10.5l2-2.5 2 2.5z"/><path d="M6.5 14.5l2 2.5 2-2.5z"/><path d="M13 9.5h5M13 15.5h5"/>',   // 오늘의 시장: 시세 전광판(▲▼ 두 줄)
   credit: '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6"/><path d="M5 10v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/><path d="M5 14v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/>',   // 신용잔고: 쌓인 동전(빚으로 쌓인 잔고) 12-15
   ai: '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M8.5 17.5v-3M12 17.5v-6M15.5 17.5v-4.5"/>'};   // AI 분석: 분석 리포트 한 장(막대 그림이 든 문서)   // 리스크: 삼각 경고 표지판 (사용자 결정 11-25 B안)
@@ -2647,7 +2817,7 @@ const MENU_GROUPS = [
   {g: 'stock', nm: '종목', ico: 'list', tabs: ['list', 'flips', 'ai']},
   {g: 'chart', nm: '차트', ico: 'g-chart', tabs: ['signals', 'ep', 'edge', 'cycle']},
   {g: 'earn', nm: '실적', ico: 'earn', tabs: ['earn', 'scr']},
-  {g: 'mkt', nm: '시장', ico: 'today', tabs: ['today', 'macro', 'risk', 'credit', 'theme']},   // 12-15 사용자 결정: 오늘의 시장 → 큰 그림(MACRO) → 작은 그림(테마)
+  {g: 'mkt', nm: '시장', ico: 'today', tabs: ['today', 'macro', 'liq', 'risk', 'credit', 'theme']},   // 12-15 사용자 결정: 오늘의 시장 → 큰 그림(MACRO) → 작은 그림(테마)
   {g: 'watch', nm: '내 종목', ico: 'watch', tabs: ['watch', 'interest', 'game']},   // 내 종목 ▸ 편입 종목 · 관심 종목 (12-07, 12-11 '관심'→'내 종목' 사용자 결정 — 수익률 게임도 여기 들어올 예정)
   {g: 'admin', tabs: ['admin']},            // 관리 — 관리자만 (탭 버튼 hidden 이면 메뉴에 안 나옴, 12-07)
 ];

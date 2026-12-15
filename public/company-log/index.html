@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261215e">
+<link rel="stylesheet" href="assets/style.css?v=20261215f">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -49,6 +49,7 @@
     <button type="button" role="tab" id="tab-interest" aria-controls="pane-interest" aria-selected="false" data-tab="interest">관심 종목 <span class="tn" id="tnInt" title="관심 종목 수"></span></button>
     <button type="button" role="tab" id="tab-game" aria-controls="pane-game" aria-selected="false" data-tab="game" hidden>수익률 게임</button>
     <button type="button" role="tab" id="tab-admin" aria-controls="pane-admin" aria-selected="false" data-tab="admin" hidden>관리</button>
+    <button type="button" role="tab" id="tab-today" aria-controls="pane-today" aria-selected="false" data-tab="today">오늘의 시장 <span class="tn imp" id="tnToday" title="오늘 켜진 Breadth 경보 수"></span></button>
     <button type="button" role="tab" id="tab-macro" aria-controls="pane-macro" aria-selected="false" data-tab="macro">MACRO</button>
     <button type="button" role="tab" id="tab-credit" aria-controls="pane-credit" aria-selected="false" data-tab="credit">신용잔고</button>
     <button type="button" role="tab" id="tab-risk" aria-controls="pane-risk" aria-selected="false" data-tab="risk">리스크 관리 <span class="tn imp" id="tnRisk" title="지금 켜진 경보 수"></span></button>
@@ -532,6 +533,14 @@
     </section>
   </div>
 
+  <!-- 오늘의 시장 (사용자 요청 12-15) — 텔레그램 '📊 시장지표'(EpicAI-Monitor market_brief)를 한 장으로.
+       데이터 EpicAI-Monitor/market_page.py → data/today.json (장마감 시장지표 전송 직후 · epic 지수·수급 + 자체 계산 Breadth) -->
+  <div role="tabpanel" id="pane-today" aria-labelledby="tab-today" hidden>
+    <div class="mk-hd"><p class="mk-eb" id="tdSub"></p><h2 class="mk-h1">오늘의 시장</h2>
+      <p class="mk-lead">지수가 얼마나 움직였는지(겉)와 신고가·신저가로 본 종목들의 속을 한 장에</p></div>
+    <div id="tdBody"><p class="empty">불러오는 중…</p></div>
+  </div>
+
   <!-- 신용잔고 (사용자 요청 12-15) — 그림공부 방 텔레그램 앨범(stockeasy-credit-monitor, 은퇴)을 웹으로 옮김.
        데이터 tools/credit.py → data/credit.json (스탁이지 공개 API, 정규·가벼운 실행마다, 날짜를 이어 쌓음). 차트 구성은 스탁이지 신용 화면과 같게(겹쳐 보기 — 사용자 지정) -->
   <div role="tabpanel" id="pane-credit" aria-labelledby="tab-credit" hidden>
@@ -979,19 +988,38 @@ const memoDay = at => (at || '2026-12-14').slice(5).replace('-', '.');
 // 메모는 날짜별로 쌓는 기록 (사용자 요청 12-14) — items[].memos = [{d, t}] 오래된 것부터. 옛 한 칸 메모(memo·memo_at)는 첫 기록으로 읽음
 const memList = w => w?.memos?.length ? w.memos : w?.memo ? [{d: w.memo_at || '2026-12-14', t: w.memo}] : [];
 const memSet = (x, L) => { delete x.memo; delete x.memo_at; if (L.length) x.memos = L; else delete x.memos; };   // 저장할 때 새 모양으로
-// 줄에는 최신 1개, '이전 메모 N개 · 고치기'를 펼치면 전체(최신 위)와 고치기·지우기
+// 메모 칸 하나로 (사용자 요청 12-15): 접힌 줄 = 최신 1개(없으면 「+ 메모」) → 누르면 펼쳐져 맨 위 새 메모 입력칸 + 지난 메모(최신 위)마다 ✎·🗑
+// ✎ 은 그 줄이 바로 입력칸으로 바뀜(팝업 없음). 펼친 상태는 저장 뒤 다시 그려도 유지(MEMO_OPEN)
+const MEMO_OPEN = new Set();
 function memoHtml(w, k) {
-  const L = memList(w); if (!L.length) return '';
-  const last = L[L.length - 1];
-  const ent = (e, i) => `<li><span class="w-md">${memoDay(e.d)}</span><span class="w-mx">${memoTxt(e.t)}</span>` +
-    `<span class="w-me"><button type="button" data-wa="medit" data-l="${k}" data-c="${w.code}" data-i="${i}">고치기</button><button type="button" data-wa="mdel" data-l="${k}" data-c="${w.code}" data-i="${i}">지우기</button></span></li>`;
-  return `<div class="w-memo"><div class="w-last" title="${esc(last.t)}"><span class="w-mt">메모</span><span class="w-mx">${memoTxt(last.t)}</span><span class="w-md" title="메모 쓴 날">${memoDay(last.d)}</span></div>` +
-    `<details class="w-mh"><summary>${L.length > 1 ? `이전 메모 ${L.length - 1}개 · ` : ''}고치기</summary><ol>${L.map((e, i) => [e, i]).reverse().map(([e, i]) => ent(e, i)).join('')}</ol></details></div>`;
+  const L = memList(w), last = L[L.length - 1], key = `${k}:${w.code}`;
+  const ent = (e, i) => `<li data-i="${i}"><span class="w-md">${memoDay(e.d)}</span><span class="w-mx">${memoTxt(e.t)}</span>` +
+    `<span class="w-me"><button type="button" data-wa="medit" data-l="${k}" data-c="${w.code}" data-i="${i}" title="이 메모 고치기" aria-label="고치기">✎</button><button type="button" data-wa="mdel" data-l="${k}" data-c="${w.code}" data-i="${i}" title="이 메모 지우기" aria-label="지우기">🗑</button></span></li>`;
+  const sum = last
+    ? `<span class="w-sx"><span class="w-mt">메모</span><span class="w-mx" title="${esc(last.t)}">${memoTxt(last.t)}</span><span class="w-md" title="메모 쓴 날">${memoDay(last.d)}</span><span class="w-mc" title="눌러서 메모 쓰기·고치기">${L.length > 1 ? `${L.length}개 ` : ''}▾</span></span><span class="w-sc">메모 ${L.length}개 · 접기 ▴</span>`
+    : `<span class="w-sx w-plus">+ 메모</span><span class="w-sc">메모 · 접기 ▴</span>`;
+  return `<div class="w-memo${last ? '' : ' empty'}"><details class="w-mh" data-key="${key}"${MEMO_OPEN.has(key) ? ' open' : ''}><summary>${sum}</summary>` +
+    `<div class="w-mnew"><input type="text" class="w-mi" maxlength="300" placeholder="오늘(${memoDay(wToday())}) 메모 쓰기 — Enter" aria-label="새 메모"><button type="button" data-wa="madd" data-l="${k}" data-c="${w.code}">추가</button></div>` +
+    (L.length ? `<ol>${L.map((e, i) => [e, i]).reverse().map(([e, i]) => ent(e, i)).join('')}</ol>` : '') + `</details></div>`;
 }
+document.addEventListener('toggle', e => { const d = e.target; if (d?.classList?.contains('w-mh')) { d.open ? MEMO_OPEN.add(d.dataset.key) : MEMO_OPEN.delete(d.dataset.key); if (d.open && !d.querySelector('ol')) d.querySelector('.w-mi')?.focus(); } }, true);
+// ✎ → 그 줄을 입력칸으로 (저장·취소), Enter=저장 · Esc=취소
+function memoEditRow(b) {
+  const li = b.closest('li'), mx = li.querySelector('.w-mx'), i = +b.dataset.i, k = b.dataset.l, code = b.dataset.c;
+  const cur = memList((k === 'watch' ? watchItems : intItems).find(x => x.code === code))[i]; if (!cur) return;
+  li.classList.add('editing');
+  mx.innerHTML = `<input type="text" class="w-mi" maxlength="300" aria-label="메모 고치기"><span class="w-mb"><button type="button" data-wa="msave" data-l="${k}" data-c="${code}" data-i="${i}">저장</button><button type="button" data-wa="mcancel" data-l="${k}" data-c="${code}">취소</button></span>`;
+  const inp = mx.querySelector('input'); inp.value = cur.t; inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+}
+document.addEventListener('keydown', e => {
+  const inp = e.target.closest?.('.w-memo .w-mi'); if (!inp || e.isComposing) return;
+  if (e.key === 'Enter') { e.preventDefault(); (inp.closest('li')?.querySelector('[data-wa=msave]') || inp.closest('.w-mnew')?.querySelector('[data-wa=madd]'))?.click(); }
+  else if (e.key === 'Escape') { const c = inp.closest('li')?.querySelector('[data-wa=mcancel]'); if (c) { e.preventDefault(); c.click(); } }
+}, true);
 function wActs(V, w) {
   const mv = V.k === 'interest' ? (!WATCH.has(w.code) ? `<button type="button" data-wa="move" data-l="interest" data-c="${w.code}" title="관심에서 빼고 편입종목으로 이동">편입</button>` : '')
     : `<button type="button" data-wa="out" data-l="watch" data-c="${w.code}" title="편입에서 빼고 관심종목으로 이동">편출</button>`;
-  return `<span class="w-act"><button type="button" data-wa="memo" data-l="${V.k}" data-c="${w.code}" title="오늘 날짜로 새 메모 쌓기" aria-label="메모 추가"><span class="mo-i" aria-hidden="true">✎</span><span class="mo-t">메모</span></button>${mv}<button type="button" data-wa="del" data-l="${V.k}" data-c="${w.code}" title="${V.nm}에서 종목 삭제">빼기</button></span>`;
+  return `<span class="w-act">${mv}<button type="button" data-wa="del" data-l="${V.k}" data-c="${w.code}" title="${V.nm}에서 종목 삭제">빼기</button></span>`;
 }
 // 아이디·비밀번호 (사용자 요청 12-07 — 사용자가 PC 의 company_log_manage.json 으로 직접 관리): tools/write_lock.py 가
 // 사용자마다 확인용 값(PBKDF2-SHA256)만 data/wlock.json 에 올린다. 페이지는 넣은 아이디·비밀번호로 같은 계산을 해 맞는지만 본다.
@@ -1142,21 +1170,23 @@ document.addEventListener('click', async e => {
   const box = b.closest('[role=tabpanel]')?.querySelector('.w-msg');
   const say = (t, bad) => { if (box) { box.textContent = t; box.classList.toggle('bad', !!bad); } };
   try {
-    if (/^(memo|medit|mdel)$/.test(b.dataset.wa)) {   // 메모: [✎]=오늘 날짜로 새 메모 쌓기 · 펼친 목록의 고치기·지우기 (사용자 요청 12-14)
+    if (b.dataset.wa === 'medit') { memoEditRow(b); return; }
+    if (b.dataset.wa === 'mcancel') { renderWatch(); return; }
+    if (/^(madd|msave|mdel)$/.test(b.dataset.wa)) {   // 메모 칸 (사용자 요청 12-15): 추가 = 오늘 날짜로 쌓기 · ✎ 줄 저장 · 🗑 지우기
       const wa = b.dataset.wa, i = +b.dataset.i, cur = memList((k === 'watch' ? watchItems : intItems).find(x => x.code === code));
       let v = null;
-      if (wa === 'memo') { v = prompt(`${nm} 새 메모 — 오늘(${memoDay(wToday())}) 날짜로 쌓여요`, ''); if (v == null || !v.trim()) return; }
-      else if (wa === 'medit') { v = prompt(`${nm} ${memoDay(cur[i]?.d)} 메모 고치기`, cur[i]?.t || ''); if (v == null || !v.trim() || v.trim() === cur[i]?.t) return; }
+      if (wa === 'madd') { v = b.closest('.w-mnew').querySelector('.w-mi').value; if (!v.trim()) { b.closest('.w-mnew').querySelector('.w-mi').focus(); return; } }
+      else if (wa === 'msave') { v = b.closest('li').querySelector('.w-mi').value; if (!v.trim() || v.trim() === cur[i]?.t) { renderWatch(); return; } }
       else if (!confirm(`${nm} ${memoDay(cur[i]?.d)} 메모를 지울까요?\n"${(cur[i]?.t || '').slice(0, 60)}"`)) return;
       b.disabled = true; say(`${nm} 메모 저장 중…`);
       const doc = await wSave(k, d => { const x = d.items.find(y => y.code === code); if (!x) return false;
         const L = memList(x).map(e => ({...e}));
-        if (wa === 'memo') L.push({d: wToday(), t: v.trim().slice(0, 300)});
+        if (wa === 'madd') L.push({d: wToday(), t: v.trim().slice(0, 300)});
         else if (!L[i]) return false;
-        else if (wa === 'medit') L[i].t = v.trim().slice(0, 300);
+        else if (wa === 'msave') L[i].t = v.trim().slice(0, 300);
         else L.splice(i, 1);
-        memSet(x, L); }, `${WL[k].nm} 종목 메모 ${wa === 'memo' ? '추가' : wa === 'medit' ? '고침' : '지움'}: ${nm} (페이지 · {who})`);
-      await wApply(k, doc); say(`${nm} 메모 ${wa === 'memo' ? '추가함' : wa === 'medit' ? '고침' : '지움'}`);
+        memSet(x, L); }, `${WL[k].nm} 종목 메모 ${wa === 'madd' ? '추가' : wa === 'msave' ? '고침' : '지움'}: ${nm} (페이지 · {who})`);
+      await wApply(k, doc); say(`${nm} 메모 ${wa === 'madd' ? '추가함' : wa === 'msave' ? '고침' : '지움'}`);
     } else if (b.dataset.wa === 'del') {
       if (!confirm(`⚠️ ${nm} 종목을 ${WL[k].nm}에서 삭제합니다.${k === 'watch' ? '\n관심종목으로 옮기지 않아요. (옮기려면 [편출])\n성적표에는 오늘 종가로 남아요 — 지난 달 성적표는 그대로예요.' : ''}\n\n그래도 삭제할까요?`)) return;
       b.disabled = true; say(`${nm} 삭제 중…`); await wDel(k, code); say(`${WL[k].nm}에서 ${nm} 삭제함`);
@@ -1910,6 +1940,114 @@ function renderMacro() {
   rkPage('pane-macro');
 }
 
+// ── 오늘의 시장 (사용자 요청 12-15) — data/today.json (EpicAI-Monitor/market_page.py). 텔레그램 시장지표와 같은 숫자.
+// 순서: 한 줄 결론·경보 → 지수(겉) → Breadth(속) → 신고가·신저가 추세 → 연속 신고가 → 순매수·거래대금 → 명단·출처(접기)
+let TODAY = null, todayDrawn = false;
+fetch('data/today.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+  TODAY = d; const n = (d?.breadth?.alerts || []).length; document.getElementById('tnToday').textContent = n || '';
+  if (d && !document.getElementById('pane-today').hidden) renderToday();
+}).catch(() => {});
+function renderToday() {
+  if (!TODAY || todayDrawn) return; todayDrawn = true;
+  const E = TODAY.epic || {}, B = TODAY.breadth || {}, M = ['KOSPI', 'KOSDAQ'], KO = {KOSPI: '코스피', KOSDAQ: '코스닥'};
+  const ymd = t => t ? t.slice(2).replace(/-/g, '.') : '';
+  const cls = v => v > 0 ? 'td-up' : v < 0 ? 'td-dn' : '';
+  const pc = v => v == null ? '-' : `<span class="${cls(v)}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
+  const won = v => { if (v == null) return '-'; const a = Math.abs(v), g = v > 0 ? '+' : v < 0 ? '-' : ''; return a >= 1e12 ? `${g}${(a / 1e12).toFixed(1)}조` : `${g}${Math.round(a / 1e8).toLocaleString('ko-KR')}억`; };
+  const wc = v => `<span class="${cls(v)}">${won(v)}</span>`;
+  const sg = n => n ? (n > 0 ? '+' : '') + n : '0';
+  const ZC = {'확산': 'z5', '우세': 'z4', '균형': 'z3', '약화': 'z2', '훼손': 'z1'};
+  const zb = z => z ? `<span class="td-zb ${ZC[z] || ''}">${z}</span>` : '';
+  const nm = x => x.ch ? `<a href="stock.html?code=${x.c}">${esc(x.n)}</a>`
+    : x.c ? `<a href="https://finance.naver.com/item/main.naver?code=${x.c}" target="_blank" rel="noopener">${esc(x.n)}</a>` : esc(x.n || '');
+  document.getElementById('tdSub').textContent = `${ymd(B.d || E.d)} 기준 · ${ymd(TODAY.updated)} 갱신`;
+  let h = '';
+
+  // ① 한 줄 결론 + 경보
+  const one = M.filter(m => B.mk?.[m] || E.idx?.[m]).map(m => { const x = E.idx?.[m], b = B.mk?.[m];
+    return `<b>${KO[m]}</b> ${x ? pc(x.d1) : ''}${b ? ` · 속 ${zb(b.zone)} <small>HLI ${b.hli ?? '-'}</small>` : ''}`; }).join('<span class="td-sep"></span>');
+  const tp = B.total_prev, dd = tp == null ? null : B.total - tp;
+  h += `<p class="td-one">${one}${B.mk ? `<span class="td-sep"></span>Breadth 합산 <b class="${cls(B.total)}">${sg(B.total)}</b>${dd == null ? '' : ` <small>(전일 ${sg(tp)} → ${Math.abs(dd)}p ${dd > 0 ? '개선' : dd < 0 ? '악화' : '보합'})</small>`}` : ''}</p>`;
+  if ((B.alerts || []).length) h += `<ul class="td-al">${B.alerts.map(a => `<li>⚠️ ${esc(a)}</li>`).join('')}</ul>`;
+  const divs = M.filter(m => B.mk?.[m]?.div);
+  if (divs.length) h += `<p class="td-div"><b>지수와 어긋남</b> ${divs.map(m => `${KO[m]} 지수 ${pc(E.idx?.[m]?.d1)} ↔ Breadth ${sg(B.mk[m].b)}`).join(' · ')} <small>— 지수와 종목들의 속이 반대로 간 날</small></p>`;
+  if (E.d && B.d && E.d !== B.d) h += `<p class="td-warn">⚠️ 지수·수급은 ${ymd(E.d)}, 신고가·신저가는 ${ymd(B.d)} 기준이에요 (장마감 시장지표가 아직 안 나간 날)</p>`;
+
+  // ② 겉 — 지수·수급
+  h += `<section class="td-part"><h3 class="td-h">지수 <small>겉 · 등락률과 하루 수급</small></h3>`;
+  h += E.idx ? `<div class="td-grid">${M.map(m => { const x = E.idx[m]; if (!x) return '';
+      return `<div class="td-c"><p class="td-n">${m}</p><p class="td-v">${pc(x.d1)}</p>
+        <p class="td-per"><span>1주 ${pc(x.w1)}</span><span>1개월 ${pc(x.m1)}</span><span>올해 ${pc(x.ytd)}</span></p>
+        <p class="td-fl">수급(1일) <span>기관 ${wc(x.inst)}</span><span>외국인 ${wc(x.frgn)}</span></p></div>`; }).join('')}</div>`
+    : `<p class="empty">지수·수급은 장마감 시장지표(평일 16시~)가 나가면 채워져요</p>`;
+  h += `</section>`;
+
+  // ③ 속 — Breadth
+  const gauge = (v, s) => v == null ? '' : `<div class="td-g" role="img" aria-label="HLI ${v}${s == null ? '' : ', 10일선 ' + s}">
+      <span class="td-gz"></span>${s == null ? '' : `<i class="td-gs" style="left:${s}%" title="10일선 ${s}"></i>`}<i class="td-gv" style="left:${v}%" title="오늘 ${v}"></i></div>
+    <div class="td-gl"><span style="left:0">0</span><span style="left:40%">40</span><span style="left:50%">50</span><span style="left:60%">60</span><span style="left:100%">100</span></div>`;
+  if (B.mk) {
+    h += `<section class="td-part"><h3 class="td-h">속 — Breadth <small>52주 신고가·신저가 · 네이버 일봉 자체 계산 · 보통주만 · 종가 기준</small></h3>
+      <p class="td-d">신고가와 신저가 중 신고가가 차지하는 비율이 <b>HLI</b> — 50이 균형, 60 위면 확산, 40 아래면 속이 훼손된 것으로 봐요</p><div class="td-grid">`;
+    h += M.map(m => { const x = B.mk[m]; if (!x) return '';
+      return `<div class="td-c"><p class="td-n">${m}</p>
+        <p class="td-v"><span class="${cls(x.b)}">${sg(x.b)}</span><small>신고가 ${x.hc} / 신저가 ${x.lc}</small></p>
+        <p class="td-z">${zb(x.zone)} HLI <b>${x.hli ?? '-'}</b> — ${esc(x.ratio)}</p>
+        ${gauge(x.hli, x.sma)}
+        <p class="td-s">● 오늘 ${x.hli ?? '-'} · ○ 10일선 ${x.sma == null ? '-' : `${x.sma} ${zb(x.szone)}`}</p>
+        <p class="td-s td-hi">장중 포함(고가 기준) 신고가 ${x.hhc} / 신저가 ${x.hlc} · HLI ${x.hhli ?? '-'} ${zb(x.hzone)}<br>
+          장중 신고가 찍고 밀림 <b>${x.pushed.length}</b> · 장중 신저가 깼다 회복 <b>${x.saved.length}</b></p></div>`; }).join('');
+    h += `</div></section>`;
+
+    // ④ 추세
+    h += `<section class="td-part"><h3 class="td-h">신고가 · 신저가 추세 <small>최근 ${(B.series || []).length}거래일 · 종가 기준</small></h3>
+      <div class="td-chs">${M.map(m => `<div><p class="td-chn">${m}</p><div class="td-ch" id="tdCh${m}"></div></div>`).join('')}</div>
+      <p class="rk-key"><span style="color:var(--up)">■ 신고가 (위)</span><span style="color:var(--down)">■ 신저가 (아래)</span><span>끌어서 옮기기 · 휠로 확대</span></p></section>`;
+
+    // ⑤ 연속 신고가
+    if ((B.hot || []).length) h += `<section class="td-part"><h3 class="td-h">연속 신고가 <small>이틀 이상 이어서 52주 신고가 · 주도주 후보</small></h3>
+      <ul class="td-hot">${B.hot.map(x => `<li>${nm(x)} <b>${x.s}일</b> <small>${KO[x.m]}</small></li>`).join('')}</ul></section>`;
+  }
+
+  // ⑥ 순매수 · 거래대금
+  const inv = Object.entries(E.inv || {}), rv = E.rev || [];
+  if (inv.length || rv.length) {
+    const bar = (v, mx) => `<i class="td-bar" style="width:${mx ? Math.max(3, Math.abs(v) / mx * 100) : 0}%"></i>`;
+    h += `<section class="td-part"><h3 class="td-h">돈이 몰린 곳 <small>최근 1주</small></h3><div class="td-grid td-g3">`;
+    h += inv.map(([k, L]) => { const mx = Math.max(...L.map(x => Math.abs(x.v || 0)));
+      return `<div class="td-c"><p class="td-n">${k} 순매수 상위 <small>코스피</small></p><ol class="td-rk">${L.map(x => `<li><span class="td-rn">${nm(x)}</span><span class="td-rv td-up">${won(x.v)}</span>${bar(x.v || 0, mx)}</li>`).join('')}</ol></div>`; }).join('');
+    if (rv.length) { const mx = Math.max(...rv.map(x => x.p || 0));
+      h += `<div class="td-c"><p class="td-n">거래대금 급증 상위 <small>전주 대비</small></p><ol class="td-rk">${rv.map(x => `<li><span class="td-rn">${nm(x)}</span><span class="td-rv">+${x.p}%</span>${bar(x.p || 0, mx)}</li>`).join('')}</ol></div>`; }
+    h += `</div></section>`;
+  }
+
+  // ⑦ 명단 · 출처
+  if (B.mk) {
+    const lst = (t, L) => L.length ? `<p class="td-ln"><b>${t} ${L.length}</b> ${L.map(x => nm(x) + (x.s > 1 ? `<small>${x.s}일</small>` : '')).join(' · ')}</p>` : '';
+    h += `<details class="sc-card td-names"><summary class="sc-h">오늘 신고가 · 신저가 명단 <span>종가 기준 · 장중에 찍고 못 지킨 종목까지</span></summary>
+      ${M.map(m => { const x = B.mk[m]; if (!x) return ''; return `<h4 class="td-nh">${m}</h4>${lst('신고가', x.hi)}${lst('신저가', x.lo)}${lst('장중 신고가 찍고 밀림', x.pushed)}${lst('장중 신저가 깼다 회복', x.saved)}`; }).join('')}</details>`;
+  }
+  const e52 = E.e52 ? M.map(m => `${KO[m]} 신고가 ${E.e52[m]?.h ?? '-'} / 신저가 ${E.e52[m]?.l ?? '-'}`).join(' · ') : '';
+  h += `<p class="rk-note">지수·수급·순매수·거래대금 = epic 시장지표 (${ymd(E.d) || '-'} 기준)${e52 ? ` · epic 52주 집계(우선주 포함, 대조용) ${e52}` : ''}<br>
+    신고가·신저가 = 네이버 일봉 전 종목 자체 계산(보통주만, 52주 = 오늘 뺀 364일)${B.locked === false ? ' · ⚠️ 16시 이후 수집이라 시간외 단일가 가격이 섞였을 수 있어요' : ''} · 텔레그램 시장지표와 같은 숫자 · 평일 장마감 시장지표가 나갈 때 갱신</p>`;
+  document.getElementById('tdBody').innerHTML = h;
+
+  // 추세 차트 — 신고가 위(빨강) · 신저가 아래(파랑) 막대, 한 축
+  if (B.mk && window.LightweightCharts) {
+    const cv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    M.forEach(m => { const el = document.getElementById('tdCh' + m); if (!el) return;
+      const ch = LightweightCharts.createChart(el, {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif'},
+        grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, rightPriceScale: {borderVisible: false},
+        handleScroll: {vertTouchDrag: false}, crosshair: {mode: 0}, localization: {timeFormatter: t => typeof t === 'string' ? t.replace(/-/g, '.') : t}});
+      rkZoom(ch);
+      const pf = {type: 'custom', formatter: v => String(Math.abs(Math.round(v))), minMove: 1};
+      const S = (B.series || []).filter(r => r[m]);
+      ch.addHistogramSeries({color: cv('--up'), priceFormat: pf, priceLineVisible: false, lastValueVisible: false}).setData(S.map(r => ({time: r.d, value: r[m][0]})));
+      ch.addHistogramSeries({color: cv('--down'), priceFormat: pf, priceLineVisible: false, lastValueVisible: false}).setData(S.map(r => ({time: r.d, value: -r[m][1]})));
+      ch.timeScale().fitContent(); });
+  }
+}
+
 // ── 신용잔고 탭 (사용자 요청 12-15) — data/credit.json(tools/credit.py). 그림공부 방 앨범 5장을 웹으로: 요약 카드 + 차트 5개(겹쳐 보기, 스탁이지 구성).
 // 값 단위: 억(신용·예탁금·미수금·반대매매·펀드), %(오실레이터·비율). 차트는 탭을 처음 열 때(숨은 칸에선 크기 0)
 let CREDIT = null, creditDrawn = false;
@@ -2315,7 +2453,7 @@ document.getElementById('stToc')?.addEventListener('click', e => {
 });
 
 // 탭: 종목 목록 / 의견 전환 / 강도·거래량 신호 / 실적 캘린더 (주소 끝 #flips · #signals · #earn 으로 바로 열기)
-const TABS = ['home', 'list', 'flips', 'signals', 'ep', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'interest', 'game', 'admin', 'macro', 'credit', 'risk', 'ai', 'stock'];
+const TABS = ['home', 'list', 'flips', 'signals', 'ep', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'interest', 'game', 'admin', 'today', 'macro', 'credit', 'risk', 'ai', 'stock'];
 var UPDATED = '';   // 데이터 갱신 시각 — 종목 목록 개수 옆에 표시
 let stOrigin = 'list', stInApp = false;            // 종목 칸을 열기 전 보던 탭 · 앱 안에서 눌러 연 것인지(돌아가기 = 뒤로)
 function showTab(t) {
@@ -2336,6 +2474,7 @@ function showTab(t) {
   if (t === 'risk') renderRisk();
   if (t === 'macro') renderMacro();
   if (t === 'credit') renderCredit();
+  if (t === 'today') renderToday();
   if (t === 'cycle' && window.cyRender) cyRender();
   if (t === 'theme') tmOpen(tmSub);
   if (t === 'game') gmOpen();
@@ -2420,7 +2559,7 @@ fetch('data/theme/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : 
 
 // 폰 메뉴: 탭 버튼을 그대로 옮겨 '현재 메뉴 ▾' 와 펼침 목록을 만든다 (숫자 배지는 탭 버튼 것을 복사)
 const MENU_DESC = {list: '리포트 로그 종목 · 목표가·의견', watch: '산 것으로 보고 성적을 매기는 종목 · 성적표', interest: '앞으로 지켜볼 종목', game: '월 시가 → 금 종가 · LONG 3 + SHORT 1 · 참여자 순위', admin: '사용자 계정 등록 · 비밀번호', flips: '같은 증권사 직전 대비 상향·하향 전환', signals: '강도·거래량 / 매도 우위 대량 거래', ep: '에피소딕 피벗 · 갭 + 거래량 3배 · 소외 뒤 첫 분출',
-  edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '김탁 분기봉 경보 · 박세익 월봉 5개월선·10년선', macro: 'VIX 단계 · 하이일드 스프레드', credit: '빚투(신용) · 예탁금 · 신용/예탁금 비율 · 미수금', ai: '기업분석·입문 가이드·산업분석 리포트', cycle: '10·20·60일선 순서로 본 스테이지 ①~⑥'};
+  edge: '전 상장사 · 이평선 정배열 + 상승', theme: '테마 지수 · 시장 대비 · 온도 🟢🟡🔴', earn: '발표 일정 · 추정치 · 잠정 실적', scr: '전 상장사 실적 1~3차 거르기', risk: '김탁 분기봉 경보 · 박세익 월봉 5개월선·10년선', macro: 'VIX 단계 · 하이일드 스프레드', credit: '빚투(신용) · 예탁금 · 신용/예탁금 비율 · 미수금', today: '지수·수급 · 신고가/신저가로 본 속(Breadth) · 연속 신고가', ai: '기업분석·입문 가이드·산업분석 리포트', cycle: '10·20·60일선 순서로 본 스테이지 ①~⑥'};
 // 메뉴 아이콘 — 막연한 은유 말고 그 화면의 실물 모양: 리포트 문서 · 상향↔하향 화살표 · 거래량 막대 · 올라가는 이평선 · 달력 · 거르는 깔때기
 const MENU_ICON = {
   list: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/>',
@@ -2440,6 +2579,7 @@ const MENU_ICON = {
   'g-chart': '<path d="M7 3v18M17 3v18"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="5" width="5" height="10" rx="1"/>',   // 차트 묶음: 캔들 두 개
   risk: '<path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5"/><path d="M12 17.3v.1"/>',
   macro: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z"/>',   // MACRO: 지구본(세계 시장)
+  today: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M6.5 10.5l2-2.5 2 2.5z"/><path d="M6.5 14.5l2 2.5 2-2.5z"/><path d="M13 9.5h5M13 15.5h5"/>',   // 오늘의 시장: 시세 전광판(▲▼ 두 줄)
   credit: '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6"/><path d="M5 10v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/><path d="M5 14v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/>',   // 신용잔고: 쌓인 동전(빚으로 쌓인 잔고) 12-15
   ai: '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M8.5 17.5v-3M12 17.5v-6M15.5 17.5v-4.5"/>'};   // AI 분석: 분석 리포트 한 장(막대 그림이 든 문서)   // 리스크: 삼각 경고 표지판 (사용자 결정 11-25 B안)
 const micon = t => `<span class="mi mi-${t}" aria-hidden="true"><svg viewBox="0 0 24 24">${MENU_ICON[t] || ''}</svg></span>`;
@@ -2464,7 +2604,7 @@ const MENU_GROUPS = [
   {g: 'stock', nm: '종목', ico: 'list', tabs: ['list', 'flips', 'ai']},
   {g: 'chart', nm: '차트', ico: 'g-chart', tabs: ['signals', 'ep', 'edge', 'cycle']},
   {g: 'earn', nm: '실적', ico: 'earn', tabs: ['earn', 'scr']},
-  {g: 'mkt', nm: '시장', ico: 'theme', tabs: ['theme', 'macro', 'credit', 'risk']},   // 신용잔고 (12-15)
+  {g: 'mkt', nm: '시장', ico: 'today', tabs: ['today', 'macro', 'risk', 'credit', 'theme']},   // 12-15 사용자 결정: 오늘의 시장 → 큰 그림(MACRO) → 작은 그림(테마)
   {g: 'watch', nm: '내 종목', ico: 'watch', tabs: ['watch', 'interest', 'game']},   // 내 종목 ▸ 편입 종목 · 관심 종목 (12-07, 12-11 '관심'→'내 종목' 사용자 결정 — 수익률 게임도 여기 들어올 예정)
   {g: 'admin', tabs: ['admin']},            // 관리 — 관리자만 (탭 버튼 hidden 이면 메뉴에 안 나옴, 12-07)
 ];

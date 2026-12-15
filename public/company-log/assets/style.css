@@ -2673,3 +2673,8 @@ body.viewing .w-mnew, body.viewing .w-memo.empty { display: none !important; }
   body.t3 #pane-signals .sig-row .m20:empty { display: block; border: 0; }
 }
 @media (max-width: 600px) { #sigList .sig-row { grid-template-columns: 1fr auto; } }
+/* 오늘의 시장 — 결론 묶음(윗줄 + 경보) 아래 굵은 선으로 본문과 나눔 (12-15) */
+#pane-today .td-con { padding-bottom: 16px; margin-bottom: 6px; border-bottom: 1.5px solid var(--text); }
+#pane-today .td-con-h { margin: 22px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text-2); letter-spacing: .02em; }
+#pane-today .td-con .td-one { margin-top: 0; }
+#pane-today .td-con > :last-child { margin-bottom: 0; }

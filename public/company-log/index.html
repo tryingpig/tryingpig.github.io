@@ -1967,12 +1967,14 @@ function renderToday() {
   const one = M.filter(m => B.mk?.[m] || E.idx?.[m]).map(m => { const x = E.idx?.[m], b = B.mk?.[m];
     return `<b>${KO[m]}</b> ${x ? pc(x.d1) : ''}${b ? ` · ${zb(b.zone)} <small>신고가 비율 ${b.hli ?? '-'}%</small>` : ''}`; }).join('<span class="td-sep"></span>');
   const tp = B.total_prev, dd = tp == null ? null : B.total - tp;
+  h += `<div class="td-con"><p class="td-con-h">오늘 결론</p>`;
   h += `<p class="td-one">${one}${B.mk ? `<span class="td-sep"></span>신고가 − 신저가 <b class="${cls(B.total)}">${sg(B.total)}</b>${dd == null ? '' : ` <small>(어제 ${sg(tp)} → ${dd > 0 ? '좋아짐 ↑' : dd < 0 ? '나빠짐 ↓' : '그대로'})</small>`}` : ''}</p>`;
-  if ((B.alerts || []).length) h += `<ul class="td-al">${B.alerts.map(a => `<li>⚠️ ${esc(a).replace(/HLI ([\d.]+)/g, '신고가 비율 $1%')}</li>`).join('')}</ul>`;
+  if ((B.alerts || []).length) h += `<ul class="td-al">${B.alerts.map(a => `<li>⚠️ ${esc(a).replace(/HLI ([\d.]+) — 40선 아래/g, '신고가 비율 $1% — 40% 미만이라 약함')}</li>`).join('')}</ul>`;
   const divs = M.filter(m => B.mk?.[m]?.div);
   if (divs.length) h += `<p class="td-div"><b>지수와 어긋남</b> ${divs.map(m => `${KO[m]} 지수 ${pc(E.idx?.[m]?.d1)} ↔ 신고가 − 신저가 ${sg(B.mk[m].b)}`).join(' · ')} <small>— 지수와 종목 체력이 반대로 간 날</small></p>`;
   if (E.d && B.d && E.d !== B.d) h += `<p class="td-warn">⚠️ 지수·수급은 ${ymd(E.d)}, 신고가·신저가는 ${ymd(B.d)} 기준이에요 (장마감 시장지표가 아직 안 나간 날)</p>`;
 
+  h += `</div>`;   // 결론 묶음 끝 — 아래 굵은 선으로 본문과 나눔 (12-15)
   // ② 겉 — 지수·수급
   h += `<section class="td-part"><h3 class="td-h">지수 <small>등락률과 하루 수급</small></h3>`;
   h += E.idx ? `<div class="td-grid">${M.map(m => { const x = E.idx[m]; if (!x) return '';

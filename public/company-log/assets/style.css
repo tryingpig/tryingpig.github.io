@@ -2706,3 +2706,5 @@ body.t3 #pane-signals .sig-opt .chip::before { content: ""; display: block; widt
 body.t3 #pane-signals .sig-opt .chip:hover { border-color: var(--text-2) !important; }
 body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"] { background: var(--text) !important; color: var(--surface) !important; border-color: var(--text) !important; }
 body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "✓"; border-color: var(--surface); background: var(--surface); color: var(--text); font-size: 11px; font-weight: 900; line-height: 11px; display: flex; align-items: center; justify-content: center; }
+#pane-today .td-mr .td-rn small { color: var(--muted); font-size: 11.5px; margin-left: 3px; }
+#pane-today .td-mr .td-rv { font-weight: 500; font-size: 13px; }

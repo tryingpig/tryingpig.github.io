@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261215h">
+<link rel="stylesheet" href="assets/style.css?v=20261215n">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -2034,7 +2034,19 @@ function renderToday() {
       <ul class="td-hot">${B.hot.map(x => `<li>${nm(x)} <b>${x.s}일</b> <small>${KO[x.m]}</small></li>`).join('')}</ul></section>`;
   }
 
-  // ⑥ (epic 순매수·거래대금은 12-15 epic 떼며 뺌)
+  // ⑥ 돈이 몰린 곳 — 네이버 마켓 홈 순위 (12-15 epic 대신). 외국인·기관은 1주 순매수 순위만(네이버가 금액을 안 줌), 거래대금은 오늘 금액
+  const MN = TODAY.money || {};
+  if (Object.keys(MN).length) {
+    const md = x => x?.from && x?.to ? (x.from === x.to ? ymd(x.from) : `${ymd(x.from).slice(3)}~${ymd(x.to).slice(3)}`) : '';
+    const tv = v => v == null ? '' : v >= 1e6 ? `${(v / 1e6).toFixed(1)}조` : `${Math.round(v / 100).toLocaleString('ko-KR')}억`;   // 백만 원
+    const col = (k, t, sub, val) => { const x = MN[k]; if (!x?.items?.length) return '';
+      return `<div class="td-c"><p class="td-n">${t} <small>${sub}${md(x) ? ' · ' + md(x) : ''}</small></p><ol class="td-rk td-mr">${x.items.map(y =>
+        `<li><span class="td-rn">${nm(y)} <small>${KO[y.m] || ''}</small></span><span class="td-rv">${val ? `${tv(y.v)} ` : ''}${pc(y.p)}</span></li>`).join('')}</ol></div>`; };
+    h += `<section class="td-part"><h3 class="td-h">돈이 몰린 곳 <small>네이버 증권 순위 · 오른쪽 % = 오늘 등락</small></h3><div class="td-grid td-g3">
+      ${col('외국인', '외국인 순매수 상위', '최근 1주')}${col('기관', '기관 순매수 상위', '최근 1주')}${col('거래대금', '거래대금 상위', '오늘', true)}</div>
+      <p class="td-ftn">외국인·기관은 네이버가 순위만 줘서 금액이 없어요 · ETF·ETN은 뺌</p></section>`;
+  }
+
 
   // ⑦ 명단 · 출처
   if (B.mk) {
@@ -2042,7 +2054,7 @@ function renderToday() {
     h += `<details class="sc-card td-names"><summary class="sc-h">오늘 신고가 · 신저가 명단 <span>종가 기준 · 장중에 찍고 못 지킨 종목까지</span></summary>
       ${M.map(m => { const x = B.mk[m]; if (!x) return ''; return `<h4 class="td-nh">${m}</h4>${lst('신고가', x.hi)}${lst('신저가', x.lo)}${lst('장중 신고가 찍고 밀림', x.pushed)}${lst('장중 신저가 깼다 회복', x.saved)}`; }).join('')}</details>`;
   }
-  h += `<p class="rk-note">지수·수급·상승/하락 = 네이버 증권 (${ymd(I.d) || '-'} ${I.t || ''}) · 1주·1개월·올해 = 네이버 일별 종가로 계산<br>
+  h += `<p class="rk-note">지수·수급·상승/하락·순위 = 네이버 증권 (${ymd(I.d) || '-'} ${I.t || ''}) · 1주·1개월·올해 = 네이버 일별 종가로 계산<br>
     신고가·신저가 = 네이버 일봉 전 종목 자체 계산(보통주만, 52주 = 오늘 뺀 364일)${B.locked === false ? ' · ⚠️ 16시 이후 수집이라 시간외 단일가 가격이 섞였을 수 있어요' : ''} · 평일 15:45(신고가·신저가 잠금 직후)와 company-log 정규 실행 때 갱신</p>`;
   document.getElementById('tdBody').innerHTML = h;
 

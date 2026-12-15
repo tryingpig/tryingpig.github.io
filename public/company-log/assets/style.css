@@ -2699,3 +2699,10 @@ body.viewing .w-mnew, body.viewing .w-memo.empty { display: none !important; }
 #pane-today .td-ft td:last-child { padding-right: 0; }
 #pane-today .td-ft td small { margin-left: 2px; color: var(--muted); font-size: 11.5px; }
 #pane-today .td-ftn { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+
+/* 신호 화면 거르기 단독 버튼(첫 신호만 · 상승 추세 중만) — t3 밑줄 탭 모양이라 글자로만 보여 버튼인지 모름 (사용자 지적 12-15): 체크 상자 달린 알약 */
+body.t3 #pane-signals .sig-opt .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 6px 10px !important; margin: 0; border: 1px solid var(--line) !important; border-radius: 99px !important; background: var(--surface) !important; color: var(--text) !important; font-weight: 600; cursor: pointer; }
+body.t3 #pane-signals .sig-opt .chip::before { content: ""; display: block; width: 14px; height: 14px; border: 1.5px solid var(--muted); border-radius: 4px; box-sizing: border-box; flex: none; }
+body.t3 #pane-signals .sig-opt .chip:hover { border-color: var(--text-2) !important; }
+body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"] { background: var(--text) !important; color: var(--surface) !important; border-color: var(--text) !important; }
+body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "✓"; border-color: var(--surface); background: var(--surface); color: var(--text); font-size: 11px; font-weight: 900; line-height: 11px; display: flex; align-items: center; justify-content: center; }

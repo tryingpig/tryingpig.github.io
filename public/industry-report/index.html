@@ -966,7 +966,7 @@
       "<span class='qr-t a'>A</span><span class='qr-a'>" + esc(ans) + " " + (it.st === "verify" ? "<span class='rb wait'>🔍 다시 해석 중</span>" : qState(q)) + "</span></div>" +
       "<div class='qr-m'>" + steps + (q.key ? "<span class='qr-k'><span class='lb'>남은 열쇠</span><b>" + esc(q.key) + "</b></span>" : "") +
       strip + (last ? "<span class='qr-d'>최근 " + esc(md(last)) + "</span>" : "") + "<span class='qr-c' aria-hidden='true'>" + (open ? "접기 ▴" : "자세히 ▾") + "</span></div></div>" +
-      (open ? "<div class='qr-b'>" + qItem(it, icons).replace("id='q-" + it.no + "'", "") + "</div>" : "") + "</div>";
+      (open ? "<div class='qr-b'>" + qItem(it, icons).replace("id='q-" + it.no + "'", "") + "<button type='button' class='qr-fold' data-cal='qopen' data-no='" + it.no + "'>접기 ▴</button></div>" : "") + "</div>";
   }
   function qRender(box, inds, icons) {
     var qq = calCache().filter(function (x) { return (x.st === "q" || (x.st === "verify" && x.q)) && (!calInd || x.ind === calInd); });
@@ -1018,7 +1018,12 @@
     if (a === "prev" || a === "next") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + (a === "next" ? 1 : -1), 1); calRender(); }
     else if (a === "today") { calMonth = null; calRender(); }
     else if (a === "day") { calDay = c.getAttribute("data-d"); calRender(); var dp = $("app").querySelector(".cal-day"); if (dp && dp.getBoundingClientRect().top > innerHeight - 80) dp.scrollIntoView({ block: "start", behavior: "smooth" }); }
-    else if (a === "qopen") { var on = +c.getAttribute("data-no"); qOpen[on] = !qOpen[on]; calRender(); var qe = document.getElementById("q-" + on); if (qe && qe.getBoundingClientRect().top < 0) qe.scrollIntoView({ block: "start" }); }
+    else if (a === "qopen") {         // 12-15 산업 카드처럼 하나만 펼침: 다른 질문은 닫고, 누른 질문 자리는 화면에서 그대로 유지
+      var on = +c.getAttribute("data-no"), was = !!qOpen[on], qe0 = document.getElementById("q-" + on), y0 = qe0 ? qe0.getBoundingClientRect().top : 0;
+      Object.keys(qOpen).forEach(function (k) { qOpen[k] = false; }); qOpen[on] = !was; calRender();
+      var qe = document.getElementById("q-" + on);
+      if (qe) { if (c.classList.contains("qr-fold")) { if (qe.getBoundingClientRect().top < 0) qe.scrollIntoView({ block: "start" }); } else window.scrollBy(0, qe.getBoundingClientRect().top - y0); }
+    }
     else if (a === "goq") { var tq = $("app").querySelector("#q-" + c.getAttribute("data-no")); if (tq) { tq.scrollIntoView({ block: "start", behavior: "smooth" }); tq.classList.add("flash"); setTimeout(function () { tq.classList.remove("flash"); }, 1600); } }
     else if (a === "qsend") {         // 12-10 질문 해석 고치기 → 다음 정기 실행(08·13·20시)에 다시 해석(기록·자식 일정은 그대로)
       var qno = +c.getAttribute("data-no"), qbox = c.closest(".cal-it"), qm = qbox.querySelector(".msg"), qn = (qbox.querySelector("textarea[name=un]").value || "").trim().slice(0, 300);

@@ -2766,3 +2766,22 @@ body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "�
   #pane-credit .cr-sp { position: static; transform: none; display: block; order: 9; width: 100%; height: 34px; margin: 8px 0 0; }
   #pane-credit .cr-c.has-sp > p { padding-right: 0; }
 }
+/* 대순환 분포 — 순환 순서·상승 쪽 흰 선·지수 칸·달마다 읽기 (12-15) */
+.cyp-upl { fill: none; stroke: #fff; stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.cyp-ixh2 { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 8px 0 2px; font-size: 12.5px; }
+.cyp-lk i { display: inline-block; width: 18px; border-top: 2px solid var(--text); vertical-align: middle; margin-right: 4px; }
+.cyp-lk i.q { border-top-style: dashed; }
+.cyp-isv { width: 100%; height: 70px; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.cyp-i0 { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.cyp-ik, .cyp-iq { fill: none; stroke: var(--text); stroke-width: 1.8; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.cyp-iq { stroke-dasharray: 5 4; }
+.cyp-read { margin: 10px 0 0; font-size: 13px; }
+.cyp-now { margin: 0 0 6px; line-height: 1.6; }
+.cyp-rd summary { cursor: pointer; color: var(--text-2); font-size: 12.5px; }
+.cyp-rd table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.cyp-rd th, .cyp-rd td { text-align: left; padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.cyp-rd thead th { color: var(--muted); font-weight: 500; border-top: 0; }
+.cyp-rd td small, .cyp-rd th small { color: var(--muted); }
+.cyp-rd .cyp-rn { color: var(--text-2); font-weight: 600; }
+.cyp-rd p { font-size: 11.5px; margin: 4px 0 0; }
+@media (max-width: 720px) { .cyp-rd table, .cyp-rd tbody, .cyp-rd tr { display: block; } .cyp-rd thead { display: none; } .cyp-rd th, .cyp-rd td { display: block; border-top: 0; padding: 1px 0; } .cyp-rd tr { border-top: 1px solid var(--line); padding: 6px 0; } }

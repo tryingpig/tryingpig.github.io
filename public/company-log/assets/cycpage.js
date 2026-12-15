@@ -63,22 +63,66 @@
     $('cypWheel').innerHTML = `<svg viewBox="0 0 380 360" role="group" aria-label="대순환 스테이지별 종목 수">${s}</svg>`;
   }
 
-  // 날짜별 스테이지 분포 (100% 누적 막대) — 위 세 칸 = 10일선이 60일선 위(①⑥②), 아래 = 아래(③⑤④)
+  // 날짜별 스테이지 분포 (100% 누적 막대) — 사용자 결정 12-15: 순환 순서대로 아래부터 ⑤→⑥→①(상승 쪽) → ②→③→④(하락 쪽),
+  // 흰 선 = 상승 쪽 비중, 바로 아래 같은 날짜 폭으로 코스피·코스닥(6개월 첫날 = 0%), 그 아래 월별 읽기(숫자로 자동, AI 아님)
+  let IXS = null;   // {KOSPI: {날짜: 종가}, KOSDAQ: {...}} — data/idx (12KB씩)
   function drawDist() {
-    const ds = D.dist.d, ns = D.dist.n, W = 640, H = 120, bw = W / ds.length, ORD = [1, 6, 2, 3, 5, 4];
+    if (!IXS) {
+      IXS = {};
+      Promise.all(['KOSPI', 'KOSDAQ'].map(m => fetch(`data/idx/${m}.json`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null)))
+        .then(([k, q]) => { IXS = {KOSPI: Object.fromEntries((k?.prices || []).map(p => [p.d, p.c])), KOSDAQ: Object.fromEntries((q?.prices || []).map(p => [p.d, p.c]))}; drawDist(); });
+    }
+    const ds = D.dist.d, ns = D.dist.n, W = 640, H = 120, bw = W / ds.length, ORD = [4, 3, 2, 1, 6, 5];   // 위 → 아래
+    const tot = n => n.reduce((a, b) => a + b, 0) || 1;
+    const up = ns.map(n => (n[4] + n[5] + n[0]) / tot(n) * 100);          // ⑤⑥① 비중 %
+    const K = ds.map(d => IXS?.KOSPI?.[d] ?? null), Q = ds.map(d => IXS?.KOSDAQ?.[d] ?? null);
+    const nf = v => v == null ? '-' : v.toLocaleString('ko-KR', {maximumFractionDigits: 2});
     let s = '';
     ds.forEach((d, i) => {
-      const n = ns[i], tot = n.reduce((a, b) => a + b, 0) || 1;
+      const n = ns[i], t = tot(n);
       let y = 0;
-      const tip = `${d} · ` + [1, 2, 3, 4, 5, 6].map(k => `${MK(k)}. ${n[k - 1]}`).join(' ');
+      const tip = `${d} · 상승 쪽(5·6·1) ${up[i].toFixed(0)}% · ` + [5, 6, 1, 2, 3, 4].map(k => `${MK(k)}. ${n[k - 1]}`).join(' ') + (K[i] != null ? ` · 코스피 ${nf(K[i])} · 코스닥 ${nf(Q[i])}` : '');
       s += `<g><title>${tip}</title>`;
-      ORD.forEach(k => { const h = n[k - 1] / tot * H; if (h > 0) s += `<rect x="${(i * bw).toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(0.6, bw - 0.6).toFixed(2)}" height="${h.toFixed(2)}" fill="var(--cy${k})"/>`; y += h; });
+      ORD.forEach(k => { const h = n[k - 1] / t * H; if (h > 0) s += `<rect x="${(i * bw).toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(0.6, bw - 0.6).toFixed(2)}" height="${h.toFixed(2)}" fill="var(--cy${k})"/>`; y += h; });
       s += `</g>`;
     });
-    const up = ns.map(n => (n[0] + n[5] + n[1]) / (n.reduce((a, b) => a + b, 0) || 1) * 100);
-    const last = up[up.length - 1];
-    $('cypDist').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="cyp-dsv">${s}<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="cyp-mid"/></svg>
-      <div class="cyp-dax"><span>${md(ds[0])}</span><span>10일선이 60일선 위(1·6·2) 비중 지금 <b>${last.toFixed(0)}%</b> · 가운데 점선 = 50%</span><span>${md(ds[ds.length - 1])}</span></div>`;
+    const upLine = up.map((u, i) => `${(i * bw + bw / 2).toFixed(1)},${(H - u / 100 * H).toFixed(2)}`).join(' ');
+    // 지수 칸 — 6개월 첫날 = 0%
+    const base = v => v.find(x => x != null), pk = K.map(x => x == null || !base(K) ? null : (x / base(K) - 1) * 100), pq = Q.map(x => x == null || !base(Q) ? null : (x / base(Q) - 1) * 100);
+    const all = [...pk, ...pq].filter(x => x != null), H2 = 60;
+    let ix = '';
+    if (all.length) {
+      const lo = Math.min(...all, 0), hi = Math.max(...all, 0), Y = v => (H2 - (v - lo) / ((hi - lo) || 1) * (H2 - 4) - 2).toFixed(2);
+      const pl = (v, cl) => `<polyline points="${v.map((x, i) => x == null ? null : `${(i * bw + bw / 2).toFixed(1)},${Y(x)}`).filter(Boolean).join(' ')}" class="${cl}"/>`;
+      const lk = pk.filter(x => x != null).at(-1), lq = pq.filter(x => x != null).at(-1), sg = v => v == null ? '-' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`;
+      ix = `<div class="cyp-ixh2"><b>지수</b> <span class="mut">6개월 첫날 = 0%</span> <span class="cyp-lk"><i></i>코스피 <b class="${lk >= 0 ? 'pos' : 'neg'}">${sg(lk)}</b></span> <span class="cyp-lk"><i class="q"></i>코스닥 <b class="${lq >= 0 ? 'pos' : 'neg'}">${sg(lq)}</b></span></div>
+        <svg viewBox="0 0 ${W} ${H2}" preserveAspectRatio="none" class="cyp-isv"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" class="cyp-i0"/>${pl(pk, 'cyp-ik')}${pl(pq, 'cyp-iq')}</svg>`;
+    }
+    $('cypDist').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="cyp-dsv">${s}<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="cyp-mid"/><polyline points="${upLine}" class="cyp-upl"/></svg>
+      ${ix}<div class="cyp-dax"><span>${md(ds[0])}</span><span>아래부터 5·6·1 = 상승 쪽(흰 선) · 2·3·4 = 하락 쪽 · 상승 쪽 지금 <b>${up.at(-1).toFixed(0)}%</b> · 점선 = 50%</span><span>${md(ds[ds.length - 1])}</span></div>
+      ${readDist(ds, up, K, Q)}`;
+  }
+
+  // 그림 읽기 — 달마다 상승 쪽 비중이 얼마나 바뀌었나 vs 지수 (규칙: ±5%p·±15%p, 지수 두 개 평균 ±3%)
+  function readDist(ds, up, K, Q) {
+    const pct = (v, i, j) => v[i] != null && v[j] != null ? (v[j] / v[i] - 1) * 100 : null;
+    const avg = (a, b) => a == null ? b : b == null ? a : (a + b) / 2;
+    const uw = d => d >= 15 ? '크게 차오름' : d >= 5 ? '차오름' : d > -5 ? '비슷' : d > -15 ? '빠짐' : '크게 빠짐';
+    const iw = d => d == null ? '' : d >= 3 ? '상승' : d <= -3 ? '하락' : '옆걸음';
+    const note = (du, di) => di == null ? '' : du >= 5 && di < 3 ? '종목이 지수보다 앞섬' : du <= -5 && di > -3 ? '종목이 먼저 약해짐' : du >= 5 && di >= 3 ? '같이 오름' : du <= -5 && di <= -3 ? '같이 내림' : '';
+    const sg = v => v == null ? '-' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`;
+    const cell = (i, j) => { const du = up[j] - up[i], dk = pct(K, i, j), dq = pct(Q, i, j), di = avg(dk, dq);
+      return {du, di, t: `<td>${up[i].toFixed(0)}% → ${up[j].toFixed(0)}% <small>(${du > 0 ? '+' : ''}${du.toFixed(0)}%p)</small> <b>${uw(du)}</b></td>
+        <td>${dk == null ? '-' : `코스피 <span class="${dk >= 0 ? 'pos' : 'neg'}">${sg(dk)}</span> · 코스닥 <span class="${dq >= 0 ? 'pos' : 'neg'}">${sg(dq)}</span> <b>${iw(di)}</b>`}</td>
+        <td class="cyp-rn">${note(du, di)}</td>` }; };
+    // 최근 10거래일
+    const L = ds.length - 1, i10 = Math.max(0, L - 10), now = cell(i10, L);
+    // 달마다 (그 달 첫 거래일 전날 → 마지막 거래일)
+    const ms = []; ds.forEach((d, i) => { const m = d.slice(0, 7); if (!ms.length || ms.at(-1).m !== m) ms.push({m, a: Math.max(0, i - 1), b: i}); else ms.at(-1).b = i; });
+    const rows = ms.map(x => `<tr><th>${+x.m.slice(5)}월${x.b === L ? ` <small>(${+ds[L].slice(8)}일까지)</small>` : ''}</th>${cell(x.a, x.b).t}</tr>`).join('');
+    return `<div class="cyp-read"><p class="cyp-now"><b>최근 10거래일</b> 상승 쪽 ${up[i10].toFixed(0)}% → ${up[L].toFixed(0)}% <b>${uw(now.du)}</b>${now.di == null ? '' : ` · 지수 <b>${iw(now.di)}</b> (코스피 ${sg(pct(K, i10, L))} · 코스닥 ${sg(pct(Q, i10, L))})`}${note(now.du, now.di) ? ` → <b>${note(now.du, now.di)}</b>` : ''}</p>
+      <details class="cyp-rd"><summary>달마다 읽기 — 상승 쪽(흰 선)과 지수 비교</summary><table><thead><tr><th>달</th><th>상승 쪽(흰 선)</th><th>지수</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="mut">숫자로 자동으로 씀(AI 아님) · 상승 쪽 ±5%p 넘게 바뀌면 차오름·빠짐(±15%p 크게) · 지수는 코스피·코스닥 평균 ±3% 넘으면 상승·하락 · 「앞섬」= 상승 쪽은 차오르는데 지수는 아직 안 오름</p></details></div>`;
   }
 
   let bound = false;

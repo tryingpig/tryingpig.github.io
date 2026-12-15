@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261215d">
+<link rel="stylesheet" href="assets/style.css?v=20261215e">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -50,6 +50,7 @@
     <button type="button" role="tab" id="tab-game" aria-controls="pane-game" aria-selected="false" data-tab="game" hidden>수익률 게임</button>
     <button type="button" role="tab" id="tab-admin" aria-controls="pane-admin" aria-selected="false" data-tab="admin" hidden>관리</button>
     <button type="button" role="tab" id="tab-macro" aria-controls="pane-macro" aria-selected="false" data-tab="macro">MACRO</button>
+    <button type="button" role="tab" id="tab-credit" aria-controls="pane-credit" aria-selected="false" data-tab="credit">신용잔고</button>
     <button type="button" role="tab" id="tab-risk" aria-controls="pane-risk" aria-selected="false" data-tab="risk">리스크 관리 <span class="tn imp" id="tnRisk" title="지금 켜진 경보 수"></span></button>
     <button type="button" role="tab" id="tab-ai" aria-controls="pane-ai" aria-selected="false" data-tab="ai">AI 분석 <span class="tn" id="tnAi" title="최근 7일 올라온 리포트 수"></span></button>
   </nav>
@@ -529,6 +530,34 @@
     <p class="rk-note">검증(12-04, 대체 지표 HYG/IEF 2007~): 스프레드는 주가와 <b>같이</b> 움직였고(같은 20일 상관 +0.73) 다음 20일 주가를 미리 알려 주지는 못했어요(상관 -0.06)<br>확인용 지표 · 자세한 분석은 나중에 따로 · 자료 FRED BAMLH0A0HYM2(최근 3년만 공개)</p>
     </section>
     </section>
+  </div>
+
+  <!-- 신용잔고 (사용자 요청 12-15) — 그림공부 방 텔레그램 앨범(stockeasy-credit-monitor, 은퇴)을 웹으로 옮김.
+       데이터 tools/credit.py → data/credit.json (스탁이지 공개 API, 정규·가벼운 실행마다, 날짜를 이어 쌓음). 차트 구성은 스탁이지 신용 화면과 같게(겹쳐 보기 — 사용자 지정) -->
+  <div role="tabpanel" id="pane-credit" aria-labelledby="tab-credit" hidden>
+    <div class="mk-hd"><p class="mk-eb" id="creditSub"></p><h2 class="mk-h1">신용잔고</h2>
+      <p class="mk-lead">빚투(신용융자)와 대기자금(예탁금)으로 보는 개인 투자자 온도 — <span id="crAsof"></span></p></div>
+    <div class="cr-grid" id="crNow"></div>
+    <p class="rk-note" id="crPrev"></p>
+    <div class="cr-rng" role="group" aria-label="차트 기간" id="crRng">
+      <button type="button" data-m="3">3개월</button><button type="button" data-m="6" aria-pressed="true">6개월</button><button type="button" data-m="12">1년</button><button type="button" data-m="0">전체</button>
+    </div>
+    <section class="cr-part"><h3 class="cr-h">신용융자잔고 vs 투자자예탁금</h3>
+      <p class="cr-d">빚투 규모(신용융자)와 대기자금(예탁금)을 KOSPI와 함께 비교</p>
+      <div class="mc-ch" id="crCh1"></div><p class="rk-key" id="crK1"></p></section>
+    <section class="cr-part"><h3 class="cr-h">신용잔고 오실레이터</h3>
+      <p class="cr-d">240일 이평 기반 신용잔고 추세 지표 — 0 위 = 잔고가 240일 평균보다 많음(신용 확대), 0 아래 = 평균보다 적음(신용 축소)</p>
+      <div class="mc-ch" id="crCh2"></div><p class="rk-key" id="crK2"></p></section>
+    <section class="cr-part"><h3 class="cr-h">신용융자잔고 / 예탁금 비율</h3>
+      <p class="cr-d">시장 과열/침체 판단 — 위로 갈수록 대기자금 대비 빚투 비중이 커져 과열 쪽, 아래로 갈수록 침체 쪽</p>
+      <div class="mc-ch" id="crCh3"></div><p class="rk-key" id="crK3"></p></section>
+    <section class="cr-part"><h3 class="cr-h">미수금 · 반대매매</h3>
+      <p class="cr-d">미수금이 늘면 며칠 뒤 반대매매(강제 매도) 물량이 커질 수 있음 — 시장 변동성 지표</p>
+      <div class="mc-ch" id="crCh4"></div><p class="rk-key" id="crK4"></p></section>
+    <section class="cr-part"><h3 class="cr-h">펀드 자금 추이</h3>
+      <p class="cr-d">주식형·혼합형·채권형 펀드 설정원본 — 시장으로 들어오는 자금 흐름</p>
+      <div class="mc-ch" id="crCh5"></div><p class="rk-key" id="crK5"></p></section>
+    <p class="rk-note">자료 스탁이지(금융투자협회 집계) · 하루 이상 늦게 나와 보통 다음 영업일 오후에 갱신 · 끌어서 옮기기·휠로 확대 · 두 번 누르면 기간 처음대로</p>
   </div>
 
   <!-- AI 분석 (사용자 요청 11-26) — 포털의 기업분석 딥다이브 리포트 목록을 여기로 옮김 -->
@@ -1881,6 +1910,87 @@ function renderMacro() {
   rkPage('pane-macro');
 }
 
+// ── 신용잔고 탭 (사용자 요청 12-15) — data/credit.json(tools/credit.py). 그림공부 방 앨범 5장을 웹으로: 요약 카드 + 차트 5개(겹쳐 보기, 스탁이지 구성).
+// 값 단위: 억(신용·예탁금·미수금·반대매매·펀드), %(오실레이터·비율). 차트는 탭을 처음 열 때(숨은 칸에선 크기 0)
+let CREDIT = null, creditDrawn = false;
+fetch('data/credit.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+  CREDIT = d; if (d && !document.getElementById('pane-credit').hidden) renderCredit();
+}).catch(() => {});
+function renderCredit() {
+  if (!CREDIT || creditDrawn) return; creditDrawn = true;
+  const D = CREDIT, n = D.d.length, L = n - 1, P = n - 2;
+  const cv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const WD = '일월화수목금토', dl = t => { const x = new Date(t + 'T00:00:00'); return `${+t.slice(5, 7)}/${+t.slice(8)}(${WD[x.getDay()]})`; };
+  const jo = v => v / 1e4, f2 = v => v.toFixed(2), f1 = v => v.toFixed(1), ok = v => v.toLocaleString('ko-KR', {maximumFractionDigits: 0});
+  const chg = (c, p, fmt, u) => { const x = c - p, a = Math.abs(x); return `<span class="${x > 0 ? 'cr-up' : x < 0 ? 'cr-dn' : ''}">${x > 0 ? '▲' : x < 0 ? '▼' : '─'}${fmt(a)}${u}</span>`; };
+  document.getElementById('creditSub').textContent = (D.updated || '').slice(2).replace(/-/g, '.') + ' 갱신';
+  document.getElementById('crAsof').textContent = `${D.d[L].slice(2).replace(/-/g, '.')} 기준`;
+  const yr = D.ratio.slice(-245), rp = Math.round(yr.filter(x => x <= D.ratio[L]).length / yr.length * 100);
+  const card = (nm, val, c, sub) => `<div class="cr-c"><p class="cr-n">${nm}</p><p class="cr-v">${val}</p><p class="cr-chg">${c}</p>${sub ? `<p class="cr-s">${sub}</p>` : ''}</div>`;
+  document.getElementById('crNow').innerHTML = [
+    card('신용잔고 합산', `${f2(jo(D.tot[L]))}<small>조</small>`, chg(jo(D.tot[L]), jo(D.tot[P]), f2, '조'), `코스피 ${f2(jo(D.ksc[L]))} · 코스닥 ${f2(jo(D.kqc[L]))}`),
+    card('투자자예탁금', `${f2(jo(D.dep[L]))}<small>조</small>`, chg(jo(D.dep[L]), jo(D.dep[P]), f2, '조'), ''),
+    card('신용/예탁금 비율', `${f2(D.ratio[L])}<small>%</small>`, chg(D.ratio[L], D.ratio[P], f2, '%p'), `최근 1년 중 ${rp}% 지점`),
+    card('오실레이터', `${f2(D.osc[L])}<small>%</small>`, chg(D.osc[L], D.osc[P], f2, '%p'), D.osc[L] >= 0 ? '240일 평균보다 많음 · 신용 확대' : '240일 평균보다 적음 · 신용 축소'),
+    card('미수금', `${ok(D.mis[L])}<small>억</small>`, chg(D.mis[L], D.mis[P], ok, '억'), `반대매매 ${ok(D.call[L])}억 (${f1(D.callr[L])}%)`),
+    card('펀드 주식형', `${f1(jo(D.fs[L]))}<small>조</small>`, chg(jo(D.fs[L]), jo(D.fs[P]), f1, '조'), `혼합형 ${f1(jo(D.fm[L]))} · 채권형 ${f1(jo(D.fb[L]))}조`),
+  ].join('');
+  document.getElementById('crPrev').textContent = `▲▼ 는 직전 영업일 ${dl(D.d[P])} 대비 · 기준일 ${dl(D.d[L])}`;
+
+  const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif'},
+    grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, handleScroll: {vertTouchDrag: false}, handleScale: true,
+    leftPriceScale: {borderVisible: false}, rightPriceScale: {borderVisible: false}, crosshair: {mode: 0},
+    localization: {timeFormatter: t => typeof t === 'string' ? t.replace(/-/g, '.') : t}};
+  const ser = (k, scale = 1) => D.d.map((t, i) => D[k][i] == null ? null : {time: t, value: D[k][i] / scale}).filter(Boolean);
+  const pf = fn => ({type: 'custom', formatter: fn, minMove: 0.01});
+  const CH = [];
+  const mk = (id, left) => { const ch = LightweightCharts.createChart(document.getElementById(id), {...opt, leftPriceScale: {...opt.leftPriceScale, visible: !!left}}); rkZoom(ch); CH.push(ch); return ch; };
+  const ln = (ch, data, col, w, scale, fmt, extra = {}) => { const s = ch.addLineSeries({color: col, lineWidth: w, priceScaleId: scale, priceLineVisible: false, priceFormat: pf(fmt), ...extra}); s.setData(data); return s; };
+  const kospi = ch => {             // KOSPI 는 연하게 · 숨은 눈금(모양만) — 스탁이지 화면처럼
+    const k = ser('kospi');
+    ln(ch, k, cv('--muted') + '99', 1.5, 'kospi', ok, {lastValueVisible: false, crosshairMarkerVisible: false});
+    ch.priceScale('kospi').applyOptions({visible: false, scaleMargins: {top: 0.1, bottom: 0.1}});
+  };
+  const key = (id, items) => { document.getElementById(id).innerHTML = items.map(([c, t]) => `<span style="color:${c}">━ ${t}</span>`).join(''); };
+  const C = {cr: cv('--ma5'), dep: cv('--ma10'), osc: cv('--ma20'), call: cv('--up'), fb: cv('--down'), k: cv('--muted')};
+  const kl = D.kospi[L] != null ? ok(D.kospi[L]) : '';
+  // 1 신용(왼쪽 눈금) · 예탁금(오른쪽) · KOSPI(숨김)
+  let ch = mk('crCh1', true); kospi(ch);
+  ln(ch, ser('tot', 1e4), C.cr, 2.2, 'left', v => v.toFixed(1) + '조');
+  ln(ch, ser('dep', 1e4), C.dep, 2, 'right', v => v.toFixed(1) + '조');
+  key('crK1', [[C.cr, `신용융자잔고 ${f2(jo(D.tot[L]))}조 (왼쪽 눈금)`], [C.dep, `예탁금 ${f2(jo(D.dep[L]))}조 (오른쪽 눈금)`], [C.k, `KOSPI ${kl} (모양만)`]]);
+  // 2 오실레이터 + 0선
+  ch = mk('crCh2'); kospi(ch);
+  ln(ch, ser('osc'), C.osc, 2, 'right', v => v.toFixed(2) + '%').createPriceLine({price: 0, color: cv('--text-2'), lineStyle: 2, lineWidth: 1, title: '0'});
+  key('crK2', [[C.osc, `오실레이터 ${f2(D.osc[L])}%`], [C.k, `KOSPI ${kl} (모양만)`]]);
+  // 3 신용/예탁금 비율
+  ch = mk('crCh3'); kospi(ch);
+  ln(ch, ser('ratio'), C.osc, 2, 'right', v => v.toFixed(2) + '%');
+  key('crK3', [[C.osc, `신용/예탁금 ${f2(D.ratio[L])}%`], [C.k, `KOSPI ${kl} (모양만)`]]);
+  // 4 미수금(왼쪽 선) · 반대매매(오른쪽 막대)
+  ch = mk('crCh4', true);
+  ch.addHistogramSeries({color: C.call + '88', priceScaleId: 'right', priceLineVisible: false, priceFormat: pf(v => ok(v) + '억')}).setData(ser('call'));
+  ch.priceScale('right').applyOptions({scaleMargins: {top: 0.55, bottom: 0}});
+  ln(ch, ser('mis'), C.cr, 2.2, 'left', v => ok(v) + '억');
+  key('crK4', [[C.cr, `위탁매매 미수금 ${ok(D.mis[L])}억 (왼쪽 눈금)`], [C.call, `반대매매 ${ok(D.call[L])}억 (오른쪽 막대)`]]);
+  // 5 펀드 설정원본 (한 눈금)
+  ch = mk('crCh5');
+  [['fs', '주식형', C.cr], ['fm', '혼합형', C.dep], ['fb', '채권형', C.fb]].forEach(([k, , c]) => ln(ch, ser(k, 1e4), c, 2, 'right', v => v.toFixed(1) + '조'));
+  key('crK5', [['fs', '주식형', C.cr], ['fm', '혼합형', C.dep], ['fb', '채권형', C.fb]].map(([k, nm, c]) => [c, `${nm} ${f1(jo(D[k][L]))}조`]));
+
+  // 기간 버튼 — 모든 차트에 같은 기간, 고른 것은 기기에 기억. 두 번 누르기(rkZoom) = 이 기간으로 되돌림
+  const setRange = m => {
+    let from = D.d[0];
+    if (+m) { const x = new Date(D.d[L] + 'T00:00:00'); x.setMonth(x.getMonth() - m); from = x.toISOString().slice(0, 10); }
+    CH.forEach(c => { c.rkReset = () => (+m ? c.timeScale().setVisibleRange({from: from < D.d[0] ? D.d[0] : from, to: D.d[L]}) : c.timeScale().fitContent()); c.rkReset(); });
+    document.querySelectorAll('#crRng button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === String(m)));
+    try { localStorage.setItem('cl-cr-m', m); } catch (e) {}
+  };
+  let m0 = '6'; try { m0 = localStorage.getItem('cl-cr-m') || '6'; } catch (e) {}
+  document.getElementById('crRng').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setRange(b.dataset.m); });
+  requestAnimationFrame(() => setRange(m0));
+}
+
 // AI 분석 탭 (사용자 요청 11-26) — 포털에 올라가던 기업분석 리포트 목록을 옮김. data/ai_reports.json (tools/ai_reports.py, 갱신마다)
 // 리포트 파일은 company-log/ai/ (11-26 포털에서 옮김) — 누르면 새 탭으로 연다. 종목이 Company Log 에 있으면 종목 페이지 링크도.
 let AIR = null;
@@ -2205,7 +2315,7 @@ document.getElementById('stToc')?.addEventListener('click', e => {
 });
 
 // 탭: 종목 목록 / 의견 전환 / 강도·거래량 신호 / 실적 캘린더 (주소 끝 #flips · #signals · #earn 으로 바로 열기)
-const TABS = ['home', 'list', 'flips', 'signals', 'ep', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'interest', 'game', 'admin', 'macro', 'risk', 'ai', 'stock'];
+const TABS = ['home', 'list', 'flips', 'signals', 'ep', 'edge', 'cycle', 'theme', 'earn', 'scr', 'watch', 'interest', 'game', 'admin', 'macro', 'credit', 'risk', 'ai', 'stock'];
 var UPDATED = '';   // 데이터 갱신 시각 — 종목 목록 개수 옆에 표시
 let stOrigin = 'list', stInApp = false;            // 종목 칸을 열기 전 보던 탭 · 앱 안에서 눌러 연 것인지(돌아가기 = 뒤로)
 function showTab(t) {
@@ -2225,6 +2335,7 @@ function showTab(t) {
   TABS.forEach(k => { document.getElementById('pane-' + k).hidden = k !== t; });
   if (t === 'risk') renderRisk();
   if (t === 'macro') renderMacro();
+  if (t === 'credit') renderCredit();
   if (t === 'cycle' && window.cyRender) cyRender();
   if (t === 'theme') tmOpen(tmSub);
   if (t === 'game') gmOpen();
@@ -2352,7 +2463,7 @@ const MENU_GROUPS = [
   {g: 'stock', nm: '종목', ico: 'list', tabs: ['list', 'flips', 'ai']},
   {g: 'chart', nm: '차트', ico: 'g-chart', tabs: ['signals', 'ep', 'edge', 'cycle']},
   {g: 'earn', nm: '실적', ico: 'earn', tabs: ['earn', 'scr']},
-  {g: 'mkt', nm: '시장', ico: 'theme', tabs: ['theme', 'macro', 'risk']},
+  {g: 'mkt', nm: '시장', ico: 'theme', tabs: ['theme', 'macro', 'credit', 'risk']},   // 신용잔고 (12-15)
   {g: 'watch', nm: '내 종목', ico: 'watch', tabs: ['watch', 'interest', 'game']},   // 내 종목 ▸ 편입 종목 · 관심 종목 (12-07, 12-11 '관심'→'내 종목' 사용자 결정 — 수익률 게임도 여기 들어올 예정)
   {g: 'admin', tabs: ['admin']},            // 관리 — 관리자만 (탭 버튼 hidden 이면 메뉴에 안 나옴, 12-07)
 ];

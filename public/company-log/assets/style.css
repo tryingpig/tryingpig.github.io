@@ -2527,3 +2527,32 @@ body.viewing .w-me { display: none !important; }
 #pane-ep .ep-sub { margin: 16px 0 6px; font-size: 13.5px; color: var(--text); }   /* '그냥 들고 있었다면' 안 소제목 (12-15) */
 #pane-ep .ep-sub:first-of-type { margin-top: 6px; }
 #pane-ep .ep-sub small { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
+
+/* ── 신용잔고 탭 (12-15) — MACRO 와 같은 결: 요약 카드 6칸 + 기간 버튼 + 차트 5개 ── */
+#pane-credit > .mk-hd { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+#pane-credit .cr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 22px; border-top: 1.5px solid var(--text); }
+#pane-credit .cr-c { padding: 16px 16px 16px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+#pane-credit .cr-c:not(:nth-child(3n+1)) { padding-left: 16px; border-left: 1px solid var(--line); }
+#pane-credit .cr-n { margin: 0; font-size: 13px; color: var(--muted); }
+#pane-credit .cr-v { margin: 6px 0 0; font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+#pane-credit .cr-v small { font-size: 15px; font-weight: 600; margin-left: 2px; color: var(--text-2); }
+#pane-credit .cr-chg { margin: 4px 0 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+#pane-credit .cr-s { margin: 4px 0 0; font-size: 12.5px; color: var(--text-2); }
+#pane-credit .cr-up { color: var(--up); } #pane-credit .cr-dn { color: var(--down); }
+#pane-credit .rk-note { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+#pane-credit .cr-rng { display: inline-flex; margin-top: 26px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+#pane-credit .cr-rng button { font: inherit; font-size: 13.5px; padding: 6px 14px; border: 0; background: transparent; color: var(--text-2); cursor: pointer; }
+#pane-credit .cr-rng button + button { border-left: 1px solid var(--line); }
+#pane-credit .cr-rng button[aria-pressed="true"] { background: var(--text); color: var(--surface); font-weight: 700; }
+#pane-credit .cr-part { margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--line); }
+#pane-credit .cr-h { margin: 0; font-size: 19px; letter-spacing: -.02em; }
+#pane-credit .cr-d { margin: 6px 0 0; font-size: 14px; color: var(--text-2); }
+#pane-credit .mc-ch { height: 280px; margin-top: 10px; }
+#pane-credit .rk-key { font-size: 12px; color: var(--muted); margin: 6px 0 0; display: flex; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 720px) {
+  #pane-credit .cr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #pane-credit .cr-c:not(:nth-child(3n+1)) { padding-left: 0; border-left: 0; }
+  #pane-credit .cr-c:nth-child(2n) { padding-left: 14px; border-left: 1px solid var(--line); }
+  #pane-credit .cr-v { font-size: 24px; }
+  #pane-credit .mc-ch { height: 220px; }
+}

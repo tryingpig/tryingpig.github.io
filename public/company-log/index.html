@@ -2096,14 +2096,23 @@ function renderCredit() {
   document.getElementById('creditSub').textContent = (D.updated || '').slice(2).replace(/-/g, '.') + ' 갱신';
   document.getElementById('crAsof').textContent = `${D.d[L].slice(2).replace(/-/g, '.')} 기준`;
   const yr = D.ratio.slice(-245), rp = Math.round(yr.filter(x => x <= D.ratio[L]).length / yr.length * 100);
-  const card = (nm, val, c, sub) => `<div class="cr-c"><p class="cr-n">${nm}</p><p class="cr-v">${val}</p><p class="cr-chg">${c}</p>${sub ? `<p class="cr-s">${sub}</p>` : ''}</div>`;
+  // 카드 오른쪽 3개월 추세 (사용자 요청 12-15) — 최근 63영업일 · 점선 = 3개월 전 값 · 그보다 높으면 빨강, 낮으면 파랑 (신호 표 작은 그래프와 같은 규칙)
+  const crSpark = k => { const v = (D[k] || []).slice(-63).filter(x => x != null); if (v.length < 5) return '';
+    const w = 120, h = 44, p = 3, f = v[0], l = v[v.length - 1], lo = Math.min(...v), hi = Math.max(...v);
+    const x = i => p + i * (w - p * 2) / (v.length - 1), y = t => hi === lo ? h / 2 : p + (hi - t) * (h - p * 2) / (hi - lo);
+    const col = l >= f ? 'var(--up)' : 'var(--down)';
+    return `<svg class="cr-sp" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="최근 3개월 추세"><title>최근 3개월 · ${D.d[Math.max(0, n - v.length)].slice(2).replace(/-/g, '.')} → ${D.d[L].slice(2).replace(/-/g, '.')}</title>
+      <line x1="${p}" x2="${w - p}" y1="${y(f)}" y2="${y(f)}" stroke="var(--muted)" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>
+      <polyline points="${v.map((t, i) => `${x(i).toFixed(1)},${y(t).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="${x(v.length - 1)}" cy="${y(l)}" r="2.6" fill="${col}"/></svg>`; };
+  const card = (nm, val, c, sub, k) => `<div class="cr-c${k ? ' has-sp' : ''}">${k ? crSpark(k) : ''}<p class="cr-n">${nm}</p><p class="cr-v">${val}</p><p class="cr-chg">${c}</p>${sub ? `<p class="cr-s">${sub}</p>` : ''}</div>`;
   document.getElementById('crNow').innerHTML = [
-    card('신용잔고 합산', `${f2(jo(D.tot[L]))}<small>조</small>`, chg(jo(D.tot[L]), jo(D.tot[P]), f2, '조'), `코스피 ${f2(jo(D.ksc[L]))} · 코스닥 ${f2(jo(D.kqc[L]))}`),
-    card('투자자예탁금', `${f2(jo(D.dep[L]))}<small>조</small>`, chg(jo(D.dep[L]), jo(D.dep[P]), f2, '조'), ''),
-    card('신용/예탁금 비율', `${f2(D.ratio[L])}<small>%</small>`, chg(D.ratio[L], D.ratio[P], f2, '%p'), `최근 1년 중 ${rp}% 지점`),
-    card('오실레이터', `${f2(D.osc[L])}<small>%</small>`, chg(D.osc[L], D.osc[P], f2, '%p'), D.osc[L] >= 0 ? '240일 평균보다 많음 · 신용 확대' : '240일 평균보다 적음 · 신용 축소'),
-    card('미수금', `${ok(D.mis[L])}<small>억</small>`, chg(D.mis[L], D.mis[P], ok, '억'), `반대매매 ${ok(D.call[L])}억 (${f1(D.callr[L])}%)`),
-    card('펀드 주식형', `${f1(jo(D.fs[L]))}<small>조</small>`, chg(jo(D.fs[L]), jo(D.fs[P]), f1, '조'), `혼합형 ${f1(jo(D.fm[L]))} · 채권형 ${f1(jo(D.fb[L]))}조`),
+    card('신용잔고 합산', `${f2(jo(D.tot[L]))}<small>조</small>`, chg(jo(D.tot[L]), jo(D.tot[P]), f2, '조'), `코스피 ${f2(jo(D.ksc[L]))} · 코스닥 ${f2(jo(D.kqc[L]))}`, 'tot'),
+    card('투자자예탁금', `${f2(jo(D.dep[L]))}<small>조</small>`, chg(jo(D.dep[L]), jo(D.dep[P]), f2, '조'), '', 'dep'),
+    card('신용/예탁금 비율', `${f2(D.ratio[L])}<small>%</small>`, chg(D.ratio[L], D.ratio[P], f2, '%p'), `최근 1년 중 ${rp}% 지점`, 'ratio'),
+    card('오실레이터', `${f2(D.osc[L])}<small>%</small>`, chg(D.osc[L], D.osc[P], f2, '%p'), D.osc[L] >= 0 ? '240일 평균보다 많음 · 신용 확대' : '240일 평균보다 적음 · 신용 축소', 'osc'),
+    card('미수금', `${ok(D.mis[L])}<small>억</small>`, chg(D.mis[L], D.mis[P], ok, '억'), `반대매매 ${ok(D.call[L])}억 (${f1(D.callr[L])}%)`, 'mis'),
+    card('펀드 주식형', `${f1(jo(D.fs[L]))}<small>조</small>`, chg(jo(D.fs[L]), jo(D.fs[P]), f1, '조'), `혼합형 ${f1(jo(D.fm[L]))} · 채권형 ${f1(jo(D.fb[L]))}조`, 'fs'),
   ].join('');
   document.getElementById('crPrev').textContent = `▲▼ 는 직전 영업일 ${dl(D.d[P])} 대비 · 기준일 ${dl(D.d[L])}`;
 

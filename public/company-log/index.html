@@ -988,13 +988,13 @@ const memoDay = at => (at || '2026-12-14').slice(5).replace('-', '.');
 // 메모는 날짜별로 쌓는 기록 (사용자 요청 12-14) — items[].memos = [{d, t}] 오래된 것부터. 옛 한 칸 메모(memo·memo_at)는 첫 기록으로 읽음
 const memList = w => w?.memos?.length ? w.memos : w?.memo ? [{d: w.memo_at || '2026-12-14', t: w.memo}] : [];
 const memSet = (x, L) => { delete x.memo; delete x.memo_at; if (L.length) x.memos = L; else delete x.memos; };   // 저장할 때 새 모양으로
-// 메모 칸 하나로 (사용자 요청 12-15): 접힌 줄 = 최신 1개(없으면 「+ 메모」) → 누르면 펼쳐져 맨 위 새 메모 입력칸 + 지난 메모(최신 위)마다 ✎·🗑
+// 메모 칸 하나로 (사용자 요청 12-15): 접힌 줄 = 최신 1개(없으면 「+ 메모」) → 누르면 펼쳐져 맨 위 새 메모 입력칸 + 지난 메모(최신 위)마다 ✎·✕
 // ✎ 은 그 줄이 바로 입력칸으로 바뀜(팝업 없음). 펼친 상태는 저장 뒤 다시 그려도 유지(MEMO_OPEN)
 const MEMO_OPEN = new Set();
 function memoHtml(w, k) {
   const L = memList(w), last = L[L.length - 1], key = `${k}:${w.code}`;
   const ent = (e, i) => `<li data-i="${i}"><span class="w-md">${memoDay(e.d)}</span><span class="w-mx">${memoTxt(e.t)}</span>` +
-    `<span class="w-me"><button type="button" data-wa="medit" data-l="${k}" data-c="${w.code}" data-i="${i}" title="이 메모 고치기" aria-label="고치기">✎</button><button type="button" data-wa="mdel" data-l="${k}" data-c="${w.code}" data-i="${i}" title="이 메모 지우기" aria-label="지우기">🗑</button></span></li>`;
+    `<span class="w-me"><button type="button" data-wa="medit" data-l="${k}" data-c="${w.code}" data-i="${i}" title="이 메모 고치기" aria-label="고치기">✎</button><button type="button" data-wa="mdel" data-l="${k}" data-c="${w.code}" data-i="${i}" title="이 메모 지우기" aria-label="지우기">✕</button></span></li>`;
   const sum = last
     ? `<span class="w-sx"><span class="w-mt">메모</span><span class="w-mx" title="${esc(last.t)}">${memoTxt(last.t)}</span><span class="w-md" title="메모 쓴 날">${memoDay(last.d)}</span><span class="w-mc" title="눌러서 메모 쓰기·고치기">${L.length > 1 ? `${L.length}개 ` : ''}▾</span></span><span class="w-sc">메모 ${L.length}개 · 접기 ▴</span>`
     : `<span class="w-sx w-plus">+ 메모</span><span class="w-sc">메모 · 접기 ▴</span>`;
@@ -1172,7 +1172,7 @@ document.addEventListener('click', async e => {
   try {
     if (b.dataset.wa === 'medit') { memoEditRow(b); return; }
     if (b.dataset.wa === 'mcancel') { renderWatch(); return; }
-    if (/^(madd|msave|mdel)$/.test(b.dataset.wa)) {   // 메모 칸 (사용자 요청 12-15): 추가 = 오늘 날짜로 쌓기 · ✎ 줄 저장 · 🗑 지우기
+    if (/^(madd|msave|mdel)$/.test(b.dataset.wa)) {   // 메모 칸 (사용자 요청 12-15): 추가 = 오늘 날짜로 쌓기 · ✎ 줄 저장 · ✕ 지우기
       const wa = b.dataset.wa, i = +b.dataset.i, cur = memList((k === 'watch' ? watchItems : intItems).find(x => x.code === code));
       let v = null;
       if (wa === 'madd') { v = b.closest('.w-mnew').querySelector('.w-mi').value; if (!v.trim()) { b.closest('.w-mnew').querySelector('.w-mi').focus(); return; } }

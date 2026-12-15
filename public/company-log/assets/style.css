@@ -2556,7 +2556,7 @@ body.viewing .w-me { display: none !important; }
   #pane-credit .cr-v { font-size: 24px; }
   #pane-credit .mc-ch { height: 220px; }
 }
-/* 메모 칸 하나로 (12-15): 접힌 줄(최신 1개 / + 메모) → 펼치면 새 메모 입력칸 + 지난 메모마다 ✎·🗑. 줄 오른쪽 ✎ 버튼은 없앰 */
+/* 메모 칸 하나로 (12-15): 접힌 줄(최신 1개 / + 메모) → 펼치면 새 메모 입력칸 + 지난 메모마다 ✎·✕. 줄 오른쪽 ✎ 버튼은 없앰 */
 :is(#watchList, #intList) .w-memo .w-last { display: none; }
 :is(#watchList, #intList) .w-mh > summary { margin: 0; padding: 0; font-size: 13px; color: inherit; cursor: pointer; list-style: none; }
 :is(#watchList, #intList) .w-mh > summary::before, :is(#watchList, #intList) .w-mh[open] > summary::before { content: none; }

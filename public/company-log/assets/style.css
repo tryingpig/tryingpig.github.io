@@ -2456,7 +2456,7 @@ body.t3 #pane-ep .sc-card > summary::before { content: '▸'; position: absolute
 body.t3 #pane-ep .sc-card[open] > summary::before { content: '▾'; }
 body.t3 #pane-ep .sc-card .sc-tw, body.t3 #pane-ep .sc-card .sc-n { margin-bottom: 12px; }
 @media (min-width: 721px) {
-  body.t3 #pane-ep .sig-row, body.t3 #pane-ep .mk4-th { display: grid !important; grid-template-columns: minmax(10rem, 1.3fr) 5rem 4.5rem 4.5rem 4.5rem 5rem minmax(12rem, 1.3fr) 9rem; gap: 12px; align-items: center; padding: 11px 8px !important; }
+  body.t3 #pane-ep .sig-row, body.t3 #pane-ep .mk4-th { display: grid !important; grid-template-columns: minmax(10rem, 1.3fr) 5rem 4.5rem 4.5rem 4.5rem 6.5rem minmax(12rem, 1.3fr) 9rem; gap: 12px; align-items: center; padding: 11px 8px !important; }
   body.t3 #pane-ep .sig-row .sv > .k { display: none; }
   body.t3 #pane-ep .sig-row .sv:not(.af) { text-align: right; }
   body.t3 #pane-ep .sig-row .fn { font-weight: 700; }
@@ -2724,3 +2724,4 @@ body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "�
 #pane-today .td-nl li.lo { color: var(--text-2); }
 #pane-today .td-ng.mu .td-nl li { font-size: 12.5px; padding: 2px 9px; border-style: dashed; color: var(--text-2); }
 #pane-today .td-ng.mu .td-nt { font-size: 12.5px; }
+#pane-ep .sig-row .sv > .k small { font-size: 10.5px; color: var(--muted); font-weight: 400; }

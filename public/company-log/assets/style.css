@@ -2708,3 +2708,19 @@ body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"] { background: var(--te
 body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "✓"; border-color: var(--surface); background: var(--surface); color: var(--text); font-size: 11px; font-weight: 900; line-height: 11px; display: flex; align-items: center; justify-content: center; }
 #pane-today .td-mr .td-rn small { color: var(--muted); font-size: 11.5px; margin-left: 3px; }
 #pane-today .td-mr .td-rv { font-weight: 500; font-size: 13px; }
+
+/* 오늘의 시장 ⑤ 오늘 신고가·신저가 (12-15: 연속 신고가 + 명단 한 칸) */
+#pane-today .td-ng { margin-top: 14px; }
+#pane-today .td-ng:first-of-type { margin-top: 10px; }
+#pane-today .td-nt { margin: 0 0 7px; font-size: 13.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+#pane-today .td-nt b { color: var(--text); margin-right: 2px; }
+#pane-today .td-nt small { color: var(--muted); margin-left: 4px; }
+#pane-today .td-ng.hi .td-nt b { color: var(--up); } #pane-today .td-ng.lo .td-nt b { color: var(--down); }
+#pane-today .td-nl { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+#pane-today .td-nl li { font-size: 13.5px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); }
+#pane-today .td-nl li a { color: inherit; }
+#pane-today .td-nl li.hi.st { border-color: color-mix(in srgb, var(--up) 45%, var(--line)); font-weight: 600; }
+#pane-today .td-nl li b { color: var(--up); margin-left: 2px; }
+#pane-today .td-nl li.lo { color: var(--text-2); }
+#pane-today .td-ng.mu .td-nl li { font-size: 12.5px; padding: 2px 9px; border-style: dashed; color: var(--text-2); }
+#pane-today .td-ng.mu .td-nt { font-size: 12.5px; }

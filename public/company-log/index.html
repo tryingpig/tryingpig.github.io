@@ -1941,7 +1941,7 @@ function renderMacro() {
 }
 
 // ── 오늘의 시장 (사용자 요청 12-15) — data/today.json (EpicAI-Monitor/market_page.py). 네이버 지수·수급 + 자체 계산 신고가·신저가 (12-15 epic 뗌, 텔레그램 시장지표 은퇴).
-// 순서: 한 줄 결론·경보 → 지수(겉) → Breadth(속) → 신고가·신저가 추세 → 연속 신고가 → 순매수·거래대금 → 명단·출처(접기)
+// 순서: 한 줄 결론·경보 → 지수(겉) → Breadth(속) → 신고가·신저가 추세 → 오늘 신고가·신저가(연속 일수 포함, 펼침) → 돈이 몰린 곳 → 출처
 let TODAY = null, todayDrawn = false;
 fetch('data/today.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
   TODAY = d;   // 메뉴 숫자(경보 수)도 경보 칩과 함께 뺌 (12-15)
@@ -2029,9 +2029,13 @@ function renderToday() {
       <div class="td-chs">${M.map(m => `<div><p class="td-chn">${m}</p><div class="td-ch" id="tdCh${m}"></div></div>`).join('')}</div>
       <p class="rk-key"><span style="color:var(--up)">■ 신고가 (위)</span><span style="color:var(--down)">■ 신저가 (아래)</span><span>끌어서 옮기기 · 휠로 확대</span></p></section>`;
 
-    // ⑤ 연속 신고가
-    if ((B.hot || []).length) h += `<section class="td-part"><h3 class="td-h">연속 신고가 <small>이틀 이상 이어서 52주 신고가 · 주도주 후보</small></h3>
-      <ul class="td-hot">${B.hot.map(x => `<li>${nm(x)} <b>${x.s}일</b> <small>${KO[x.m]}</small></li>`).join('')}</ul></section>`;
+    // ⑤ 오늘 신고가 · 신저가 — 연속 신고가와 명단을 한 칸에, 접지 않고 (사용자 요청 12-15). 신고가는 연속 일수 긴 순
+    const nchip = (x, k) => `<li class="${k}${x.s > 1 ? ' st' : ''}">${nm(x)}${x.s > 1 ? ` <b>${x.s}일</b>` : ''}</li>`;
+    const ngrp = (t, L, k, note) => L?.length ? `<div class="td-ng ${k}"><p class="td-nt"><b>${t}</b> ${L.length}${note ? ` <small>${note}</small>` : ''}</p><ul class="td-nl">${L.map(x => nchip(x, k)).join('')}</ul></div>` : '';
+    h += `<section class="td-part"><h3 class="td-h">오늘 신고가 · 신저가 <small>종가 기준 · 빨간 <b>N일</b> = 며칠째 이어진 신고가(주도주 후보)</small></h3><div class="td-grid">
+      ${M.map(m => { const x = B.mk[m]; if (!x) return '';
+        return `<div class="td-c"><p class="td-n">${m}</p>${ngrp('신고가', x.hi, 'hi')}${ngrp('신저가', x.lo, 'lo')}${ngrp('장중 신고가 찍고 밀림', x.pushed, 'mu', '종가로 못 지킴')}${ngrp('장중 신저가 깼다 회복', x.saved, 'mu', '종가로 되찾음')}</div>`; }).join('')}
+      </div></section>`;
   }
 
   // ⑥ 돈이 몰린 곳 — 네이버 마켓 홈 순위 (12-15 epic 대신). 외국인·기관은 1주 순매수 순위만(네이버가 금액을 안 줌), 거래대금은 오늘 금액
@@ -2048,12 +2052,7 @@ function renderToday() {
   }
 
 
-  // ⑦ 명단 · 출처
-  if (B.mk) {
-    const lst = (t, L) => L.length ? `<p class="td-ln"><b>${t} ${L.length}</b> ${L.map(x => nm(x) + (x.s > 1 ? `<small>${x.s}일</small>` : '')).join(' · ')}</p>` : '';
-    h += `<details class="sc-card td-names"><summary class="sc-h">오늘 신고가 · 신저가 명단 <span>종가 기준 · 장중에 찍고 못 지킨 종목까지</span></summary>
-      ${M.map(m => { const x = B.mk[m]; if (!x) return ''; return `<h4 class="td-nh">${m}</h4>${lst('신고가', x.hi)}${lst('신저가', x.lo)}${lst('장중 신고가 찍고 밀림', x.pushed)}${lst('장중 신저가 깼다 회복', x.saved)}`; }).join('')}</details>`;
-  }
+  // ⑦ 출처 (명단은 ⑤ 로 옮김 12-15)
   h += `<p class="rk-note">지수·수급·상승/하락·순위 = 네이버 증권 (${ymd(I.d) || '-'} ${I.t || ''}) · 1주·1개월·올해 = 네이버 일별 종가로 계산<br>
     신고가·신저가 = 네이버 일봉 전 종목 자체 계산(보통주만, 52주 = 오늘 뺀 364일)${B.locked === false ? ' · ⚠️ 16시 이후 수집이라 시간외 단일가 가격이 섞였을 수 있어요' : ''} · 평일 15:45(신고가·신저가 잠금 직후)와 company-log 정규 실행 때 갱신</p>`;
   document.getElementById('tdBody').innerHTML = h;

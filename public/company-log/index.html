@@ -1944,7 +1944,7 @@ function renderMacro() {
 // 순서: 한 줄 결론·경보 → 지수(겉) → Breadth(속) → 신고가·신저가 추세 → 연속 신고가 → 순매수·거래대금 → 명단·출처(접기)
 let TODAY = null, todayDrawn = false;
 fetch('data/today.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
-  TODAY = d; const n = (d?.breadth?.alerts || []).length; document.getElementById('tnToday').textContent = n || '';
+  TODAY = d;   // 메뉴 숫자(경보 수)도 경보 칩과 함께 뺌 (12-15)
   if (d && !document.getElementById('pane-today').hidden) renderToday();
 }).catch(() => {});
 function renderToday() {
@@ -1969,7 +1969,7 @@ function renderToday() {
   const tp = B.total_prev, dd = tp == null ? null : B.total - tp;
   h += `<div class="td-con"><p class="td-con-h">오늘 결론</p>`;
   h += `<p class="td-one">${one}${B.mk ? `<span class="td-sep"></span>신고가 − 신저가 <b class="${cls(B.total)}">${sg(B.total)}</b>${dd == null ? '' : ` <small>(어제 ${sg(tp)} → ${dd > 0 ? '좋아짐 ↑' : dd < 0 ? '나빠짐 ↓' : '그대로'})</small>`}` : ''}</p>`;
-  if ((B.alerts || []).length) h += `<ul class="td-al">${B.alerts.map(a => `<li>⚠️ ${esc(a).replace(/HLI ([\d.]+) — 40선 아래/g, '신고가 비율 $1% — 40% 미만이라 약함')}</li>`).join('')}</ul>`;
+  // ⚠️ 경보 칩은 뺌 (사용자 결정 12-15: 시장마다 들쭉날쭉해 오히려 헷갈림) — 데이터(breadth.alerts)는 그대로 둠
   const divs = M.filter(m => B.mk?.[m]?.div);
   if (divs.length) h += `<p class="td-div"><b>지수와 어긋남</b> ${divs.map(m => `${KO[m]} 지수 ${pc(E.idx?.[m]?.d1)} ↔ 신고가 − 신저가 ${sg(B.mk[m].b)}`).join(' · ')} <small>— 지수와 종목 체력이 반대로 간 날</small></p>`;
   if (E.d && B.d && E.d !== B.d) h += `<p class="td-warn">⚠️ 지수·수급은 ${ymd(E.d)}, 신고가·신저가는 ${ymd(B.d)} 기준이에요 (장마감 시장지표가 아직 안 나간 날)</p>`;

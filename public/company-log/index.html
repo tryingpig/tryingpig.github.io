@@ -3252,7 +3252,7 @@ fetch('data/screen.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null)
 function afterCell(f) {
   // 윗줄 = D+거래일 수 + 그 후 수익률, 아랫줄 = 시장 대비·20일선 (사용자 요청 11-09: 한 줄에 섞여 읽기 어려움)
   if (f.rnow == null) return '<span class="sv af"></span>';
-  if (!f.days) return '<span class="sv af" title="신호가 오늘 났어요"><span class="at"><span class="dd">D+0</span><b class="mut">오늘 신호</b></span></span>';
+  if (!f.days) return '<span class="sv af" title="신호가 오늘 났어요"><span class="at"><span class="dd">D+0</span><b class="mut">오늘 신호</b></span><span class="ax">수익률은 내일부터</span></span>';
   const cls = v => v >= 0 ? 'pos' : 'neg';
   return `<span class="sv af" title="신호일 종가 → 최근 종가, ${f.days}거래일 뒤"><span class="at"><span class="dd">D+${f.days}</span><b class="${cls(f.rnow)}">${sg(f.rnow)}%</b></span>` +
     `<span class="ax">${f.xnow == null ? '' : `시장 대비 <b class="${cls(f.xnow)}">${sg(f.xnow)}%p</b>`}` +
@@ -3993,9 +3993,9 @@ function dayBoxes(ol) {
     groups: ['종목', '최근 리포트', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     watchList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     intList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
-    sigList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r">그날</span>', '이후 · 시장 대비 · 20일선', '시장 대비 3개월', '몇 번째'],
-    sellList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r">그날</span>', '이후 · 시장 대비 · 20일선', '시장 대비 3개월', '추세'],
-    epList: ['종목', '<span class="r">시총</span>', '<span class="r">갭</span>', '<span class="r">그날</span>', '<span class="r">거래량</span>', '<span class="r">앞 50일</span>', '이후 · 시장 대비 · 20일선', '청산 규칙대로'],
+    sigList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r">몇 번째</span>'],
+    sellList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r">추세</span>'],
+    epList: ['종목', '<span class="r">시총</span>', '<span class="r">갭</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '<span class="r">거래량</span>', '<span class="r">앞 50일</span>', '신호 뒤 수익률 · 시장 대비', '청산 규칙대로'],
     earnList: ['종목', '분기', '실적 · 상태', ''],
     scrList: ['종목', '<span class="r">매출 YoY</span>', '<span class="r">영업익 YoY</span>', '<span class="r">이익 레버리지</span>', '판정 · 표시', ''],
   };

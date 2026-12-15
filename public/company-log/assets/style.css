@@ -2647,3 +2647,17 @@ body.viewing .w-mnew, body.viewing .w-memo.empty { display: none !important; }
   #pane-today .td-v { font-size: 26px; }
   #pane-today .td-sep { display: block; width: 0; height: 0; margin: 0; }
 }
+/* 오늘의 시장 — 종목 체력 카드 알아보기 쉽게 (12-15): 칸 이름 위, ▲오늘 · △10일 평균 아래 */
+#pane-today .td-vs { font-size: 22px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+#pane-today .td-vs small { margin-left: 0; }
+#pane-today .td-vs .td-zr { margin-left: auto; font-size: 14px; }
+#pane-today .td-z .td-up, #pane-today .td-z .td-dn { font-size: 13px; font-weight: 600; margin-left: 6px; }
+#pane-today .td-gn { position: relative; height: 16px; margin: 12px 4px 0; font-size: 11px; color: var(--text-2); }
+#pane-today .td-gn span { position: absolute; text-align: center; white-space: nowrap; overflow: hidden; }
+#pane-today .td-g { margin-top: 2px; }
+#pane-today .td-gm { position: relative; height: 18px; margin: 3px 4px 0; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+#pane-today .td-gm span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+#pane-today .td-gm .td-mv { font-weight: 700; color: var(--text); }
+#pane-today .td-gm .td-ms { color: var(--text-2); top: 16px; }
+#pane-today .td-gm:has(.td-ms) { height: 34px; }
+@media (max-width: 720px) { #pane-today .td-vs { font-size: 19px; } }

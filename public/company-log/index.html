@@ -537,7 +537,7 @@
        데이터 EpicAI-Monitor/market_page.py → data/today.json (장마감 시장지표 전송 직후 · epic 지수·수급 + 자체 계산 Breadth) -->
   <div role="tabpanel" id="pane-today" aria-labelledby="tab-today" hidden>
     <div class="mk-hd"><p class="mk-eb" id="tdSub"></p><h2 class="mk-h1">오늘의 시장</h2>
-      <p class="mk-lead">지수가 얼마나 움직였는지(겉)와 신고가·신저가로 본 종목들의 속을 한 장에</p></div>
+      <p class="mk-lead">지수가 얼마나 움직였는지와, 신고가·신저가로 본 종목 체력을 한 장에</p></div>
     <div id="tdBody"><p class="empty">불러오는 중…</p></div>
   </div>
 
@@ -1965,16 +1965,16 @@ function renderToday() {
 
   // ① 한 줄 결론 + 경보
   const one = M.filter(m => B.mk?.[m] || E.idx?.[m]).map(m => { const x = E.idx?.[m], b = B.mk?.[m];
-    return `<b>${KO[m]}</b> ${x ? pc(x.d1) : ''}${b ? ` · 속 ${zb(b.zone)} <small>HLI ${b.hli ?? '-'}</small>` : ''}`; }).join('<span class="td-sep"></span>');
+    return `<b>${KO[m]}</b> ${x ? pc(x.d1) : ''}${b ? ` · ${zb(b.zone)} <small>신고가 비율 ${b.hli ?? '-'}%</small>` : ''}`; }).join('<span class="td-sep"></span>');
   const tp = B.total_prev, dd = tp == null ? null : B.total - tp;
-  h += `<p class="td-one">${one}${B.mk ? `<span class="td-sep"></span>Breadth 합산 <b class="${cls(B.total)}">${sg(B.total)}</b>${dd == null ? '' : ` <small>(전일 ${sg(tp)} → ${Math.abs(dd)}p ${dd > 0 ? '개선' : dd < 0 ? '악화' : '보합'})</small>`}` : ''}</p>`;
-  if ((B.alerts || []).length) h += `<ul class="td-al">${B.alerts.map(a => `<li>⚠️ ${esc(a)}</li>`).join('')}</ul>`;
+  h += `<p class="td-one">${one}${B.mk ? `<span class="td-sep"></span>신고가 − 신저가 <b class="${cls(B.total)}">${sg(B.total)}</b>${dd == null ? '' : ` <small>(어제 ${sg(tp)} → ${dd > 0 ? '좋아짐 ↑' : dd < 0 ? '나빠짐 ↓' : '그대로'})</small>`}` : ''}</p>`;
+  if ((B.alerts || []).length) h += `<ul class="td-al">${B.alerts.map(a => `<li>⚠️ ${esc(a).replace(/HLI ([\d.]+)/g, '신고가 비율 $1%')}</li>`).join('')}</ul>`;
   const divs = M.filter(m => B.mk?.[m]?.div);
-  if (divs.length) h += `<p class="td-div"><b>지수와 어긋남</b> ${divs.map(m => `${KO[m]} 지수 ${pc(E.idx?.[m]?.d1)} ↔ Breadth ${sg(B.mk[m].b)}`).join(' · ')} <small>— 지수와 종목들의 속이 반대로 간 날</small></p>`;
+  if (divs.length) h += `<p class="td-div"><b>지수와 어긋남</b> ${divs.map(m => `${KO[m]} 지수 ${pc(E.idx?.[m]?.d1)} ↔ 신고가 − 신저가 ${sg(B.mk[m].b)}`).join(' · ')} <small>— 지수와 종목 체력이 반대로 간 날</small></p>`;
   if (E.d && B.d && E.d !== B.d) h += `<p class="td-warn">⚠️ 지수·수급은 ${ymd(E.d)}, 신고가·신저가는 ${ymd(B.d)} 기준이에요 (장마감 시장지표가 아직 안 나간 날)</p>`;
 
   // ② 겉 — 지수·수급
-  h += `<section class="td-part"><h3 class="td-h">지수 <small>겉 · 등락률과 하루 수급</small></h3>`;
+  h += `<section class="td-part"><h3 class="td-h">지수 <small>등락률과 하루 수급</small></h3>`;
   h += E.idx ? `<div class="td-grid">${M.map(m => { const x = E.idx[m]; if (!x) return '';
       return `<div class="td-c"><p class="td-n">${m}</p><p class="td-v">${pc(x.d1)}</p>
         <p class="td-per"><span>1주 ${pc(x.w1)}</span><span>1개월 ${pc(x.m1)}</span><span>올해 ${pc(x.ytd)}</span></p>
@@ -1983,24 +1983,25 @@ function renderToday() {
   h += `</section>`;
 
   // ③ 속 — Breadth
-  const gauge = (v, s) => v == null ? '' : `<div class="td-g" role="img" aria-label="HLI ${v}${s == null ? '' : ', 10일선 ' + s}">
-      <span class="td-gz"></span>${s == null ? '' : `<i class="td-gs" style="left:${s}%" title="10일선 ${s}"></i>`}<i class="td-gv" style="left:${v}%" title="오늘 ${v}"></i></div>
-    <div class="td-gl"><span style="left:0">0</span><span style="left:40%">40</span><span style="left:50%">50</span><span style="left:60%">60</span><span style="left:100%">100</span></div>`;
+  const gauge = (v, s) => v == null ? '' : `<div class="td-gn"><span style="left:0;width:40%">훼손</span><span style="left:40%;width:10%">약화</span><span style="left:50%;width:10%">우세</span><span style="left:60%;width:40%">확산</span></div>
+    <div class="td-g" role="img" aria-label="신고가 비율 오늘 ${v}%${s == null ? '' : ', 10일 평균 ' + s + '%'}"><span class="td-gz"></span>${s == null ? '' : `<i class="td-gs" style="left:${s}%" title="10일 평균 ${s}%"></i>`}<i class="td-gv" style="left:${v}%" title="오늘 ${v}%"></i></div>
+    <div class="td-gm">${s == null ? '' : `<span class="td-ms" style="left:${Math.min(86, Math.max(14, s))}%">△ 10일 평균 ${s}%</span>`}<span class="td-mv" style="left:${Math.min(88, Math.max(12, v))}%">▲ 오늘 ${v}%</span></div>
+    <div class="td-gl"><span style="left:0">0</span><span style="left:40%">40</span><span style="left:50%">50 균형</span><span style="left:60%">60</span><span style="left:100%">100</span></div>`;
+  const trend = (v, s) => v == null || s == null ? '' : v < s ? `<span class="td-dn">↓ 10일 평균 ${s}%보다 낮아지는 중</span>` : v > s ? `<span class="td-up">↑ 10일 평균 ${s}%보다 올라가는 중</span>` : `10일 평균 ${s}%와 같음`;
   if (B.mk) {
-    h += `<section class="td-part"><h3 class="td-h">속 — Breadth <small>52주 신고가·신저가 · 네이버 일봉 자체 계산 · 보통주만 · 종가 기준</small></h3>
-      <p class="td-d">신고가와 신저가 중 신고가가 차지하는 비율이 <b>HLI</b> — 50이 균형, 60 위면 확산, 40 아래면 속이 훼손된 것으로 봐요</p><div class="td-grid">`;
+    h += `<section class="td-part"><h3 class="td-h">종목 체력 <small>지수 말고, 종목들이 실제로 강한지 · 52주 신고가·신저가 · 종가 · 보통주</small></h3>
+      <p class="td-d"><b>신고가 비율</b> <small>(HLI)</small> = 신고가·신저가를 낸 종목 가운데 신고가 쪽 비율 · 60% 이상 강함 · 40% 미만 약함</p><div class="td-grid">`;
     h += M.map(m => { const x = B.mk[m]; if (!x) return '';
       return `<div class="td-c"><p class="td-n">${m}</p>
-        <p class="td-v"><span class="${cls(x.b)}">${sg(x.b)}</span><small>신고가 ${x.hc} / 신저가 ${x.lc}</small></p>
-        <p class="td-z">${zb(x.zone)} HLI <b>${x.hli ?? '-'}</b> — ${esc(x.ratio)}</p>
+        <p class="td-v td-vs"><span>신고가 <b class="td-up">${x.hc}</b> vs 신저가 <b class="td-dn">${x.lc}</b></span><small>(차이 <span class="${cls(x.b)}">${sg(x.b)}</span>)</small><span class="td-zr">${zb(x.zone)}</span></p>
+        <p class="td-z">신고가 비율 <b>${x.hli ?? '-'}%</b> ${trend(x.hli, x.sma)}</p>
         ${gauge(x.hli, x.sma)}
-        <p class="td-s">● 오늘 ${x.hli ?? '-'} · ○ 10일선 ${x.sma == null ? '-' : `${x.sma} ${zb(x.szone)}`}</p>
-        <p class="td-s td-hi">장중 포함(고가 기준) 신고가 ${x.hhc} / 신저가 ${x.hlc} · HLI ${x.hhli ?? '-'} ${zb(x.hzone)}<br>
+        <p class="td-s td-hi">장중 최고·최저가로 세면 신고가 ${x.hhc} vs 신저가 ${x.hlc} (${x.hhli ?? '-'}%) ${zb(x.hzone)}<br>
           장중 신고가 찍고 밀림 <b>${x.pushed.length}</b> · 장중 신저가 깼다 회복 <b>${x.saved.length}</b></p></div>`; }).join('');
     h += `</div></section>`;
 
     // ④ 추세
-    h += `<section class="td-part"><h3 class="td-h">신고가 · 신저가 추세 <small>최근 ${(B.series || []).length}거래일 · 종가 기준</small></h3>
+    h += `<section class="td-part"><h3 class="td-h">신고가 · 신저가 추세 <small>막대 하나 = 하루 · 맨 오른쪽 = 위 카드의 숫자 · 최근 ${(B.series || []).length}거래일</small></h3>
       <div class="td-chs">${M.map(m => `<div><p class="td-chn">${m}</p><div class="td-ch" id="tdCh${m}"></div></div>`).join('')}</div>
       <p class="rk-key"><span style="color:var(--up)">■ 신고가 (위)</span><span style="color:var(--down)">■ 신저가 (아래)</span><span>끌어서 옮기기 · 휠로 확대</span></p></section>`;
 

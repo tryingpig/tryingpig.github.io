@@ -95,7 +95,7 @@
     ds.forEach((d, i) => {
       const n = ns[i], t = tot(n);
       let y = 0;
-      const tip = `${d} · 상승 쪽(5·6·1) ${up[i].toFixed(0)}% · ` + [5, 6, 1, 2, 3, 4].map(k => `${MK(k)}. ${n[k - 1]}`).join(' ') + series.map(x => x.v[i] != null ? ` · ${x.nm} ${nf(x.v[i])}` : '').join('');
+      const tip = `${d} · 상승 국면(5·6·1단계) ${up[i].toFixed(0)}% · ` + [5, 6, 1, 2, 3, 4].map(k => `${MK(k)}. ${n[k - 1]}`).join(' ') + series.map(x => x.v[i] != null ? ` · ${x.nm} ${nf(x.v[i])}` : '').join('');
       s += `<g><title>${tip}</title>`;
       ORD.forEach(k => { const h = n[k - 1] / t * H; if (h > 0) s += `<rect x="${(i * bw).toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(0.6, bw - 0.6).toFixed(2)}" height="${h.toFixed(2)}" fill="var(--cy${k})"/>`; y += h; });
       s += `</g>`;
@@ -107,12 +107,12 @@
     if (all.length) {
       const lo = Math.min(...all, 0), hi = Math.max(...all, 0), Y = v => (H2 - (v - lo) / ((hi - lo) || 1) * (H2 - 4) - 2).toFixed(2);
       const pl = x => `<polyline points="${x.p.map((v, i) => v == null ? null : `${(i * bw + bw / 2).toFixed(1)},${Y(v)}`).filter(Boolean).join(' ')}" class="${x.dash ? 'cyp-iq' : 'cyp-ik'}"/>`;
-      ix = `<div class="cyp-ixh2"><b>지수</b> <span class="mut">6개월 첫날 = 0%</span> ${ps.map(x => { const l = x.p.filter(v => v != null).at(-1);
+      ix = `<div class="cyp-ixh2"><b>지수</b> <span class="mut">6개월 수익률</span> ${ps.map(x => { const l = x.p.filter(v => v != null).at(-1);
           return `<span class="cyp-lk">${ps.length > 1 ? `<i class="${x.dash ? 'q' : ''}"></i>` : ''}${x.nm} <b class="${l >= 0 ? 'pos' : 'neg'}">${sg1(l)}</b></span>`; }).join(' ')}</div>
         <svg viewBox="0 0 ${W} ${H2}" preserveAspectRatio="none" class="cyp-isv"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" class="cyp-i0"/>${ps.map(pl).join('')}</svg>`;
     }
     return [`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="cyp-dsv">${s}<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="cyp-mid"/><polyline points="${upLine}" class="cyp-upl"/></svg>
-      ${ix}<div class="cyp-dax"><span>${md(ds[0])}</span><span>아래부터 5·6·1 = 상승 쪽(흰 선) · 2·3·4 = 하락 쪽 · 상승 쪽 지금 <b>${up.at(-1).toFixed(0)}%</b> · 점선 = 50%</span><span>${md(ds[ds.length - 1])}</span></div>`, up];
+      ${ix}<div class="cyp-dax"><span>${md(ds[0])}</span><span>아래 5·6·1단계 = 상승 국면(흰 선) · 위 2·3·4단계 = 하락 국면 · 상승 국면 비중 지금 <b>${up.at(-1).toFixed(0)}%</b> · 점선 50%</span><span>${md(ds[ds.length - 1])}</span></div>`, up];
   }
   function drawDist() {
     withIx(() => {
@@ -130,7 +130,7 @@
         const [h, up] = distBlock(ns, sr, 150);
         return `<section class="cyp-am"><h3 class="cyp-amh">${KO[m]} 종목 <span class="mut">${n.toLocaleString('ko-KR')}종목 · ${KO[m]} 지수와 비교</span></h3>${h}${readDist(up, sr, `${KO[m]} 지수`, true)}</section>`;
       }).join('')}</div>
-      <p class="mut cyp-an">시장마다 그 시장 종목만 다시 센 분포예요(같은 대순환 데이터) · 읽기는 숫자 규칙으로 자동(AI 아님) — 상승 쪽 ±5%p 넘게 바뀌면 차오름·빠짐(±15%p 크게), 지수 ±3% 넘으면 상승·하락 · 「앞섬」= 상승 쪽은 차오르는데 지수는 아직 안 오름</p>`;
+      <p class="mut cyp-an">시장별로 그 시장 종목만 다시 센 분포예요(같은 대순환 데이터) · 해석은 매일 숫자로 자동 계산(AI 아님) — 상승 국면 비중이 5%p 이상 바뀌면 늘어남·줄어듦(15%p 이상은 「크게」), 지수 ±3% 이상이면 상승·하락, 그 안은 보합</p>`;
     });
   }
 
@@ -138,9 +138,9 @@
   function readDist(up, series, ixNm, open) {
     const ds = D.dist.d;
     const pct = (v, i, j) => v[i] != null && v[j] != null ? (v[j] / v[i] - 1) * 100 : null;
-    const uw = d => d >= 15 ? '크게 차오름' : d >= 5 ? '차오름' : d > -5 ? '비슷' : d > -15 ? '빠짐' : '크게 빠짐';
-    const iw = d => d == null ? '' : d >= 3 ? '상승' : d <= -3 ? '하락' : '옆걸음';
-    const note = (du, di) => di == null ? '' : du >= 5 && di < 3 ? '종목이 지수보다 앞섬' : du <= -5 && di > -3 ? '종목이 먼저 약해짐' : du >= 5 && di >= 3 ? '같이 오름' : du <= -5 && di <= -3 ? '같이 내림' : '';
+    const uw = d => d >= 15 ? '크게 늘어남' : d >= 5 ? '늘어남' : d > -5 ? '비슷' : d > -15 ? '줄어듦' : '크게 줄어듦';
+    const iw = d => d == null ? '' : d >= 3 ? '상승' : d <= -3 ? '하락' : '보합';
+    const note = (du, di) => di == null ? '' : du >= 5 && di < 3 ? '종목이 지수보다 먼저 좋아짐' : du <= -5 && di > -3 ? '종목이 지수보다 먼저 나빠짐' : du >= 5 && di >= 3 ? '종목·지수 같이 좋아짐' : du <= -5 && di <= -3 ? '종목·지수 같이 나빠짐' : '';
     const ixs = (i, j) => { const v = series.map(x => pct(x.v, i, j)), ok = v.filter(x => x != null); return {v, di: ok.length ? ok.reduce((a, b) => a + b, 0) / ok.length : null}; };
     const ixTxt = (i, j) => { const {v} = ixs(i, j); return series.map((x, k) => v[k] == null ? '' : `${series.length > 1 ? x.nm + ' ' : ''}<span class="${v[k] >= 0 ? 'pos' : 'neg'}">${sg1(v[k])}</span>`).filter(Boolean).join(' · ') || '-'; };
     const cell = (i, j) => { const du = up[j] - up[i], {di} = ixs(i, j);
@@ -149,9 +149,9 @@
     const L = ds.length - 1, i10 = Math.max(0, L - 10), now = cell(i10, L);
     const ms = []; ds.forEach((d, i) => { const m = d.slice(0, 7); if (!ms.length || ms.at(-1).m !== m) ms.push({m, a: Math.max(0, i - 1), b: i}); else ms.at(-1).b = i; });
     const rows = ms.map(x => `<tr><th>${+x.m.slice(5)}월${x.b === L ? ` <small>(${+ds[L].slice(8)}일까지)</small>` : ''}</th>${cell(x.a, x.b).t}</tr>`).join('');
-    return `<div class="cyp-read"><p class="cyp-now"><b>최근 10거래일</b> 상승 쪽 ${up[i10].toFixed(0)}% → ${up[L].toFixed(0)}% <b>${uw(now.du)}</b>${now.di == null ? '' : ` · ${ixNm} <b>${iw(now.di)}</b> (${ixTxt(i10, L)})`}${note(now.du, now.di) ? ` → <b>${note(now.du, now.di)}</b>` : ''}</p>
-      <details class="cyp-rd"${open ? ' open' : ''}><summary>달마다 읽기 — 상승 쪽(흰 선)과 ${ixNm}</summary><table><thead><tr><th>달</th><th>상승 쪽(흰 선)</th><th>${ixNm}</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-      ${open ? '' : `<p class="mut">숫자로 자동으로 씀(AI 아님) · 상승 쪽 ±5%p 넘게 바뀌면 차오름·빠짐(±15%p 크게) · 지수는 ${ixNm} ±3% 넘으면 상승·하락 · 「앞섬」= 상승 쪽은 차오르는데 지수는 아직 안 오름 · 시장마다 따로 보려면 위 [스테이지 분포 · 해석]</p>`}</details></div>`;
+    return `<div class="cyp-read"><p class="cyp-now"><b>최근 10거래일</b> 상승 국면 비중 ${up[i10].toFixed(0)}% → ${up[L].toFixed(0)}% <b>${uw(now.du)}</b>${now.di == null ? '' : ` · ${ixNm} <b>${iw(now.di)}</b> (${ixTxt(i10, L)})`}${note(now.du, now.di) ? ` → <b>${note(now.du, now.di)}</b>` : ''}</p>
+      <details class="cyp-rd"${open ? ' open' : ''}><summary>월별 정리 — 상승 국면 비중(흰 선)과 ${ixNm}</summary><table><thead><tr><th>월</th><th>상승 국면 비중(흰 선)</th><th>${ixNm}</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+      ${open ? '' : `<p class="mut">매일 숫자로 자동 계산(AI 아님) · 상승 국면 비중이 5%p 이상 바뀌면 늘어남·줄어듦(15%p 이상은 「크게」) · ${ixNm} ±3% 이상이면 상승·하락, 그 안은 보합 · 시장별로 따로 보려면 위 [스테이지 분포 · 해석]</p>`}</details></div>`;
   }
 
   let bound = false;

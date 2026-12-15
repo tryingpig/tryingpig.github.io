@@ -2643,6 +2643,36 @@
         "................",
         "................"
       ]
+    },
+    "hifuconsole": {
+      "bg": [
+        "#1a2634",
+        "#0d1a26"
+      ],
+      "palette": {
+        "w": "#f2f4f8",
+        "s": "#aeb7c4",
+        "c": "#3fb6e0",
+        "d": "#2a3340"
+      },
+      "grid": [
+        "................",
+        "....wwwwwwww....",
+        "....wccccccw....",
+        "....wccccccw....",
+        "....wcccsssw....",
+        "....wwwwwwww....",
+        ".......ss.......",
+        "...wwwwwwwww....",
+        "...wwwwwwwwsd...",
+        "...wcwwwwwws.d..",
+        "...wwwwwwwws.d..",
+        "...wwwwwwwwscc..",
+        "...swwwwwwwscc..",
+        "...sssssssss....",
+        "....d.....d.....",
+        "................"
+      ]
     }
   }
 }

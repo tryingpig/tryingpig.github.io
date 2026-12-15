@@ -2680,3 +2680,22 @@ body.viewing .w-mnew, body.viewing .w-memo.empty { display: none !important; }
 #pane-today .td-con > :last-child { margin-bottom: 0; }
 #pane-today .td-con { margin-top: 22px; padding-bottom: 0; }   /* 결론 윗줄 뺌 (12-15): 굵은 선만 */
 #pane-today .td-con:has(> *) { padding-bottom: 12px; }
+/* 오늘의 시장 — 지수 카드 네이버 모양 (12-15, epic 떼어냄) */
+#pane-today .td-ix .td-n small { font-weight: 500; color: var(--muted); margin-left: 6px; }
+#pane-today .td-ix .td-chg { font-size: 15px; font-weight: 600; margin-left: 8px; letter-spacing: 0; }
+#pane-today .td-ixc { display: block; width: 100%; max-width: 520px; height: auto; margin: 10px 0 2px; overflow: visible; }
+#pane-today .td-ixc .ar-u { fill: var(--up-bg); }
+#pane-today .td-ixc .ar-d { fill: var(--down-bg); }
+#pane-today .td-ixc .ln-u, #pane-today .td-ixc .ln-d { fill: none; stroke-width: 1.4; stroke-linejoin: round; }
+#pane-today .td-ixc .ln-u { stroke: var(--up); } #pane-today .td-ixc .ln-d { stroke: var(--down); }
+#pane-today .td-ixc .pv { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+#pane-today .td-ixc text { font-size: 11.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+#pane-today .td-ixc text.pvt { fill: var(--text-2); }
+#pane-today .td-ft { width: 100%; margin: 10px 0 0; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); }
+#pane-today .td-ft th { text-align: left; font-weight: 500; color: var(--text-2); padding: 5px 0; width: 18%; }
+#pane-today .td-ft td { text-align: right; padding: 5px 14px 5px 0; }
+#pane-today .td-ft td:nth-child(2) { border-right: 1px solid var(--line); }
+#pane-today .td-ft th:nth-child(3) { padding-left: 14px; }
+#pane-today .td-ft td:last-child { padding-right: 0; }
+#pane-today .td-ft td small { margin-left: 2px; color: var(--muted); font-size: 11.5px; }
+#pane-today .td-ftn { margin: 4px 0 0; font-size: 11px; color: var(--muted); }

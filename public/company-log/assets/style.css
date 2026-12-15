@@ -2725,3 +2725,33 @@ body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "�
 #pane-today .td-ng.mu .td-nl li { font-size: 12.5px; padding: 2px 9px; border-style: dashed; color: var(--text-2); }
 #pane-today .td-ng.mu .td-nt { font-size: 12.5px; }
 #pane-ep .sig-row .sv > .k small { font-size: 10.5px; color: var(--muted); font-weight: 400; }
+
+/* 오늘의 시장 — 구간 칩 크기 통일(큰 제목 줄 안에서 줄 간격 때문에 작아지던 것) · 게이지 다시 그림 (12-15) */
+#pane-today .td-zb { height: 20px; line-height: 20px; padding: 0 9px; font-size: 12px; vertical-align: middle; box-sizing: border-box; }
+#pane-today .td-vs .td-zr { font-size: 12px; line-height: 1; }
+#pane-today .tg { margin: 14px 2px 0; }
+#pane-today .tg-top { position: relative; height: 30px; }
+#pane-today .tg-bub { position: absolute; bottom: 7px; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 800; color: #fff; padding: 3px 10px; border-radius: 6px; background: var(--text); font-variant-numeric: tabular-nums; }
+#pane-today .tg-bub::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: inherit; }
+#pane-today .tg-bub.z1 { background: var(--down); border-color: var(--down); } #pane-today .tg-bub.z5 { background: var(--up); border-color: var(--up); }
+#pane-today .tg-bub.z2 { background: color-mix(in srgb, var(--down) 70%, var(--text)); border-color: color-mix(in srgb, var(--down) 70%, var(--text)); }
+#pane-today .tg-bub.z4 { background: color-mix(in srgb, var(--up) 70%, var(--text)); border-color: color-mix(in srgb, var(--up) 70%, var(--text)); }
+#pane-today .tg-bar { position: relative; height: 24px; }
+#pane-today .tg-seg { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-right: 2px solid var(--surface); display: flex; align-items: center; justify-content: center; opacity: .28; }
+#pane-today .tg-seg:first-child { border-radius: 6px 0 0 6px; } #pane-today .tg-seg:last-of-type { border-radius: 0 6px 6px 0; border-right: 0; }
+#pane-today .tg-seg.z1 { background: var(--down); } #pane-today .tg-seg.z5 { background: var(--up); }
+#pane-today .tg-seg.z2 { background: color-mix(in srgb, var(--down) 45%, var(--surface)); } #pane-today .tg-seg.z4 { background: color-mix(in srgb, var(--up) 45%, var(--surface)); }
+#pane-today .tg-seg em { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
+#pane-today .tg-seg.on { opacity: 1; }
+#pane-today .tg-seg.on.z1 em, #pane-today .tg-seg.on.z5 em { color: #fff; }
+#pane-today .tg-nd { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--surface); }
+#pane-today .tg-bot { position: relative; height: 34px; margin-top: 6px; }
+#pane-today .tg-ar { position: absolute; top: 5px; height: 2px; }
+#pane-today .tg-ar.dn { background: var(--down); } #pane-today .tg-ar.up { background: var(--up); }
+#pane-today .tg-ar.dn::before, #pane-today .tg-ar.up::after { content: ""; position: absolute; top: -4px; border: 5px solid transparent; }
+#pane-today .tg-ar.dn::before { left: -4px; border-left: 0; border-right: 7px solid var(--down); }
+#pane-today .tg-ar.up::after { right: -4px; border-right: 0; border-left: 7px solid var(--up); }
+#pane-today .tg-av { position: absolute; top: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--text-2); background: var(--surface); box-sizing: border-box; }
+#pane-today .tg-avl { position: absolute; top: 15px; transform: translateX(-50%); font-size: 11.5px; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#pane-today .tg .td-gl { margin: 0; }
+#pane-today .td-zb { min-width: 42px; text-align: center; font-weight: 700; letter-spacing: 0; }

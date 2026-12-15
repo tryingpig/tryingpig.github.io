@@ -2007,10 +2007,17 @@ function renderToday() {
   h += `</section>`;
 
   // ③ 속 — Breadth
-  const gauge = (v, s) => v == null ? '' : `<div class="td-gn"><span style="left:0;width:40%">훼손</span><span style="left:40%;width:10%">약화</span><span style="left:50%;width:10%">우세</span><span style="left:60%;width:40%">확산</span></div>
-    <div class="td-g" role="img" aria-label="신고가 비율 오늘 ${v}%${s == null ? '' : ', 10일 평균 ' + s + '%'}"><span class="td-gz"></span>${s == null ? '' : `<i class="td-gs" style="left:${s}%" title="10일 평균 ${s}%"></i>`}<i class="td-gv" style="left:${v}%" title="오늘 ${v}%"></i></div>
-    <div class="td-gm">${s == null ? '' : `<span class="td-ms" style="left:${Math.min(86, Math.max(14, s))}%">△ 10일 평균 ${s}%</span>`}<span class="td-mv" style="left:${Math.min(88, Math.max(12, v))}%">▲ 오늘 ${v}%</span></div>
-    <div class="td-gl"><span style="left:0">0</span><span style="left:40%">40</span><span style="left:50%">50 균형</span><span style="left:60%">60</span><span style="left:100%">100</span></div>`;
+  // 게이지 (12-15 사용자: 더 눈에 들어오게) — 굵은 4구간 막대(오늘 구간만 진하게) · 오늘 = 바늘 + 말풍선 · 10일 평균 = 아래 ○, 평균→오늘 화살표
+  const gauge = (v, s) => { if (v == null) return '';
+    const Z = [['z1', '훼손', 0, 40], ['z2', '약화', 40, 10], ['z4', '우세', 50, 10], ['z5', '확산', 60, 40]];
+    const on = v < 40 ? 'z1' : v < 50 ? 'z2' : v < 60 ? 'z4' : 'z5', cl = x => Math.min(90, Math.max(10, x));
+    const arr = s == null || s === v ? '' : `<span class="tg-ar ${v < s ? 'dn' : 'up'}" style="left:${Math.min(v, s)}%;width:${Math.abs(v - s)}%"></span>`;
+    return `<div class="tg" role="img" aria-label="신고가 비율 오늘 ${v}%${s == null ? '' : ', 10일 평균 ' + s + '%'}">
+      <div class="tg-top"><span class="tg-bub ${on}" style="left:${cl(v)}%">오늘 ${v}%</span></div>
+      <div class="tg-bar">${Z.map(([k, t, l, w]) => `<i class="tg-seg ${k}${k === on ? ' on' : ''}" style="left:${l}%;width:${w}%"><em>${t}</em></i>`).join('')}
+        <i class="tg-nd" style="left:${v}%"></i></div>
+      ${s == null ? '' : `<div class="tg-bot">${arr}<i class="tg-av" style="left:${s}%"></i><span class="tg-avl" style="left:${cl(s)}%">10일 평균 ${s}%</span></div>`}
+      <div class="td-gl"><span style="left:0">0</span><span style="left:40%">40</span><span style="left:50%">50</span><span style="left:60%">60</span><span style="left:100%">100</span></div></div>`; };
   const trend = (v, s) => v == null || s == null ? '' : v < s ? `<span class="td-dn">↓ 10일 평균 ${s}%보다 낮아지는 중</span>` : v > s ? `<span class="td-up">↑ 10일 평균 ${s}%보다 올라가는 중</span>` : `10일 평균 ${s}%와 같음`;
   if (B.mk) {
     h += `<section class="td-part"><h3 class="td-h">종목 체력 <small>지수 말고, 종목들이 실제로 강한지 · 52주 신고가·신저가 · 종가 · 보통주</small></h3>

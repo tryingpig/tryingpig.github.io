@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261216flw2">
+<link rel="stylesheet" href="assets/style.css?v=20261217mc1">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -2251,6 +2251,28 @@ document.addEventListener('click', e => {
 //   pt: [[hhmm, 차익, 비차익, 전체]] 오늘 10분 누적, pd: [[날짜, 차익, 비차익, 전체]] 하루씩 최신이 앞}}. 기간 = 1일 · 1주 · 1개월 · 3개월(달력 기준, 그 안 거래일 합)
 const FLW = {m: 'KOSPI', p: '1d'};
 const FLW_P = [['1d', '1일'], ['1w', '1주'], ['1m', '1개월'], ['3m', '3개월']];
+// 장마감 시황 (12-17) — data/market_close.json (EpicAI-Monitor/run_market_close.py, 평일 16:00 · 없으면 16:30 · 18:00)
+// {date, saved, title, headline, indices:[{name,value,change,rate,investors{}}], sections:[{header,paragraphs[]}], companies:[{header,entries:[{name,price,comment}]}]}
+let CLOSE = null;
+fetch('data/market_close.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => { CLOSE = d; closeDraw(); }).catch(() => {});
+function closeDraw() {
+  const el = document.getElementById('tdClose'), C = CLOSE; if (!el || !C) return;
+  const sg = t => { t = String(t || ''); return t.startsWith('+') ? 'td-up' : t.startsWith('-') ? 'td-dn' : ''; };
+  const para = t => esc(t).split(String.fromCharCode(10)).join('<br>');
+  const d = C.date ? new Date(C.date + 'T00:00') : null, wk = '일월화수목금토';
+  const old = TODAY?.index?.d && C.date && TODAY.index.d.slice(0, 10) !== C.date;
+  const ix = (C.indices || []).map(x => `<div class="td-c"><p class="td-n">${esc(x.name)}</p>
+      <p class="mc-iv">${esc(x.value)} <span class="${sg(x.rate)}">${esc(x.change)} (${esc(x.rate)})</span></p>
+      <p class="mc-inv">${Object.entries(x.investors || {}).map(([k, v]) => `<span>${esc(k)} <b class="${sg(v)}">${esc(v)}</b></span>`).join('')}</p></div>`).join('');
+  const secs = (C.sections || []).map(s => `<div class="mc-sec">${s.header ? `<h4>${esc(s.header)}</h4>` : ''}${(s.paragraphs || []).map(p => `<p>${para(p)}</p>`).join('')}</div>`).join('');
+  const cos = (C.companies || []).filter(c => c.entries?.length).map(c => `<details class="mc-co"><summary><b>${esc(c.header)}</b> <small>${c.entries.length}곳 · ${c.entries.map(e => esc(e.name)).join(' · ')}</small></summary>
+      <ul>${c.entries.map(e => `<li><p class="mc-cn"><b>${esc(e.name)}</b> <span class="${sg((String(e.price).match(/\(([+-])/) || [])[1])}">${esc(e.price || '')}</span></p><p>${para(e.comment)}</p></li>`).join('')}</ul></details>`).join('');
+  el.innerHTML = `<h3 class="td-h">장마감 시황 <small>epic.ai 시황정리 · ${d ? `${d.getMonth() + 1}월 ${d.getDate()}일(${wk[d.getDay()]})` : ''}${old ? ' · 지난 거래일 기사' : ''}</small></h3>
+    ${C.headline ? `<p class="mc-hl">${esc(C.headline)}</p>` : ''}
+    ${ix ? `<div class="td-grid">${ix}</div>` : ''}${secs}${cos}
+    <p class="td-ftn">epic.ai 장마감 기사를 평일 16:00에 가져와요(기사가 늦으면 16:30·18:00) · 투자자 = 억 원 순매수 · 기업 칸은 눌러서 펼쳐요</p>`;
+  el.hidden = false;
+}
 function flowDraw() {
   const el = document.getElementById('tdFlow'), F = TODAY?.flow?.[FLW.m]; if (!el) return;
   const fe = v => v == null ? '-' : `<span class="${v > 0 ? 'td-up' : v < 0 ? 'td-dn' : ''}">${v > 0 ? '+' : ''}${Math.abs(v) >= 1e4 ? `${(v / 1e4).toFixed(1)}조` : `${Math.round(v).toLocaleString('ko-KR')}억`}</span>`;   // 1만억 이상은 조
@@ -2430,6 +2452,8 @@ function renderToday() {
 
   // ⑥-1 투자자·프로그램 동향 (사용자 요청 12-16, 맨 아래) — 네이버 증권 국내 홈 아래 두 칸과 같은 숫자
   if (TODAY.flow) h += `<section class="td-part" id="tdFlow"></section>`;
+  // ⑥-2 장마감 시황 (사용자 요청 12-17, 맨 아래) — epic.ai 시황정리 기사, 텔레그램 시황 & 리스크 방 대신 여기로
+  h += `<section class="td-part" id="tdClose" hidden></section>`;
 
   // ⑦ 출처 (명단은 ⑤ 로 옮김 12-15)
   h += `<p class="rk-note">지수·수급·상승/하락·순위 = 네이버 증권 (${ymd(I.d) || '-'} ${I.t || ''}) · 1주·1개월·올해 = 네이버 일별 종가로 계산<br>
@@ -2437,6 +2461,7 @@ function renderToday() {
   document.getElementById('tdBody').innerHTML = h;
   secDraw();
   flowDraw();
+  closeDraw();
 
   // 추세 차트 — 신고가 위(빨강) · 신저가 아래(파랑) 막대, 한 축
   if (B.mk && window.LightweightCharts) {

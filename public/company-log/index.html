@@ -2012,9 +2012,9 @@ function renderMacro() {
       + [[25, '25 조심'], [30, '30'], [40, '40 공포 꼭대기']].map(([x, l]) => `<div class="mc-t${x === 40 ? '' : ' mc-tz'}" style="left:${at(x)}%"><span>${l}</span></div>`).join('')
       + `<div class="mc-cur" style="left:${at(cur)}%" title="지금 ${cur}"></div><span class="mc-0">0</span><span class="mc-50">50+</span>`;
     const ls = line(document.getElementById('vixCh'), d, v);
-    ls.createPriceLine({price: 25, color: cv('--sig'), lineStyle: 2, lineWidth: 1, title: '25'});
-    ls.createPriceLine({price: 30, color: cv('--up'), lineStyle: 2, lineWidth: 1, title: '30'});
-    ls.createPriceLine({price: 40, color: cv('--up'), lineStyle: 2, lineWidth: 1, title: '40'});
+    ls.createPriceLine({price: 25, color: cv('--sig'), lineStyle: 2, lineWidth: 1, title: ''});   // 이름표 상자는 최근 선을 가려서 뺌(12-16) — 축 숫자·범례로 충분
+    ls.createPriceLine({price: 30, color: cv('--up'), lineStyle: 2, lineWidth: 1, title: ''});
+    ls.createPriceLine({price: 40, color: cv('--up'), lineStyle: 2, lineWidth: 1, title: ''});
   }
   if (D.hy) {
     const {d, v} = D.hy, n = v.length, cur = v[n - 1], yr = v.slice(-252), b20 = v[Math.max(0, n - 21)];

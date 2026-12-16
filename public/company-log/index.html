@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261216lq5">
+<link rel="stylesheet" href="assets/style.css?v=20261216td1">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -876,13 +876,26 @@ function watchRet(w) {
     const m0 = at(base.d), m1 = at(cur.d);
     if (m0 && m1) x = r - (m1 / m0 - 1) * 100;
   }
-  return {r, x, base, cur, today: base.d === cur.d};
+  // 오늘(마지막 거래일) 하루 등락 (사용자 요청 12-16) — 마지막 봉 ÷ 그 전 봉. 장중 실행이면 마지막 봉 = 그 시각 시세
+  let d1 = null, dx = null;
+  const prev = b[b.length - 2];
+  if (prev?.c) {
+    d1 = (cur.c / prev.c - 1) * 100;
+    if (idx?.length) {
+      const at = d => { let v = null; for (const q of idx) if (q.d <= d) v = q.c; return v; };
+      const p0 = at(prev.d), p1 = idx.some(q => q.d === cur.d) ? at(cur.d) : null;
+      if (p0 && p1) dx = d1 - (p1 / p0 - 1) * 100;
+    }
+  }
+  return {r, x, base, cur, today: base.d === cur.d, d1, dx};
 }
 function watchLast(w) {
   const v = watchRet(w);
   if (!v) return `<span class="last w-ret muted">추가 후 수익률 계산 중${w.added ? '' : ' (추가한 날 기록 없음)'}</span>`;
   const p = (n, u) => n == null ? '-' : `<b class="${n > 0 ? 'pos' : n < 0 ? 'neg' : ''}">${sg(n)}${u}</b>`;
-  return `<span class="last w-ret"><span class="w-r1">추가 후 ${p(v.r, '%')}<span class="w-x">시장 대비 ${p(v.x, '%p')}</span></span>` +
+  const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const dlab = v.cur.d === kst ? '오늘' : v.cur.d.slice(5).replace('-', '.');
+  return `<span class="last w-ret">${v.d1 == null ? '' : `<span class="w-r1 w-r0">${dlab} ${p(v.d1, '%')}<span class="w-x">시장 대비 ${p(v.dx, '%p')}</span></span>`}<span class="w-r1">추가 후 ${p(v.r, '%')}<span class="w-x">시장 대비 ${p(v.x, '%p')}</span></span>` +
     `<span class="w-r2">${v.base.d.slice(5).replace('-', '.')} 종가 ${fmt(v.base.c)} → ${v.today ? '오늘 추가' : `${v.cur.d.slice(5).replace('-', '.')} ${fmt(v.cur.c)}`}</span></span>`;
 }
 function watchRow(w, star = '★', tt = '편입 종목') {
@@ -4291,8 +4304,8 @@ function dayBoxes(ol) {
 (() => {
   const H = {
     groups: ['종목', '최근 리포트', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
-    watchList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
-    intList: ['종목', '추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
+    watchList: ['종목', '오늘 · 추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
+    intList: ['종목', '오늘 · 추가 후 · 시장 대비', '3개월 리포트 · 가중 목표가', '시장 대비 1주 · 1개월 · 3개월 · 3개월 흐름'],
     sigList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r" title="지금(최근 종가) 20일선 위치 — 신호 때와 비교: 유지·이탈 (매수 신호는 늘 20일선 위에서 출발)">20일선 (현재)</span>', '<span class="r" title="신호가 난 그 시점에 최근 20거래일 안에서 몇 번째 신호였나">몇 번째 (시점)</span>'],
     sellList: ['종목', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '신호 뒤 수익률 · 시장 대비', '시장 대비 3개월', '<span class="r" title="지금(최근 종가) 20일선 위치 — 신호 전날과 비교: 유지·이탈·회복·아래 지속">20일선 (현재)</span>'],
     epList: ['<span title="종목 앞 동그라미 = 신호가 난 날 그 종목 시장(코스피·코스닥)의 상태 — 초록 진입 가능 · 회색 중립 · 노랑 경계 · 빨강 진입 금지">(시점) 종목</span>', '<span class="r">시총</span>', '<span class="r">거래량</span>', '<span class="r" title="신호가 난 날 하루 주가 등락률">신호일 등락</span>', '<span class="r" title="전날 종가 대비 시가">갭</span>', '<span class="r" title="소외 확인 — 신호 전날까지 50거래일 동안 오른 정도. EP는 30% 이하만">소외 (앞 50일)</span>', '신호 뒤 수익률 · 시장 대비', '청산 규칙대로'],

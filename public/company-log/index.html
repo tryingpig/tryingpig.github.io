@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261216lq">
+<link rel="stylesheet" href="assets/style.css?v=20261216lq2">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -537,7 +537,7 @@
   </div>
 
   <!-- 유동성 (사용자 요청 12-16) — 메르 블로그 12-15 「연준이 다시 돈을 푸는 이유가 뭘까? (feat 유동성, RMP)」·12-16 「연준과 재무부의 돈풀기 합동작전이?」를 지표로.
-       두괄식(사용자 요청): 맨 위 결론 → 아래 근거 ①~④. 데이터 tools/liquidity.py → data/liquidity.json (FRED, 하루 한 번). 1단계 = 연준 쪽, 2단계(재무부 단기채 비중·바이백)는 보류 -->
+       두괄식(사용자 요청): 맨 위 결론 → 아래 근거 ①~④. 데이터 tools/liquidity.py → data/liquidity.json (FRED, 하루 한 번). 1단계 = 연준 쪽 ①~④, 2단계(12-16) = 재무부 쪽 ⑤·합치면 ⑥ -->
   <div role="tabpanel" id="pane-liq" aria-labelledby="tab-liq" hidden>
     <div class="mk-hd"><p class="mk-eb" id="liqSub"></p><h2 class="mk-h1">유동성</h2>
       <p class="mk-lead">미국 금융시장에 돈이 넉넉한지 — 연준이 보는 단기자금 신호와 연준의 대응</p></div>
@@ -580,6 +580,31 @@
       <p class="rk-key"><span class="lq-kac">▮ 늘어남(연준이 삼)</span><span class="lq-kmu">▮ 줄어듦</span><span>단위 억 달러 · 처음엔 최근 1년</span></p>
       <p class="rk-note" id="lq4Note"></p>
     </section>
+    <section class="lq-part" id="lq-5" aria-labelledby="lq5T">
+      <h3 class="lq-h" id="lq5T"><span class="lq-n">근거 ⑤</span>재무부 쪽 <small>단기채 비중 · 장기채 바이백 · 장기금리</small></h3>
+      <p class="lq-say" id="lq5Say"></p>
+      <p class="lq-d">재무부가 돈을 <b>짧게</b>(단기채) 빌리면 장기채가 시장에 덜 나와 장기금리 오름세가 눌려요 — 연준이 금리를 안 내려도 비슷한 효과라 「스텔스 QE(숨은 돈풀기)」라고 불러요. 대신 몇 달마다 다시 빌려야 해서(돌려막기) 돈이 빠듯할 때 부담이 돼요.</p>
+      <h4 class="lq-h4">단기채 비중 — 시장에 풀린 국채 중 만기 1년 이하 비율 (월말)</h4>
+      <div class="mc-ch lq-sm" id="lqCh5a"></div>
+      <p class="rk-key"><span>━ 단기채(Bills) ÷ 시장성 국채 전체 · 민간 보유분 · 매월 말</span></p>
+      <h4 class="lq-h4">장기채 바이백 — 재무부가 만기 전에 되산 장기국채 (월 합계)</h4>
+      <p class="lq-d">바이백 = 예전에 발행한 국채를 만기 전에 시장에서 되사는 것. <b>만기 10년 이상</b>을 많이 되살수록 장기금리를 누르려는 움직임으로 읽혀요(글: 26.8 30년물 금리가 2007년 이후 최고 → 회당 20억 → 40억, 9월 60억 달러로 확대).</p>
+      <div class="mc-ch lq-sm" id="lqCh5b"></div>
+      <p class="rk-key"><span class="lq-kac">▮ 만기 10년 이상 되산 금액 (억 달러, 월)</span><span>막대 위에 올리면 그달 숫자</span></p>
+      <table class="lq-tb" id="lqBb"></table>
+      <h4 class="lq-h4">장기금리 — 10년물 · 30년물 국채 · 30년 주택담보대출</h4>
+      <p class="lq-d">10년물은 미국 주담대·회사채 금리의 기준이에요. 재무부·연준의 움직임이 결국 이 선을 누르려는 것이에요.</p>
+      <div class="mc-ch" id="lqCh5c"></div>
+      <p class="rk-key" id="lq5Key"></p>
+      <p class="rk-note" id="lq5Note"></p>
+    </section>
+    <section class="lq-part" id="lq-6" aria-labelledby="lq6T">
+      <h3 class="lq-h" id="lq6T"><span class="lq-n">근거 ⑥</span>둘을 합치면 <small>재무부 장기채 바이백 + 연준 단기채 매입</small></h3>
+      <p class="lq-say" id="lq6Say"></p>
+      <p class="lq-d">재무부가 단기채를 찍어 장기채를 되사고, 그 단기채를 연준이 사들이면 — 민간이 가진 장기채는 줄고 연준이 푼 돈은 늘어요. 연준이 장기채를 직접 사는 <b>양적완화(QE)와 비슷한 그림</b>이라 「합동작전」 얘기가 나오는 거예요(두 번째 글).</p>
+      <div class="lq-cmp" id="lqCmp6"></div>
+      <p class="rk-note" id="lq6Note"></p>
+    </section>
     <details class="lq-gl">
       <summary>용어 풀이 · 출처</summary>
       <dl>
@@ -590,10 +615,10 @@
         <dt>RMP</dt><dd>Reserve Management Purchases · 지급준비금을 충분히 유지하려고 연준이 단기국채를 사는 것. 25.12 시작 → 26.8 중단 → 26.12 재개</dd>
         <dt>TGA</dt><dd>Treasury General Account · 연준에 있는 미국 재무부 계좌</dd>
         <dt>QE · QT</dt><dd>양적완화(연준이 장기국채·MBS를 대규모로 사서 돈을 풂) · 양적긴축(가진 채권을 줄여 돈을 거둠)</dd>
-        <dt>스텔스 QE · 바이백 <small>(2단계에서 지표 추가 예정)</small></dt><dd>재무부가 장기채 대신 단기채를 더 찍거나(스텔스 QE), 장기채를 만기 전에 되사(바이백) 장기금리를 누르는 것. 재무부의 장기채 바이백 + 연준의 단기채 매입을 합치면 QE와 비슷해진다는 게 두 번째 글의 요지</dd>
+        <dt>스텔스 QE · 바이백</dt><dd>재무부가 장기채 대신 단기채를 더 찍거나(스텔스 QE), 장기채를 만기 전에 되사(바이백) 장기금리를 누르는 것. 재무부의 장기채 바이백 + 연준의 단기채 매입을 합치면 QE와 비슷해진다는 게 두 번째 글의 요지</dd>
       </dl>
       <p class="rk-note">출처 글 · 메르 블로그 <a href="https://blog.naver.com/ranto28/224515834052" target="_blank" rel="noopener">「연준이 다시 돈을 푸는 이유가 뭘까? (feat 유동성, RMP)」</a>(12-15) · <a href="https://blog.naver.com/ranto28/224517161047" target="_blank" rel="noopener">「연준과 재무부의 돈풀기 합동작전이?」</a>(12-16)<br>
-      자료 FRED(미국 세인트루이스 연은) SOFR · IORB · RPONTTLD · WRESBAL · WTREGEN · WSHOBL · RMP 일정은 <span id="lqRmpSrc"></span> — 새 발표는 손으로 추가해요<br>
+      자료 FRED(미국 세인트루이스 연은) SOFR · IORB · RPONTTLD · WRESBAL · WTREGEN · WSHOBL · DGS10 · DGS30 · MORTGAGE30US · 미국 재무부 Fiscal Data(국채 잔액 MSPD · 바이백) · RMP 일정은 <span id="lqRmpSrc"></span> — 새 발표는 손으로 추가해요<br>
       맨 위 결론은 아래 정해 둔 규칙으로 자동 판정해요(투자 의견 아님): 온도계 최근 5일 평균이 0 위이거나 최근 5일 안에 상설레포를 100억 달러 넘게 쓴 날이 있으면 「빡빡」, 최근 20일 안에만 있으면 「가라앉음」, 없으면 「조용」</p>
     </details>
   </div>
@@ -2035,6 +2060,15 @@ function renderLiq() {
   const T = D.tga, tn = T.v.length, tga = T.v[tn - 1], tga4 = T.v[tn - 5];
   const B = D.bills, bn = B.v.length, b4 = Math.round((B.v[bn - 1] - B.v[bn - 5]) * 10000);
   const rmp = (D.rmp || [])[D.rmp.length - 1] || {amt: 0, d: '', t: ''};
+  // 재무부 쪽 (2단계 12-16) — 단기채 비중(월말) · 바이백(회차) · 금리
+  const BP = D.bills_pct || {d: ['-'], pct: [0], bills: [0], tot: [0]}, bpn = BP.pct.length;
+  const LONG = b => /^(10Y|20Y)|7\.5Y to 30Y/.test(b);                 // 만기 10년 이상 구간(물가연동 7.5~30년 포함)
+  const BB = (D.buyback || []).filter(x => x[4] != null), bbM = {};
+  BB.forEach(([t, ty, , b, a]) => { const m = t.slice(0, 7), o = bbM[m] || (bbM[m] = {L: 0, O: 0, C: 0}); o[ty === 'C' ? 'C' : LONG(b) ? 'L' : 'O'] += a; });
+  const bbKeys = Object.keys(bbM).sort(), lastDay = S.d[sn - 1];
+  const minus = (t, days) => { const x = new Date(t + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - days); return x.toISOString().slice(0, 10); };
+  const bbIn = (a, b) => BB.filter(x => x[0] > a && x[0] <= b && x[1] !== 'C' && LONG(x[3])).reduce((s, x) => s + x[4], 0);
+  const bb3 = bbIn(minus(lastDay, 91), '9999'), bb3y = bbIn(minus(lastDay, 456), minus(lastDay, 365)), bb1 = bbIn(minus(lastDay, 30), '9999');
   // ── 결론 (판정 규칙은 맨 아래 「용어 풀이 · 출처」에 그대로 적어 둠)
   const lv1 = avg5 > 0 ? 2 : up20 ? 1 : 0, lv2 = big5 ? 2 : big20 ? 1 : 0, lv = Math.max(lv1, lv2);
   const ST = ['조용', '가라앉음', '빡빡'], CLS = ['lv0', 'lv1', 'lv2'];
@@ -2059,7 +2093,7 @@ function renderLiq() {
     <div class="lq-next"><b>앞으로 볼 것</b> <small>— 두 글이 꼽은 관전 포인트</small><ul>
       <li>연준 RMP가 <b>월 ${rmp.amt || 100}억 달러에서 더 커지는지</b> — 커질수록 연준이 돈이 모자라다고 보는 것 (근거 ④ 표에 새 발표를 추가해요)</li>
       <li><b>월말·세금 납부일·국채 대금 결제일</b>에 온도계가 다시 0 위로 튀는지 — 2019년 발작도, 11월 말 신호도 돈이 재무부 계좌로 빠져나가는 날 나왔어요 (근거 ①·③)</li>
-      <li>재무부가 장기채 대신 <b>단기채 비중을 늘리는지</b> · 장기채 바이백 규모 — 2단계에서 지표를 붙일 예정이에요</li>
+      <li>재무부가 장기채 대신 <b>단기채 비중을 늘리는지</b>(지금 ${BP.pct[BP.pct.length - 1].toFixed(1)}%) · 장기채 바이백 규모 (근거 ⑤·⑥)</li>
     </ul></div></div>`;
   // ── 근거별 한 줄 해석
   document.getElementById('lq1Say').innerHTML = `지금 <b>${sg(bp)}bp</b> (SOFR ${S.sofr[sn - 1].toFixed(2)}% · IORB ${S.iorb[sn - 1].toFixed(2)}%, ${md(S.d[sn - 1])}) — ${bp > 0 ? 'SOFR가 IORB 위라 <b>돈이 귀한 상태</b>예요' : 'SOFR가 IORB 아래(또는 같음)라 <b>아직 은행에 빌려줄 돈이 있는 상태</b>예요'}. `
@@ -2104,6 +2138,41 @@ function renderLiq() {
   s3b.setData(T.d.map((t, i) => ({time: t, value: T.v[i]}))); ch3b.timeScale().fitContent();
   const bd = B.d.slice(1), bv = B.v.slice(1).map((x, i) => Math.round((x - B.v[i]) * 10000));
   bars('lqCh4', bd, bv, x => x > 0 ? cAc : cMu, x => eok(x));
+  // ── 근거 ⑤ 재무부 쪽
+  if (D.bills_pct) {
+    const pNow = BP.pct[bpn - 1], p1 = BP.pct[Math.max(0, bpn - 13)], p3 = BP.pct[Math.max(0, bpn - 37)];
+    const pmx = BP.pct.reduce((a, x, i) => x > a[0] ? [x, BP.d[i]] : a, [0, '']);
+    const R3 = D.rates || {}, rl = k => R3[k] ? R3[k].v[R3[k].v.length - 1] : null;
+    const ry = k => { const x = R3[k]; if (!x) return null; const t = y1(x.d[x.d.length - 1]); return x.v[x.d.findIndex(d => d >= t)]; };
+    document.getElementById('lq5Say').innerHTML = `단기채 비중 <b>${pNow.toFixed(1)}%</b>(${BP.d[bpn - 1].slice(2, 7).replace('-', '.')}월 말) — 1년 전 ${p1.toFixed(1)}% · 3년 전 ${p3.toFixed(1)}%${pNow > p1 ? ', <b>늘어나는 쪽</b>이에요' : pNow < p1 ? ', 1년 전보다 줄었어요' : ''}. `
+      + `장기채(만기 10년 이상) 바이백은 최근 3개월 <b>${eok(bb3)} 달러</b>로 1년 전 같은 기간(${eok(bb3y)})의 <b>${bb3y ? (bb3 / bb3y).toFixed(1) : '-'}배</b>예요. `
+      + (rl('t30') != null ? `그사이 30년물 금리는 ${rl('t30').toFixed(2)}%(1년 전 ${ry('t30').toFixed(2)}%), 10년물 ${rl('t10').toFixed(2)}%예요.` : '');
+    const chA = mk('lqCh5a'), sA = chA.addLineSeries({color: cT, lineWidth: 2, priceLineVisible: false, priceFormat: {type: 'custom', formatter: x => x.toFixed(1) + '%', minMove: 0.1}});
+    sA.setData(BP.d.map((t, i) => ({time: t, value: BP.pct[i]}))); chA.timeScale().fitContent();
+    const bbT = bbKeys.map(m => m + '-01'), bbV = bbKeys.map(m => Math.round(bbM[m].L));
+    if (bbT.length) bars('lqCh5b', bbT, bbV, () => cAc, x => eok(x), false);
+    document.getElementById('lqBb').innerHTML = `<thead><tr><th>달</th><th>장기채 (10년↑)</th><th>그 밖 유동성 지원</th><th>현금 관리용 (2년↓)</th></tr></thead><tbody>`
+      + bbKeys.slice(-6).reverse().map(m => `<tr><td>${m.slice(2).replace('-', '.')}</td><td><b>${eok(bbM[m].L)}</b></td><td>${eok(bbM[m].O)}</td><td class="lq-mu">${eok(bbM[m].C)}</td></tr>`).join('') + '</tbody>';
+    const RS = [['t10', '10년물 국채', '--ma20'], ['t30', '30년물 국채', '--up'], ['mtg', '30년 주담대', '--ma60']], key = [];
+    const chC = mk('lqCh5c');
+    RS.forEach(([k, nm, c]) => { const x = R3[k]; if (!x) return;
+      chC.addLineSeries({color: cv(c), lineWidth: 2, priceLineVisible: false, priceFormat: {type: 'custom', formatter: v => v.toFixed(2) + '%', minMove: 0.01}})
+        .setData(x.d.map((t, i) => ({time: t, value: x.v[i]})));
+      key.push(`<span style="color:${cv(c)}">━ ${nm} ${x.v[x.v.length - 1].toFixed(2)}%</span>`); });
+    chC.timeScale().fitContent();
+    document.getElementById('lq5Key').innerHTML = key.join('') + '<span>한 눈금(%) · 2019년부터</span>';
+    document.getElementById('lq5Note').innerHTML = `단기채 비중이 가장 높았던 달 ${pmx[1].slice(2, 7).replace('-', '.')} ${pmx[0].toFixed(1)}%(코로나 때 급히 단기채로 돈을 마련) · 현금 관리용 바이백(만기 2년 이하, 세금일 전후)은 장기금리와 무관해 장기채 합계에서 뺐어요 · 자료 미국 재무부 Fiscal Data(국채 잔액 MSPD · 바이백 회차), FRED DGS10·DGS30·MORTGAGE30US`;
+  }
+  // ── 근거 ⑥ 둘을 합치면 — 최근 30일(재무부 장기채 바이백) + 최근 4주(연준 단기국채 증가)
+  const fed4 = Math.max(0, b4), joint = bb1 + fed4, QE6 = 1200, w6 = x => Math.max(1.5, Math.min(100, x / QE6 * 100));
+  document.getElementById('lq6Say').innerHTML = `최근 한 달 재무부가 되산 장기채 <b>${eok(bb1)}</b> + 연준이 늘린 단기국채 <b>${eok(fed4)}</b> = <b>${eok(joint)} 달러</b> — 코로나 때 QE(월 1,200억)의 <b>${Math.round(joint / QE6 * 100)}%</b> 규모예요. `
+    + (joint < QE6 * .3 ? '두 번째 글 결론처럼 아직 「합동작전」이라 부르기엔 작은 규모예요.' : joint < QE6 * .7 ? '코로나 QE의 절반 안팎까지 올라왔어요.' : '코로나 QE에 맞먹는 규모예요.');
+  document.getElementById('lqCmp6').innerHTML = `<p class="lq-cmpt">한 달 규모 비교</p>
+    <div class="lq-cr"><span class="lq-cl">재무부 장기채 바이백</span><span class="lq-cb"><i class="lq-ca" style="width:${w6(bb1)}%;background:var(--ma60)"></i></span><span class="lq-cv">${eok(bb1)}</span></div>
+    <div class="lq-cr"><span class="lq-cl">연준 단기국채 증가</span><span class="lq-cb"><i class="lq-ca" style="width:${w6(fed4)}%"></i></span><span class="lq-cv">${eok(fed4)}</span></div>
+    <div class="lq-cr"><span class="lq-cl"><b>합계</b></span><span class="lq-cb"><i class="lq-ca" style="width:${w6(joint)}%;background:var(--text)"></i></span><span class="lq-cv"><b>${eok(joint)}</b></span></div>
+    <div class="lq-cr"><span class="lq-cl">코로나 때 QE</span><span class="lq-cb"><i class="lq-ca lq-cmu" style="width:100%"></i></span><span class="lq-cv">1,200억</span></div>`;
+  document.getElementById('lq6Note').innerHTML = `재무부 바이백 = ${md(minus(lastDay, 30))}~${md(lastDay)} 만기 10년 이상 되산 금액 합계 · 연준 = 최근 4주 보유 단기국채 증가(MBS 재투자분 섞임, 근거 ④) · 단위 억 달러 · 두 기관이 짜고 한다는 뜻은 아니에요 — 글: 「서로 짜고 하는 일이 아니더라도 각자 하는 일이 상대방에게 도움이 될 수는 있음」`;
 }
 document.getElementById('lqCon').addEventListener('click', e => {      // 결론 카드 → 아래 근거로 스크롤 (주소 #는 메뉴 이동이라 막음)
   const a = e.target.closest('a.lq-ck'); if (!a) return; e.preventDefault();

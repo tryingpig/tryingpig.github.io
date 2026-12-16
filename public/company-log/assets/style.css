@@ -2833,7 +2833,7 @@ body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "âœ
 #pane-liq .rk-note a { color: inherit; }
 #pane-liq .lq-cmp { margin-top: 16px; max-width: 560px; }
 #pane-liq .lq-cmpt { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-2); }
-#pane-liq .lq-cr { display: grid; grid-template-columns: 8.5rem 1fr 5.5rem; align-items: center; gap: 10px; margin-top: 6px; font-size: 13px; }
+#pane-liq .lq-cr { display: grid; grid-template-columns: 10rem 1fr 5.5rem; align-items: center; gap: 10px; margin-top: 6px; font-size: 13px; }
 #pane-liq .lq-cl { color: var(--text-2); white-space: nowrap; }
 #pane-liq .lq-cb { height: 12px; }
 #pane-liq .lq-ca { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--ma20); }
@@ -2854,6 +2854,6 @@ body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "âœ
   #pane-liq .lq-head { font-size: 20px; }
   #pane-liq .lq-cks { grid-template-columns: 1fr; }
   #pane-liq .mc-ch { height: 210px; } #pane-liq .mc-ch.lq-sm { height: 170px; }
-  #pane-liq .lq-cr { grid-template-columns: 6.5rem 1fr 4.5rem; gap: 8px; font-size: 12.5px; }
+  #pane-liq .lq-cr { grid-template-columns: 8.5rem 1fr 4.5rem; gap: 8px; font-size: 12.5px; }
   #pane-liq .lq-gl dl { grid-template-columns: 1fr; gap: 2px 0; } #pane-liq .lq-gl dd { margin-bottom: 8px; }
 }

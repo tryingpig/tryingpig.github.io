@@ -181,6 +181,7 @@ a { color: inherit; text-decoration: none; }
   font-size: 11px; padding: 2px 7px; border-radius: 5px;
   background: var(--raise); color: var(--sub); border: 1px solid var(--line);
 }
+.tag .tag-sub { color: var(--txt-3); white-space: nowrap; }
 .tag.warn { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 /* 삭제예정 칩 = 연장 버튼(누를 수 있다는 걸 점선 밑줄로만 알림) */
 .pend-ext {

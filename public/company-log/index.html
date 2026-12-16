@@ -2320,8 +2320,6 @@ function renderToday() {
         </tbody></table><p class="td-ftn">수급·프로그램 단위 억 원 · 괄호 = 상한가·하한가 종목 수</p></div>`; }).join('')}</div>`
     : `<p class="empty">지수는 평일 장마감 뒤(15:40~) 채워져요</p>`;
   h += `</section>`;
-  // ②-1 업종·테마 TOP 5 (사용자 요청 12-16) — 네이버 증권 국내 홈과 같은 순위. 버튼으로 기준·기간 바꿈, 이름 누르면 네이버 상세로
-  if (TODAY.sector) h += `<section class="td-part" id="tdSec"></section>`;
 
   // ③ 속 — Breadth
   // 게이지 (12-15 사용자: 더 눈에 들어오게) — 굵은 4구간 막대(오늘 구간만 진하게) · 오늘 = 바늘 + 말풍선 · 10일 평균 = 아래 ○, 평균→오늘 화살표
@@ -2362,6 +2360,8 @@ function renderToday() {
       </div></section>`;
   }
 
+  // ⑤-1 업종·테마 TOP 5 (사용자 요청 12-16, 돈이 몰린 곳 바로 위) — 네이버 증권 국내 홈과 같은 순위. 버튼으로 기준·기간 바꿈, 이름 누르면 네이버 상세로
+  if (TODAY.sector) h += `<section class="td-part" id="tdSec"></section>`;
   // ⑥ 돈이 몰린 곳 — 네이버 마켓 홈 순위 (12-15 epic 대신). 외국인·기관은 1주 순매수 순위만(네이버가 금액을 안 줌), 거래대금은 오늘 금액
   const MN = TODAY.money || {};
   if (Object.keys(MN).length) {

@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261216lq2">
+<link rel="stylesheet" href="assets/style.css?v=20261216lq3">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -619,7 +619,7 @@
       </dl>
       <p class="rk-note">출처 글 · 메르 블로그 <a href="https://blog.naver.com/ranto28/224515834052" target="_blank" rel="noopener">「연준이 다시 돈을 푸는 이유가 뭘까? (feat 유동성, RMP)」</a>(12-15) · <a href="https://blog.naver.com/ranto28/224517161047" target="_blank" rel="noopener">「연준과 재무부의 돈풀기 합동작전이?」</a>(12-16)<br>
       자료 FRED(미국 세인트루이스 연은) SOFR · IORB · RPONTTLD · WRESBAL · WTREGEN · WSHOBL · DGS10 · DGS30 · MORTGAGE30US · 미국 재무부 Fiscal Data(국채 잔액 MSPD · 바이백) · RMP 일정은 <span id="lqRmpSrc"></span> — 새 발표는 손으로 추가해요<br>
-      맨 위 결론은 아래 정해 둔 규칙으로 자동 판정해요(투자 의견 아님): 온도계 최근 5일 평균이 0 위이거나 최근 5일 안에 상설레포를 100억 달러 넘게 쓴 날이 있으면 「빡빡」, 최근 20일 안에만 있으면 「가라앉음」, 없으면 「조용」</p>
+      맨 위 「AI 해석」은 새 데이터가 들어온 날 한 번, 이 페이지의 숫자와 두 글의 사실만 넘겨 AI(Claude)가 써요. 글에 나온 숫자를 넘긴 숫자와 하나하나 대조해 안 맞으면 버리고 지난 해석을 그대로 둬요 · 투자 의견 아님</p>
     </details>
   </div>
 
@@ -2032,10 +2032,10 @@ function renderMacro() {
 
 // ── 유동성 탭 (사용자 요청 12-16) — data/liquidity.json (tools/liquidity.py, FRED). 메르 블로그 12-15·12-16 두 글의 논리를 지표로.
 // 두괄식(사용자 요청 「해석이 어려우니 결론 먼저」): 맨 위 결론 상자(자동 판정) → 근거 ①~④ 각 칸도 첫 줄에 한 줄 해석 → 차트. 차트는 탭을 처음 열 때 그림
-let LIQ = null, liqDrawn = false;
-fetch('data/liquidity.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
-  LIQ = d; if (d && !document.getElementById('pane-liq').hidden) renderLiq();
-}).catch(() => {});
+let LIQ = null, LIQ_AI = null, liqDrawn = false;   // LIQ_AI = data/liq_ai.json (tools/liq_ai.py, 맨 위 AI 해석 — 12-16 사용자: 규칙 판정 대신)
+Promise.all(['data/liquidity.json', 'data/liq_ai.json'].map(u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null))).then(([d, ai]) => {
+  LIQ = d; LIQ_AI = ai; if (d && !document.getElementById('pane-liq').hidden) renderLiq();
+});
 function renderLiq() {
   if (!LIQ || !LIQ.spread || liqDrawn) return; liqDrawn = true;
   const D = LIQ, cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -2069,32 +2069,39 @@ function renderLiq() {
   const minus = (t, days) => { const x = new Date(t + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - days); return x.toISOString().slice(0, 10); };
   const bbIn = (a, b) => BB.filter(x => x[0] > a && x[0] <= b && x[1] !== 'C' && LONG(x[3])).reduce((s, x) => s + x[4], 0);
   const bb3 = bbIn(minus(lastDay, 91), '9999'), bb3y = bbIn(minus(lastDay, 456), minus(lastDay, 365)), bb1 = bbIn(minus(lastDay, 30), '9999');
-  // ── 결론 (판정 규칙은 맨 아래 「용어 풀이 · 출처」에 그대로 적어 둠)
-  const lv1 = avg5 > 0 ? 2 : up20 ? 1 : 0, lv2 = big5 ? 2 : big20 ? 1 : 0, lv = Math.max(lv1, lv2);
-  const ST = ['조용', '가라앉음', '빡빡'], CLS = ['lv0', 'lv1', 'lv2'];
-  const head = lv === 2 ? '지금 미국 단기자금시장에 돈이 빡빡해요' : lv === 1 ? '최근 돈이 모자란 신호가 나왔다가, 지금은 가라앉았어요' : '미국 단기자금시장은 조용해요 — 돈이 모자란 신호 없음';
-  const why = [];
-  if (pk > 0) why.push(`최근 두 달 온도계(SOFR−IORB)가 <b>${md(pkd)} ${sg(pk)}bp</b>까지 올라갔고${lv1 < 2 ? `, 지금은 ${sg(bp)}bp로 내려왔어요` : `, 지금도 ${sg(bp)}bp예요`}.`);
-  if (r20max >= BIG) why.push(`비상 수도꼭지(상설레포)에서 <b>${md(two[1])}~${md(two[2])} 이틀에 ${eok(two[0])} 달러</b>가 나갔어요${rymax[0] && rymax[1] <= r20max + .1 ? ' — 최근 1년 중 가장 많은 날이 이때예요' : ''}.`);
-  why.push(rmp.amt > 0 ? `그래서 연준이 <b>${md(rmp.d)} RMP를 다시 시작</b>해 단기국채를 사서 돈을 채우는 중이에요. 다만 규모는 <b>월 ${rmp.amt}억 달러</b>로, 코로나 때 돈풀기(월 1,200억)의 ${Math.round(1200 / rmp.amt)}분의 1이에요.`
-                       : `연준의 RMP(단기국채를 사서 돈을 채우는 것)는 ${md(rmp.d)}부터 멈춰 있어요.`);
-  const ck = (id, nm, l, st, v, d) => `<a class="lq-ck" href="#${id}"><span class="lq-ckn"><i class="lq-dot ${l}"></i>${nm}<span class="lq-st ${l}">${st}</span></span><span class="lq-ckv">${v}</span><span class="lq-ckd">${d}</span></a>`;
-  const rchg = res - res13;
-  document.getElementById('lqCon').innerHTML = `<div class="lq-con">
-    <p class="lq-eb">결론 · ${md(S.d[sn - 1])} 기준</p>
-    <p class="lq-head"><i class="lq-dot ${CLS[lv]}"></i><span>${head}</span></p>
-    <p class="lq-why">${why.join(' ')}</p>
-    <div class="lq-cks">
-      ${ck('lq-1', '① 단기자금 온도계', CLS[lv1], ST[lv1], `${sg(bp)}bp`, `0 위면 돈이 귀함 · 최근 20일 중 <b>${up20}일</b> 0 위`)}
-      ${ck('lq-2', '② 비상 수도꼭지', CLS[lv2], ST[lv2], `${eok(R.v[rn - 1])} 달러`, `${md(R.d[rn - 1])} 사용액 · 최근 20일 최대 ${md(r20md)} ${eok(r20max)}`)}
-      ${ck('lq-3', '③ 은행의 여유 돈', 'lv0', rchg < 0 ? '줄어드는 중' : '유지·증가', `${jo(res)} 달러`, `2019년 발작 때 바닥 ${jo(q19[1])}의 <b>${(res / q19[1]).toFixed(1)}배</b> · 3개월 ${rchg >= 0 ? '+' : '−'}${eok(Math.abs(rchg * 10000))}`)}
-      ${ck('lq-4', '④ 연준의 대응', 'act', rmp.amt > 0 ? '돈 채우는 중' : '멈춤', rmp.amt > 0 ? `월 ${rmp.amt}억 달러` : 'RMP 중단', `${md(rmp.d)} ${rmp.amt > 0 ? 'RMP 재개' : '중단'} · 연준 단기국채 4주 ${b4 > 0 ? '+' : ''}${eok(b4)}`)}
-    </div>
-    <div class="lq-next"><b>앞으로 볼 것</b> <small>— 두 글이 꼽은 관전 포인트</small><ul>
-      <li>연준 RMP가 <b>월 ${rmp.amt || 100}억 달러에서 더 커지는지</b> — 커질수록 연준이 돈이 모자라다고 보는 것 (근거 ④ 표에 새 발표를 추가해요)</li>
-      <li><b>월말·세금 납부일·국채 대금 결제일</b>에 온도계가 다시 0 위로 튀는지 — 2019년 발작도, 11월 말 신호도 돈이 재무부 계좌로 빠져나가는 날 나왔어요 (근거 ①·③)</li>
-      <li>재무부가 장기채 대신 <b>단기채 비중을 늘리는지</b>(지금 ${BP.pct[BP.pct.length - 1].toFixed(1)}%) · 장기채 바이백 규모 (근거 ⑤·⑥)</li>
-    </ul></div></div>`;
+  // ── 맨 위 결론 — AI 해석(data/liq_ai.json)이 있으면 그것, 없으면 숫자만 이어 붙인 자동 요약 (12-16 사용자: 규칙 판정 대신 AI 해석)
+  const A = LIQ_AI, esc2 = t => String(t ?? '').replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
+  const TONE = {tight: ['lv2', '빠듯함'], mixed: ['lv1', '엇갈림'], easing: ['act', '풀리는 중'], calm: ['lv0', '조용함']};
+  const ck = (id, nm, v, d) => `<a class="lq-ck" href="#${id}"><span class="lq-ckn">${nm}</span><span class="lq-ckv">${v}</span><span class="lq-ckd">${d}</span></a>`;
+  const rchg = res - res13, fed4c = Math.max(0, b4);
+  const cards = `<div class="lq-cks">
+      ${ck('lq-1', '① 단기자금 온도계', `${sg(bp)}bp`, `${md(S.d[sn - 1])} · 0 위면 돈이 귀함 · 최근 20일 중 <b>${up20}일</b> 0 위`)}
+      ${ck('lq-2', '② 비상 수도꼭지', `${eok(R.v[rn - 1])} 달러`, `${md(R.d[rn - 1])} 사용액 · 최근 20일 최대 ${md(r20md)} ${eok(r20max)}`)}
+      ${ck('lq-3', '③ 은행의 여유 돈', `${jo(res)} 달러`, `2019년 바닥 ${jo(q19[1])}의 <b>${(res / q19[1]).toFixed(1)}배</b> · 3개월 ${rchg >= 0 ? '+' : '−'}${eok(Math.abs(rchg * 10000))}`)}
+      ${ck('lq-4', '④ 연준의 대응', rmp.amt > 0 ? `월 ${rmp.amt}억 달러` : 'RMP 중단', `${md(rmp.d)} ${rmp.amt > 0 ? 'RMP 재개' : '중단'} · 연준 단기국채 4주 ${b4 > 0 ? '+' : ''}${eok(b4)}`)}
+      ${D.bills_pct ? ck('lq-5', '⑤ 재무부 쪽', `단기채 ${BP.pct[bpn - 1].toFixed(1)}%`, `장기채 바이백 3개월 ${eok(bb3)}${bb3y ? ` · 1년 전의 <b>${(bb3 / bb3y).toFixed(1)}배</b>` : ''}`) : ''}
+      ${D.bills_pct ? ck('lq-6', '⑥ 둘을 합치면', `${eok(bb1 + fed4c)} 달러`, `최근 한 달 · 코로나 QE(월 1,200억)의 <b>${Math.round((bb1 + fed4c) / 12)}%</b>`) : ''}
+    </div>`;
+  let con;
+  if (A && A.head) {
+    const [tc, tl] = TONE[A.tone] || TONE.mixed, mk2 = t => `${+t.slice(5, 7)}.${+t.slice(8, 10)} ${t.slice(11, 16)}`;
+    const stale = A.asof && A.asof !== S.d[sn - 1];
+    con = `<p class="lq-eb">AI 해석 <span class="lq-ai">${tl}</span> <small>데이터 ${md(A.asof)} 기준 · ${mk2(A.made)} 작성 · 아래 숫자로만 쓰게 하고 숫자를 대조해요 · 투자 의견 아님</small></p>
+    <p class="lq-head"><i class="lq-dot ${tc}"></i><span>${esc2(A.head)}</span></p>
+    ${(A.body || []).map(t => `<p class="lq-why">${esc2(t)}</p>`).join('')}
+    ${stale ? `<p class="lq-chg">⚠️ 해석은 ${md(A.asof)} 데이터로 쓴 거예요 — 아래 카드·차트는 더 새 숫자예요(다음 실행에서 다시 써요)</p>` : ''}
+    ${A.changed ? `<p class="lq-chg"><b>지난번과 달라진 점</b> ${esc2(A.changed)}</p>` : ''}
+    ${cards}
+    <div class="lq-next"><b>앞으로 볼 것</b><ul>${(A.watch || []).map(t => `<li>${esc2(t)}</li>`).join('')}</ul></div>`;
+  } else {
+    const why = [];
+    if (pk > 0) why.push(`최근 두 달 온도계(SOFR−IORB)가 <b>${md(pkd)} ${sg(pk)}bp</b>까지 올라갔고 지금은 ${sg(bp)}bp예요.`);
+    if (r20max >= BIG) why.push(`비상 수도꼭지(상설레포)에서 <b>${md(two[1])}~${md(two[2])} 이틀에 ${eok(two[0])} 달러</b>가 나갔어요.`);
+    why.push(rmp.amt > 0 ? `연준은 <b>${md(rmp.d)} RMP를 다시 시작</b>했어요 — 월 ${rmp.amt}억 달러.` : `연준 RMP는 ${md(rmp.d)}부터 멈춰 있어요.`);
+    con = `<p class="lq-eb">숫자 요약 <small>AI 해석을 아직 못 만들었어요 — 다음 실행에서 다시 써요</small></p>
+    <p class="lq-why">${why.join(' ')}</p>${cards}`;
+  }
+  document.getElementById('lqCon').innerHTML = `<div class="lq-con">${con}</div>`;
   // ── 근거별 한 줄 해석
   document.getElementById('lq1Say').innerHTML = `지금 <b>${sg(bp)}bp</b> (SOFR ${S.sofr[sn - 1].toFixed(2)}% · IORB ${S.iorb[sn - 1].toFixed(2)}%, ${md(S.d[sn - 1])}) — ${bp > 0 ? 'SOFR가 IORB 위라 <b>돈이 귀한 상태</b>예요' : 'SOFR가 IORB 아래(또는 같음)라 <b>아직 은행에 빌려줄 돈이 있는 상태</b>예요'}. `
     + `다만 0 위로 올라온 날이 ${yrs.map(y => `${y.slice(2)}년 <b>${byY[y]}일</b>`).join(' → ')}로 늘었어요 — 예전보다 돈이 빠듯해진 날이 잦아졌다는 뜻이에요.`;

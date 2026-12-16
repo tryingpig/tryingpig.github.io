@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261216lq4">
+<link rel="stylesheet" href="assets/style.css?v=20261216lq5">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -2088,10 +2088,11 @@ function renderLiq() {
     const stale = A.asof && A.asof !== S.d[sn - 1];
     con = `<p class="lq-eb">AI 해석 <span class="lq-ai">${tl}</span> <small>데이터 ${md(A.asof)} 기준 · ${mk2(A.made)} 작성 · 투자 의견 아님</small></p>
     <p class="lq-head"><i class="lq-dot ${tc}"></i><span>${esc2(A.head)}</span></p>
-    ${A.qa ? `<div class="lq-qa">${A.qa.map(x => `<div class="lq-q"><p class="lq-qq">${esc2(x.q)}</p><p class="lq-qa-a">${esc2(x.a)}</p></div>`).join('')}</div>` : ''}
-    ${A.oneline ? `<p class="lq-one"><b>그래서 한마디로</b> ${esc2(A.oneline)}</p>` : ''}
-    ${A.qa ? `<details class="lq-more"><summary>숫자로 자세히 보기</summary>${(A.body || []).map(t => `<p class="lq-why">${esc2(t)}</p>`).join('')}</details>`
-           : (A.body || []).map(t => `<p class="lq-why">${esc2(t)}</p>`).join('')}
+    ${A.lead ? `<p class="lq-why lq-lead">${esc2(A.lead)}</p>` : (A.body || []).map(t => `<p class="lq-why">${esc2(t)}</p>`).join('')}
+    ${A.points ? `<p class="lq-pth">근거 <small>지표마다 — 무엇이 움직였나 → 그게 뜻하는 것 → 다른 지표와 엮어 보면</small></p>
+    <ol class="lq-pts">${A.points.map((x, i) => `<li class="lq-pt">
+      <p class="lq-pn"><b>${esc2(x.name)}</b>${x.gloss ? `<span class="lq-pg">${esc2(x.gloss)}</span>` : ''}${i < 5 ? `<a class="lq-ck lq-go" href="#lq-${i + 1}">차트 ↓</a>` : ''}</p>
+      <dl><dt>움직임</dt><dd>${esc2(x.move)}</dd><dt>뜻</dt><dd>${esc2(x.means)}</dd><dt>엮어 보면</dt><dd>${esc2(x.link)}</dd></dl></li>`).join('')}</ol>` : ''}
     ${stale ? `<p class="lq-chg">⚠️ 해석은 ${md(A.asof)} 데이터로 쓴 거예요 — 아래 카드·차트는 더 새 숫자예요(다음 실행에서 다시 써요)</p>` : ''}
     ${A.changed ? `<p class="lq-chg"><b>지난번과 달라진 점</b> ${esc2(A.changed)}</p>` : ''}
     ${cards}

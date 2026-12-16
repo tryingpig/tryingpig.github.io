@@ -2878,3 +2878,18 @@ body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "�
 #pane-liq .lq-more summary { cursor: pointer; font-size: 13.5px; color: var(--text-2); }
 #pane-liq .lq-more .lq-why { font-size: 14px; }
 @media (max-width: 900px) { #pane-liq .lq-qa { grid-template-columns: 1fr; } }
+/* 유동성 AI 해석 — 지표 이름(쉬운 설명) · 움직임 → 뜻 → 엮어 보면 (12-16 사용자: 고유명사 + 괄호 풀이, 결론 먼저) */
+#pane-liq .lq-lead { font-size: 15.5px; color: var(--text); }
+#pane-liq .lq-pth { margin: 18px 0 0; font-size: 13px; font-weight: 700; color: var(--text-2); }
+#pane-liq .lq-pth small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+#pane-liq .lq-pts { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+#pane-liq .lq-pt { padding: 12px 16px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+#pane-liq .lq-pn { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 15.5px; }
+#pane-liq .lq-pg { font-size: 13px; color: var(--text-2); }
+#pane-liq .lq-pg::before { content: "("; } #pane-liq .lq-pg::after { content: ")"; }
+#pane-liq a.lq-ck.lq-go { display: inline; margin-left: auto; padding: 0; border: 0; font-size: 12.5px; color: var(--muted); text-decoration: underline; }
+#pane-liq .lq-pt dl { margin: 8px 0 0; display: grid; grid-template-columns: 5.2rem 1fr; gap: 6px 12px; font-size: 14.5px; line-height: 1.7; }
+#pane-liq .lq-pt dt { font-size: 12.5px; font-weight: 700; color: var(--muted); padding-top: 2px; }
+#pane-liq .lq-pt dd { margin: 0; color: var(--text-2); }
+#pane-liq .lq-pt dt:nth-of-type(2) { color: var(--ma20); } #pane-liq .lq-pt dt:nth-of-type(3) { color: var(--sig); }
+@media (max-width: 600px) { #pane-liq .lq-pt dl { grid-template-columns: 1fr; gap: 0; } #pane-liq .lq-pt dd { margin-bottom: 8px; } #pane-liq .lq-pt { padding: 12px 12px 6px; } }

@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261216sec1">
+<link rel="stylesheet" href="assets/style.css?v=20261216flw2">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -2247,6 +2247,58 @@ document.addEventListener('click', e => {
   if (b.dataset.ss) SEC.s = b.dataset.ss; else SEC.p = b.dataset.sp;
   secDraw();
 });
+// 투자자 동향·프로그램 동향 (12-16) — data/today.json flow = {KOSPI|KOSDAQ: {inv: [[날짜, 개인, 외국인, 금융투자, 보험, 투신(사모), 은행, 기타금융, 연기금등, 기타법인]] 억·최신이 앞,
+//   pt: [[hhmm, 차익, 비차익, 전체]] 오늘 10분 누적, pd: [[날짜, 차익, 비차익, 전체]] 하루씩 최신이 앞}}. 기간 = 1일 · 1주 · 1개월 · 3개월(달력 기준, 그 안 거래일 합)
+const FLW = {m: 'KOSPI', p: '1d'};
+const FLW_P = [['1d', '1일'], ['1w', '1주'], ['1m', '1개월'], ['3m', '3개월']];
+function flowDraw() {
+  const el = document.getElementById('tdFlow'), F = TODAY?.flow?.[FLW.m]; if (!el) return;
+  const fe = v => v == null ? '-' : `<span class="${v > 0 ? 'td-up' : v < 0 ? 'td-dn' : ''}">${v > 0 ? '+' : ''}${Math.abs(v) >= 1e4 ? `${(v / 1e4).toFixed(1)}조` : `${Math.round(v).toLocaleString('ko-KR')}억`}</span>`;   // 1만억 이상은 조
+  const dd = d => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`, md = d => `${+d.slice(4, 6)}/${+d.slice(6, 8)}`;
+  const since = L => { const t = new Date(dd(L) + 'T00:00:00Z'); if (FLW.p === '1w') t.setUTCDate(t.getUTCDate() - 7); else if (FLW.p === '1m') t.setUTCMonth(t.getUTCMonth() - 1); else t.setUTCMonth(t.getUTCMonth() - 3);
+    return t.toISOString().slice(0, 10).replace(/-/g, ''); };
+  const pick = rows => { if (!rows?.length) return []; if (FLW.p === '1d') return rows.slice(0, 1); const c = since(rows[0][0]); return rows.filter(r => r[0] > c); };
+  // ① 투자자 — 기간 합. 개인·외국인·기관계 | 기관 세부 6 | 기타법인, 막대 한 축(0 가운데)
+  const IR = pick(F?.inv), sum = i => IR.reduce((a, r) => a + (r[i] || 0), 0);
+  let inv = '<p class="empty">투자자 동향을 아직 못 받았어요</p>';
+  if (IR.length) {
+    const v = {개인: sum(1), 외국인: sum(2), 금융투자: sum(3), 보험: sum(4), '투신(사모)': sum(5), 은행: sum(6), 기타금융: sum(7), 연기금등: sum(8), 기타법인: sum(9)};
+    v.기관계 = v.금융투자 + v.보험 + v['투신(사모)'] + v.은행 + v.기타금융 + v.연기금등;
+    const G = [['개인', '외국인', '기관계'], ['금융투자', '보험', '투신(사모)', '은행', '기타금융', '연기금등'], ['기타법인']];
+    const mx = Math.max(...Object.values(v).map(Math.abs)) || 1;
+    inv = `<div class="fl-inv">${G.map(g => `<div class="fl-g" style="flex:${g.length}">${g.map(k => { const x = v[k], hh = Math.abs(x) / mx * 50;
+      return `<div class="fl-c"><div class="fl-bw"><i class="${x >= 0 ? 'u' : 'd'}" style="height:${hh.toFixed(1)}%;${x >= 0 ? `bottom:50%` : `top:50%`}"></i></div><b>${k}</b><span>${fe(x)}</span></div>`; }).join('')}</div>`).join('')}</div>
+      <p class="td-ftn">${FLW.p === '1d' ? `${md(IR[0][0])} 하루` : `${md(IR.at(-1)[0])} ~ ${md(IR[0][0])} ${IR.length}거래일 합`} · 순매수 억 원 · 기관계 = 금융투자 ~ 연기금등 합 · 투신(사모) = 투신 + 사모</p>`;
+  }
+  // ② 프로그램 — 1일 = 오늘 10분 누적 꺾은선(09:00~15:40), 그 밖 = 하루씩 순매수 꺾은선. 차익·비차익·전체
+  const K = [['a', '차익'], ['n', '비차익'], ['t', '전체']];
+  let pr = '<p class="empty">프로그램 동향을 아직 못 받았어요</p>';
+  const day = FLW.p === '1d', PR = day ? (F?.pt || []) : pick(F?.pd).slice().reverse();
+  if (PR.length >= 2) {
+    const W = Math.max(300, Math.round((el.clientWidth || 640) - 34)), H = 170, R = 56, vals = PR.flatMap(r => [r[1], r[2], r[3]]), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), pad = (hi - lo) * .08 || 1;
+    const mn = t => (+t.slice(0, 2) - 9) * 60 + +t.slice(2);
+    const X = (r, i) => (day ? mn(r[0]) / 400 : i / (PR.length - 1)) * (W - R), Y = v => (hi + pad - v) / (hi - lo + 2 * pad) * H;
+    const ln = j => `<polyline class="fl-${K[j][0]}" points="${PR.map((r, i) => `${X(r, i).toFixed(1)},${Y(r[j + 1]).toFixed(1)}`).join(' ')}"/>`;
+    const yl = [hi, 0, lo].filter((x, i, a) => a.indexOf(x) === i).map(x => `<text x="${W - R + 6}" y="${Math.min(H - 2, Math.max(9, Y(x) + 4)).toFixed(1)}">${Math.round(x).toLocaleString('ko-KR')}</text>`).join('');
+    const xt = day ? ['1000', '1200', '1400'].map(t => `<text x="${(mn(t) / 400 * (W - R)).toFixed(1)}" y="${H + 14}" text-anchor="middle">${t.slice(0, 2)}:00</text>`).join('')
+      : [0, Math.floor((PR.length - 1) / 2), PR.length - 1].map(i => `<text x="${X(PR[i], i).toFixed(1)}" y="${H + 14}" text-anchor="${i ? i === PR.length - 1 ? 'end' : 'middle' : 'start'}">${md(PR[i][0])}</text>`).join('');
+    const tot = day ? (F.pd?.[0] && F.pd[0][0] === (F.inv?.[0]?.[0] || F.pd[0][0]) ? F.pd[0].slice(1) : PR.at(-1).slice(1)) : [1, 2, 3].map(j => PR.reduce((a, r) => a + r[j], 0));
+    pr = `<p class="fl-lg">${K.map(([k, t], j) => `<span><i class="fl-${k}"></i>${t} ${fe(tot[j])}</span>`).join('')}<small>${day ? '오늘 하루 최종' : `${PR.length}거래일 합`}</small></p>
+      <svg class="fl-svg" viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="프로그램 순매수 ${day ? '장중 누적' : '하루씩'}">
+        <line x1="0" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="fl-0"/>${ln(0)}${ln(1)}${ln(2)}${yl}${xt}</svg>
+      <p class="td-ftn">${day ? '장중 10분마다 쌓인 순매수(09:00~15:40, 15:40 = 종가 동시호가 반영) · 위 숫자는 시간외까지 더한 하루 최종' : '하루씩 순매수 · 위 숫자는 기간 합'} · 억 원</p>`;
+  }
+  el.innerHTML = `<h3 class="td-h">투자자·프로그램 동향 <small>네이버 증권 · KRX · 순매수</small></h3>
+    <div class="sec-ctl"><div class="sec-seg" role="group" aria-label="시장">${[['KOSPI', '코스피'], ['KOSDAQ', '코스닥']].map(([k, t]) => `<button type="button" data-fm="${k}" aria-pressed="${FLW.m === k}">${t}</button>`).join('')}</div>
+      <div class="sec-seg sec-per" role="group" aria-label="기간">${FLW_P.map(([k, t]) => `<button type="button" data-fp="${k}" aria-pressed="${FLW.p === k}">${t}</button>`).join('')}</div></div>
+    <div class="fl-box"><h4>투자자 동향</h4>${inv}</div>
+    <div class="fl-box"><h4>프로그램 동향</h4>${pr}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#tdFlow button[data-fm], #tdFlow button[data-fp]'); if (!b) return;
+  if (b.dataset.fm) FLW.m = b.dataset.fm; else FLW.p = b.dataset.fp;
+  flowDraw();
+});
 function renderToday() {
   if (!TODAY || todayDrawn) return; todayDrawn = true;
   const I = TODAY.index || {}, IX = I.mk || {}, B = TODAY.breadth || {}, M = ['KOSPI', 'KOSDAQ'], KO = {KOSPI: '코스피', KOSDAQ: '코스닥'};
@@ -2376,11 +2428,15 @@ function renderToday() {
   }
 
 
+  // ⑥-1 투자자·프로그램 동향 (사용자 요청 12-16, 맨 아래) — 네이버 증권 국내 홈 아래 두 칸과 같은 숫자
+  if (TODAY.flow) h += `<section class="td-part" id="tdFlow"></section>`;
+
   // ⑦ 출처 (명단은 ⑤ 로 옮김 12-15)
   h += `<p class="rk-note">지수·수급·상승/하락·순위 = 네이버 증권 (${ymd(I.d) || '-'} ${I.t || ''}) · 1주·1개월·올해 = 네이버 일별 종가로 계산<br>
     신고가·신저가 = 네이버 일봉 전 종목 자체 계산(보통주만, 52주 = 오늘 뺀 364일)${B.locked === false ? ' · ⚠️ 16시 이후 수집이라 시간외 단일가 가격이 섞였을 수 있어요' : ''} · 평일 15:45(신고가·신저가 잠금 직후)와 company-log 정규 실행 때 갱신</p>`;
   document.getElementById('tdBody').innerHTML = h;
   secDraw();
+  flowDraw();
 
   // 추세 차트 — 신고가 위(빨강) · 신저가 아래(파랑) 막대, 한 축
   if (B.mk && window.LightweightCharts) {

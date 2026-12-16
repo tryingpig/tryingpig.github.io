@@ -246,3 +246,29 @@ footer button{font:inherit;font-size:12.5px;background:none;border:0;color:var(-
 .drift{margin-top:14px;padding:10px 12px;border:1px dashed var(--chip-line);border-radius:10px;font-size:13px;color:var(--text-2)}
 .drift b{color:var(--text)}
 .drift ul{margin:6px 0 0;padding:0;list-style:none;font-size:12px}
+/* 기능정의서형 상세(12-16) */
+.dcard h2 .no{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:8px;border-radius:6px;background:var(--text);color:var(--bg);font-size:11.5px;vertical-align:1px}
+.purpose{margin:-4px 0 14px;font-size:14px;color:var(--text-2);display:flex;gap:10px;align-items:baseline}
+.purpose .k,.entry .k,.fs .k{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.retired-note{margin:0 0 12px;padding:8px 12px;border:1px dashed var(--chip-line);border-radius:10px;font-size:13.5px;color:var(--muted)}
+.fstrip{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;margin:4px 0 14px}
+.fs{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.fs b{font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.fs .sm{font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
+.fstrip .ar{align-self:center;color:var(--muted);font-size:18px}
+.feats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.feats li{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.feats .fh{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:baseline;margin-bottom:4px}
+.feats .fh b{font-size:14px}
+.feats p{font-size:13px;color:var(--text-2);margin:0}
+.trig{font-size:11.5px;color:var(--muted);border:1px solid var(--chip-line);border-radius:99px;padding:1px 8px}
+table.spec{font-size:13px}
+table.spec td{vertical-align:top}
+.kv.out{margin:0 0 4px}
+.dots{margin:0;padding-left:18px;font-size:13.5px;display:grid;gap:4px}
+.dcard h3.first{margin-top:0}
+.entry{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:13.5px;margin-bottom:8px}
+@media (max-width:720px){.fstrip{grid-template-columns:1fr}.fstrip .ar{transform:rotate(90deg);justify-self:center}.purpose{flex-direction:column;gap:2px}.feats{grid-template-columns:1fr}}
+.outsub{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px}
+table.spec td:first-child{min-width:140px}
+@media (max-width:720px){table.spec thead{display:none}table.spec,table.spec tbody,table.spec tr,table.spec td{display:block;width:auto}table.spec tr{padding:8px 0;border-top:1px solid var(--line)}table.spec td{padding:1px 0;border:0;min-width:0}table.spec td+td{color:var(--text-2);font-size:12.5px}}

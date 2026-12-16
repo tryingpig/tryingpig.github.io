@@ -327,14 +327,51 @@
   function renderAgent(id) {
     var a = D.agents.filter(function (x) { return x.id === id; })[0]; if (!a) return;
     var s = st(a), h = a.how || {};
-    var card = function (title, body, cls) { return '<section class="dcard ' + (cls || '') + '"><h2>' + title + '</h2>' + body + '</section>'; };
+    var n = 0;
+    var card = function (title, body, cls) { n++; return '<section class="dcard ' + (cls || '') + '"><h2><span class="no">' + n + '</span>' + title + '</h2>' + body + '</section>'; };
+    var muted = function (t) { return '<p class="muted">' + t + '</p>'; };
+    var li = function (x) { return '<li>' + esc(x) + '</li>'; };
+    // 기능정의서 형식(12-16). 옛 형식(steps·source·entry)도 그대로 읽는다
+    var inputs = h.inputs || (h.source ? [{what: h.source, from: '', how: ''}] : []);
+    var process = h.process || h.steps || [];
+    var features = h.features || [];
+    var outputs = h.outputs || [];
+    var code = h.code || [];
     var cards = [];
 
-    cards.push(card('어떻게 동작하나',
-      (h.steps && h.steps.length ? '<ol class="steps">' + h.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'
-        : '<p class="muted">아직 동작 설명이 없습니다.</p>') +
-      '<dl class="kv">' + (h.source ? '<dt>가져오는 곳</dt><dd>' + esc(h.source) + '</dd>' : '') +
-      (h.entry ? '<dt>실행 파일</dt><dd class="mono">' + esc(h.entry) + '</dd>' : '') + '</dl>', 'wide'));
+    // 한눈에: 받는 것 → 처리 → 사용자에게
+    var strip = (inputs.length || process.length || outputs.length || features.length) ?
+      '<div class="fstrip" aria-label="데이터 흐름 요약">' +
+        '<div class="fs"><span class="k">받는 데이터</span>' + (inputs.map(function (x) { return '<b>' + esc(x.what) + '</b>'; }).join('') || '<b>—</b>') + '</div>' +
+        '<span class="ar" aria-hidden="true">→</span>' +
+        '<div class="fs"><span class="k">처리</span><b>' + (process.length ? process.length + '단계' : '—') + '</b>' + (h.entry ? '<span class="mono sm">' + esc(h.entry) + '</span>' : '') + '</div>' +
+        '<span class="ar" aria-hidden="true">→</span>' +
+        '<div class="fs"><span class="k">사용자에게</span>' + ((features.length ? features.map(function (f) { return '<b>' + esc(f.name) + '</b>'; })
+          : outputs.map(function (o) { return '<b>' + esc(o.where) + '</b>'; })).join('') || '<b>—</b>') + '</div>' +
+      '</div>' : '';
+
+    cards.push(card('사용자에게 주는 기능', features.length ? '<ul class="feats">' + features.map(function (f) {
+      return '<li><div class="fh"><b>' + esc(f.name) + '</b>' + (f.trigger ? '<span class="trig">' + esc(f.trigger) + '</span>' : '') + '</div><p>' + esc(f.desc || '') + '</p></li>';
+    }).join('') + '</ul>' : muted('아직 정리되지 않았습니다.'), 'wide'));
+
+    cards.push(card('받는 데이터', inputs.length ? '<div class="rtable"><table class="spec"><thead><tr><th>무엇을</th><th>어디서</th><th>어떻게</th></tr></thead><tbody>' +
+      inputs.map(function (x) { return '<tr><td><b>' + esc(x.what) + '</b></td><td>' + esc(x.from || '') + '</td><td>' + esc(x.how || '') + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' : muted('—'), 'wide'));
+
+    cards.push(card('처리 과정', process.length ? '<ol class="steps">' + process.map(li).join('') + '</ol>' : muted('아직 정리되지 않았습니다.'), 'wide'));
+
+    var rooms = a.outs.map(function (k) { return '<li>' + esc(roomName(k)) + '</li>'; })
+      .concat(a.outs_auto.map(function (k) { return '<li>' + esc(roomName(k)) + ' <span class="sub">config 에서 찾음</span></li>'; }));
+    if (a.alerts) rooms.push('<li class="al">⚠ 장애가 나면 이슬이와 소곤소곤</li>');
+    var sent = (a.sent_list || []).map(function (x) {
+      return '<li><span class="mono">' + esc(x.name) + '</span> ' + (x.at ? fmt(x.at) + ' <span class="sub">' + rel(x.at) + '</span>' : '<span class="sub">기록 없음</span>') + '</li>';
+    }).join('');
+    cards.push(card('결과가 가는 곳',
+      (outputs.length ? '<div class="rtable"><table class="spec"><thead><tr><th>어디로</th><th>무엇이 남나</th></tr></thead><tbody>' +
+        outputs.map(function (o) { return '<tr><td><b>' + esc(o.where) + '</b></td><td>' + esc(o.what || '') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+      '<div class="outsub">' +
+      (rooms.length ? '<div><h3>연결된 텔레그램 방</h3><ul class="rooms">' + rooms.join('') + '</ul></div>' : (outputs.length ? '' : muted('—'))) +
+      (sent ? '<div><h3>마지막 발송(출석부)</h3><ul class="plain">' + sent + '</ul></div>' : '') + '</div>', 'wide'));
 
     var runs = (a.runs || []).map(function (r) {
       var res = r.found === false ? '<span class="pill check">' + (r.kind === 'task' ? '작업 없음' : '등록부에 없음') + '</span>'
@@ -347,34 +384,41 @@
     cards.push(card('언제 도나',
       '<p class="big">' + esc(a.when || '—') + '</p>' +
       (runs ? '<div class="rtable"><table><thead><tr><th>회차</th><th>마지막</th><th>다음</th><th>결과</th></tr></thead><tbody>' + runs + '</tbody></table></div>'
-        : '<p class="muted">' + (a.runner === 'web' ? 'GitHub Actions 에서 돕니다. 이 PC 의 기록은 없습니다.' : '연결된 예약 작업이 없습니다.') + '</p>')));
-
-    var outs = a.outs.map(function (k) { return '<li>' + esc(roomName(k)) + '</li>'; })
-      .concat(a.outs_auto.map(function (k) { return '<li>' + esc(roomName(k)) + ' <span class="sub">config 에서 찾음</span></li>'; }));
-    if (a.alerts) outs.push('<li class="al">⚠ 장애가 나면 이슬이와 소곤소곤</li>');
-    var sent = (a.sent_list || []).map(function (x) {
-      return '<li><span class="mono">' + esc(x.name) + '</span> ' + (x.at ? fmt(x.at) + ' <span class="sub">' + rel(x.at) + '</span>' : '<span class="sub">기록 없음</span>') + '</li>';
-    }).join('');
-    cards.push(card('결과가 가는 곳',
-      (outs.length ? '<ul class="rooms">' + outs.join('') + '</ul>' : '<p class="muted">—</p>') +
-      (sent ? '<h3>마지막 발송(출석부)</h3><ul class="plain">' + sent + '</ul>' : '')));
+        : muted(a.runner === 'web' ? 'GitHub Actions 에서 돕니다. 이 PC 의 기록은 없습니다.' : '연결된 예약 작업이 없습니다.'))));
 
     var msgs = a.problems.map(function (p) { return '<li class="bad">' + esc(p) + '</li>'; })
-      .concat(a.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }));
+      .concat(a.notes.map(function (x) { return '<li>' + esc(x) + '</li>'; }));
     var live = a.runner === 'bot' ? (a.running ? '실행 중' + (a.alive_by ? ' · ' + a.alive_by : '') : '꺼져 있음') : '';
     cards.push(card('지금 상태',
       '<p class="big"><span class="pill ' + s + '">' + STATUS[s] + '</span>' + (live ? ' <span class="sub">' + esc(live) + '</span>' : '') + '</p>' +
-      (msgs.length ? '<ul class="msgs">' + msgs.join('') + '</ul>' : '<p class="muted">걸린 문제가 없습니다.</p>') +
-      (h.gotcha ? '<h3>알아둘 점</h3><p>' + esc(h.gotcha) + '</p>' : '') +
-      (a.drift ? '<div class="drift"><b>설명 확인 필요</b> — ' + fmtD(a.drift.since) + '에 설명을 맞춘 뒤 코드가 바뀌었습니다. 위 설명이 지금과 다를 수 있어요.' +
-        '<ul class="plain mono">' + a.drift.files.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') +
-        (a.drift.more ? '<li>외 ' + a.drift.more + '개</li>' : '') + '</ul></div>' : '')));
+      (msgs.length ? '<ul class="msgs">' + msgs.join('') + '</ul>' : muted('걸린 문제가 없습니다.')) +
+      (a.drift ? '<div class="drift"><b>설명 확인 필요</b> — ' + fmtD(a.drift.since) + '에 설명을 맞춘 뒤 코드가 바뀌었습니다. 이 정의서가 지금과 다를 수 있어요.' +
+        '<ul class="plain mono">' + a.drift.files.map(li).join('') + (a.drift.more ? '<li>외 ' + a.drift.more + '개</li>' : '') + '</ul></div>' : '')));
+
+    cards.push(card('실패하면',
+      (h.failure ? '<p>' + esc(h.failure) + '</p>' : muted('—')) +
+      (h.gotcha ? '<h3>알아둘 점</h3><p>' + esc(h.gotcha) + '</p>' : '')));
+
+    var deps = h.deps || [], storage = h.storage || [];
+    cards.push(card('필요한 것 · 남기는 것',
+      '<h3 class="first">돌려면 필요한 것</h3>' + (deps.length ? '<ul class="dots">' + deps.map(li).join('') + '</ul>' : muted('—')) +
+      '<h3>기억하는 파일</h3>' + (storage.length ? '<ul class="dots">' + storage.map(li).join('') + '</ul>' : muted('—'))));
+
+    cards.push(card('코드 구성',
+      (h.entry ? '<p class="entry"><span class="k">실행 순서</span><span class="mono">' + esc(h.entry) + '</span></p>' : '') +
+      (code.length ? '<div class="rtable"><table class="spec"><thead><tr><th>파일</th><th>하는 일</th></tr></thead><tbody>' +
+        code.map(function (c) { return '<tr><td class="mono">' + esc(c.file) + '</td><td>' + esc(c.role || '') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+        : (h.entry ? '' : muted('—'))), 'wide'));
 
     $('#pane-agent').innerHTML =
       '<button type="button" class="back" id="backBtn">← 에이전트 목록</button>' +
-      '<div class="pane-hd"><h1>' + esc(a.name) + '</h1><span class="runner ' + a.runner + '">' + RUNNERS[a.runner].label + '</span></div>' +
+      '<div class="pane-hd"><h1>' + esc(a.name) + '</h1><span class="runner ' + a.runner + '">' + RUNNERS[a.runner].label + '</span>' +
+        (s === 'retired' || s === 'off' ? '<span class="pill ' + s + '">' + STATUS[s] + '</span>' : '') + '</div>' +
       '<p class="path mono">' + esc(a.path || a.folder) + '</p>' +
-      (h.summary ? '<p class="lead">' + esc(h.summary) + '</p>' : '') +
+      (s === 'retired' ? '<p class="retired-note">은퇴한 에이전트입니다. 아래는 기록용으로 남긴 설명입니다.</p>' : '') +
+      (h.summary ? '<p class="lead">' + esc(h.summary.replace(/^\(은퇴\)\s*/, '')) + '</p>' : '') +
+      (h.purpose ? '<p class="purpose"><span class="k">왜 만들었나</span>' + esc(h.purpose) + '</p>' : '') +
+      strip +
       '<div class="dgrid">' + cards.join('') + '</div>' +
       (s !== 'retired' && s !== 'off' ? '<p class="dfoot"><button type="button" class="go" id="toFlow">흐름도에서 이 에이전트 보기 →</button></p>' : '');
     $('#backBtn').addEventListener('click', function () {

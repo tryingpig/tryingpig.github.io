@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261216td1">
+<link rel="stylesheet" href="assets/style.css?v=20261216td2">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -2253,7 +2253,20 @@ function renderToday() {
       <polyline points="${pts}" class="ln-u" clip-path="url(#${id}u)"/><polyline points="${pts}" class="ln-d" clip-path="url(#${id}d)"/>
       ${Math.abs(Y(x.h ?? hi) - Y(x.prev)) > 13 ? lab(x.h ?? hi) : ''}${lab(x.prev, 'pvt')}${Math.abs(Y(x.l ?? lo) - Y(x.prev)) > 13 ? lab(x.l ?? lo) : ''}${tk}</svg>`;
   };
-  h += `<section class="td-part"><h3 class="td-h">지수 <small>네이버 증권 · 등락과 하루 수급</small></h3>`;
+  // 시세정보 (사용자 요청 12-16, 네이버 지수 화면과 같은 항목) — 52주 최저~최고 사이 지금 위치 막대 + 시가·고가·저가·거래량·대금
+  const jo = v => { if (v == null) return '-'; const e = Math.round(v / 100); return e >= 10000 ? `${Math.floor(e / 10000)}조 ${(e % 10000).toLocaleString('ko-KR')}억` : `${e.toLocaleString('ko-KR')}억`; };   // 백만 원 → 조·억
+  const ju = v => v == null ? '-' : v >= 100000 ? `${Math.floor(v / 100000)}억 ${Math.round(v % 100000 / 10).toLocaleString('ko-KR')}만 주` : `${Math.round(v / 10).toLocaleString('ko-KR')}만 주`;   // 천 주 → 억·만 주
+  const sise = x => {
+    if (x.hi52 == null && x.o == null) return '';
+    const pos = x.hi52 != null && x.lo52 != null && x.close != null && x.hi52 > x.lo52 ? Math.max(0, Math.min(100, (x.close - x.lo52) / (x.hi52 - x.lo52) * 100)) : null;
+    const oc = v => v == null || x.prev == null ? '' : v > x.prev ? 'pos' : v < x.prev ? 'neg' : '';
+    return `<div class="td-sise">${pos == null ? '' : `<div class="td-52" title="52주 최저~최고 사이에서 지금 ${pos.toFixed(0)}% 자리">
+        <div class="td-52b"><i style="left:${pos.toFixed(1)}%"></i></div>
+        <div class="td-52l"><span>52주 최저 <b>${n2(x.lo52)}</b></span><span>지금 ${pos.toFixed(0)}% 자리</span><span>52주 최고 <b>${n2(x.hi52)}</b></span></div></div>`}
+      <dl class="td-sg"><div><dt>시가</dt><dd class="${oc(x.o)}">${n2(x.o)}</dd></div><div><dt>고가</dt><dd class="${oc(x.h)}">${n2(x.h)}</dd></div><div><dt>저가</dt><dd class="${oc(x.l)}">${n2(x.l)}</dd></div>
+        <div><dt>거래량</dt><dd>${ju(x.vol)}</dd></div><div><dt>대금</dt><dd>${jo(x.val)}</dd></div></dl></div>`;
+  };
+  h += `<section class="td-part"><h3 class="td-h">지수 <small>네이버 증권 · 등락·시세와 하루 수급</small></h3>`;
   h += Object.keys(IX).length ? `<div class="td-grid">${M.map(m => { const x = IX[m];
       if (!x) return `<div class="td-c"><p class="td-n">${KO[m]}</p><p class="empty">네이버에서 못 받았어요 — 다음 실행이 다시 받아요</p></div>`;
       const st = x.status === 'CLOSE' ? '장마감' : x.status === 'OPEN' ? `장중 ${I.t || ''}` : (x.status || '');
@@ -2261,11 +2274,13 @@ function renderToday() {
         <p class="td-v">${n2(x.close)} <span class="td-chg ${cls(x.chg)}">${x.chg > 0 ? '▲' : x.chg < 0 ? '▼' : ''}${n2(Math.abs(x.chg ?? 0))} (${x.pct > 0 ? '+' : ''}${x.pct ?? '-'}%)</span></p>
         ${ixLine(m, x)}
         <p class="td-per"><span>1주 ${pc(x.w1)}</span><span>1개월 ${pc(x.m1)}</span><span>올해 ${pc(x.ytd)}</span></p>
+        ${sise(x)}
         <table class="td-ft"><tbody>
           <tr><th>개인</th><td>${eok(x.ind)}</td><th>상승</th><td class="td-up">${x.up ?? '-'}<small>(${x.upper ?? 0})</small></td></tr>
           <tr><th>외국인</th><td>${eok(x.frgn)}</td><th>보합</th><td>${x.steady ?? '-'}</td></tr>
           <tr><th>기관</th><td>${eok(x.inst)}</td><th>하락</th><td class="td-dn">${x.down ?? '-'}<small>(${x.lower ?? 0})</small></td></tr>
-        </tbody></table><p class="td-ftn">수급 단위 억 원 · 괄호 = 상한가·하한가 종목 수</p></div>`; }).join('')}</div>`
+          ${x.pg_t != null ? `<tr class="td-pg"><th>프로그램</th><td>${eok(x.pg_t)}</td><td colspan="2" class="td-pgs">차익 ${eok(x.pg_a)} · 비차익 ${eok(x.pg_n)}</td></tr>` : ''}
+        </tbody></table><p class="td-ftn">수급·프로그램 단위 억 원 · 괄호 = 상한가·하한가 종목 수</p></div>`; }).join('')}</div>`
     : `<p class="empty">지수는 평일 장마감 뒤(15:40~) 채워져요</p>`;
   h += `</section>`;
 

@@ -2893,3 +2893,18 @@ body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "�
 #pane-liq .lq-pt dd { margin: 0; color: var(--text-2); }
 #pane-liq .lq-pt dt:nth-of-type(2) { color: var(--ma20); } #pane-liq .lq-pt dt:nth-of-type(3) { color: var(--sig); }
 @media (max-width: 600px) { #pane-liq .lq-pt dl { grid-template-columns: 1fr; gap: 0; } #pane-liq .lq-pt dd { margin-bottom: 8px; } #pane-liq .lq-pt { padding: 12px 12px 6px; } }
+
+/* 오늘의 시장 — 지수 시세정보 (12-16): 52주 위치 막대 + 시가·고가·저가·거래량·대금, 프로그램 줄 */
+#pane-today .td-sise { margin: 10px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+#pane-today .td-52 { margin-bottom: 10px; }
+#pane-today .td-52b { position: relative; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--down-bg), var(--line), var(--up-bg)); margin: 6px 0; }
+#pane-today .td-52b i { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: var(--text); border: 2px solid var(--bg); transform: translate(-50%, -50%); }
+#pane-today .td-52l { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#pane-today .td-52l b { color: var(--text-2); font-weight: 600; }
+#pane-today .td-sg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 12px; margin: 0; }
+#pane-today .td-sg div { min-width: 0; }
+#pane-today .td-sg dt { font-size: 12px; color: var(--muted); }
+#pane-today .td-sg dd { margin: 0; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#pane-today .td-pg th, #pane-today .td-pg td { border-top: 1px solid var(--line); }
+#pane-today .td-pgs { font-size: 12.5px; color: var(--muted); text-align: right; }
+@media (max-width: 600px) { #pane-today .td-sg { grid-template-columns: repeat(3, minmax(0, 1fr)); } #pane-today .td-52l span:nth-child(2) { display: none; } }

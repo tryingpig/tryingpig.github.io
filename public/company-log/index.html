@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261216lq3">
+<link rel="stylesheet" href="assets/style.css?v=20261216lq4">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -2071,7 +2071,7 @@ function renderLiq() {
   const bb3 = bbIn(minus(lastDay, 91), '9999'), bb3y = bbIn(minus(lastDay, 456), minus(lastDay, 365)), bb1 = bbIn(minus(lastDay, 30), '9999');
   // ── 맨 위 결론 — AI 해석(data/liq_ai.json)이 있으면 그것, 없으면 숫자만 이어 붙인 자동 요약 (12-16 사용자: 규칙 판정 대신 AI 해석)
   const A = LIQ_AI, esc2 = t => String(t ?? '').replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
-  const TONE = {tight: ['lv2', '빠듯함'], mixed: ['lv1', '엇갈림'], easing: ['act', '풀리는 중'], calm: ['lv0', '조용함']};
+  const TONE = {tight: ['lv2', '돈이 모자람'], mixed: ['lv1', '엇갈림'], easing: ['act', '풀리는 중'], calm: ['lv0', '조용함']};
   const ck = (id, nm, v, d) => `<a class="lq-ck" href="#${id}"><span class="lq-ckn">${nm}</span><span class="lq-ckv">${v}</span><span class="lq-ckd">${d}</span></a>`;
   const rchg = res - res13, fed4c = Math.max(0, b4);
   const cards = `<div class="lq-cks">
@@ -2086,9 +2086,12 @@ function renderLiq() {
   if (A && A.head) {
     const [tc, tl] = TONE[A.tone] || TONE.mixed, mk2 = t => `${+t.slice(5, 7)}.${+t.slice(8, 10)} ${t.slice(11, 16)}`;
     const stale = A.asof && A.asof !== S.d[sn - 1];
-    con = `<p class="lq-eb">AI 해석 <span class="lq-ai">${tl}</span> <small>데이터 ${md(A.asof)} 기준 · ${mk2(A.made)} 작성 · 아래 숫자로만 쓰게 하고 숫자를 대조해요 · 투자 의견 아님</small></p>
+    con = `<p class="lq-eb">AI 해석 <span class="lq-ai">${tl}</span> <small>데이터 ${md(A.asof)} 기준 · ${mk2(A.made)} 작성 · 투자 의견 아님</small></p>
     <p class="lq-head"><i class="lq-dot ${tc}"></i><span>${esc2(A.head)}</span></p>
-    ${(A.body || []).map(t => `<p class="lq-why">${esc2(t)}</p>`).join('')}
+    ${A.qa ? `<div class="lq-qa">${A.qa.map(x => `<div class="lq-q"><p class="lq-qq">${esc2(x.q)}</p><p class="lq-qa-a">${esc2(x.a)}</p></div>`).join('')}</div>` : ''}
+    ${A.oneline ? `<p class="lq-one"><b>그래서 한마디로</b> ${esc2(A.oneline)}</p>` : ''}
+    ${A.qa ? `<details class="lq-more"><summary>숫자로 자세히 보기</summary>${(A.body || []).map(t => `<p class="lq-why">${esc2(t)}</p>`).join('')}</details>`
+           : (A.body || []).map(t => `<p class="lq-why">${esc2(t)}</p>`).join('')}
     ${stale ? `<p class="lq-chg">⚠️ 해석은 ${md(A.asof)} 데이터로 쓴 거예요 — 아래 카드·차트는 더 새 숫자예요(다음 실행에서 다시 써요)</p>` : ''}
     ${A.changed ? `<p class="lq-chg"><b>지난번과 달라진 점</b> ${esc2(A.changed)}</p>` : ''}
     ${cards}

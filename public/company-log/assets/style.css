@@ -2866,3 +2866,15 @@ body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "�
 #pane-liq .lq-chg b { color: var(--text); margin-right: 4px; }
 @media (max-width: 900px) { #pane-liq .lq-cks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { #pane-liq .lq-cks { grid-template-columns: 1fr; } #pane-liq .lq-eb small { display: block; margin: 4px 0 0; } }
+/* 유동성 AI 해석 쉽게 (12-16 사용자: 어렵다) — 질문 3개 + 한마디, 숫자 문단은 접기 */
+#pane-liq .lq-qa { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+#pane-liq .lq-q { padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+#pane-liq .lq-qq { margin: 0; font-size: 14px; font-weight: 700; }
+#pane-liq .lq-qq::before { content: "Q "; color: var(--muted); }
+#pane-liq .lq-qa-a { margin: 6px 0 0; font-size: 15px; line-height: 1.75; color: var(--text-2); }
+#pane-liq .lq-one { margin: 14px 0 0; font-size: 16px; line-height: 1.7; font-weight: 600; }
+#pane-liq .lq-one b { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 12.5px; transform: translateY(-1px); }
+#pane-liq .lq-more { margin-top: 12px; }
+#pane-liq .lq-more summary { cursor: pointer; font-size: 13.5px; color: var(--text-2); }
+#pane-liq .lq-more .lq-why { font-size: 14px; }
+@media (max-width: 900px) { #pane-liq .lq-qa { grid-template-columns: 1fr; } }

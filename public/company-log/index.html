@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261216td2">
+<link rel="stylesheet" href="assets/style.css?v=20261216sec1">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -1803,7 +1803,7 @@ function renderRisk() {
   const nf = (v, d = 0) => v.toLocaleString('ko-KR', {maximumFractionDigits: d, minimumFractionDigits: d});
   const pc = v => (v > 0 ? '+' : '') + v.toFixed(1) + '%', qn = s => `${s.y}년 ${s.n}분기`;
   document.getElementById('riskSub').textContent = D.updated.slice(2).replace(/-/g, '.') + ' 갱신';
-  const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif'},
+  const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif', attributionLogo: false},
     grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, handleScroll: {vertTouchDrag: false}, handleScale: true,   // 끌어서 옮기기·휠/집기 확대 (사용자 요청 12-04, 종목 차트처럼)
    
     localization: {priceFormatter: v => nf(v), timeFormatter: t => typeof t === 'string' ? t.slice(0, 7).replace('-', '.') : t}};   // 십자선 날짜 = 2024.08 (월·분기봉)
@@ -1986,7 +1986,7 @@ function renderMacro() {
   const D = MACRO, cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const md = t => `${+t.slice(5, 7)}.${t.slice(8)}`;
   document.getElementById('macroSub').textContent = D.updated.slice(2).replace(/-/g, '.') + ' 갱신';
-  const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif'},
+  const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif', attributionLogo: false},
     grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, handleScroll: {vertTouchDrag: false}, handleScale: true,   // 끌어서 옮기기·휠/집기 확대 (사용자 요청 12-04, 종목 차트처럼)
    
     rightPriceScale: {borderVisible: false}, crosshair: {mode: 0}, localization: {timeFormatter: t => typeof t === 'string' ? t.replace(/-/g, '.') : t}};
@@ -2141,7 +2141,7 @@ function renderLiq() {
     + [...D.rmp].reverse().map(x => `<tr><td>${x.d.slice(2).replace(/-/g, '.')}</td><td class="${x.amt ? '' : 'lq-mu'}">${x.amt ? x.amt + '억 달러' : '중단'}</td><td>${x.t}</td></tr>`).join('') + '</tbody>';
   document.getElementById('lq4Note').innerHTML = `주의: 이 막대는 RMP 말고도 연준이 MBS 만기 돈을 단기국채로 다시 사는 몫이 섞여 있어요 — RMP를 멈춘 동안에도 조금씩 늘어난 이유 · 자료 FRED WSHOBL(매주 수요일 기준)`;
   // ── 차트
-  const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif'},
+  const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif', attributionLogo: false},
     grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, handleScroll: {vertTouchDrag: false}, handleScale: true,
     rightPriceScale: {borderVisible: false}, crosshair: {mode: 0}, localization: {timeFormatter: t => typeof t === 'string' ? t.replace(/-/g, '.') : t}};
   const mk = id => { const ch = LightweightCharts.createChart(document.getElementById(id), opt); rkZoom(ch); return ch; };
@@ -2210,6 +2210,43 @@ fetch('data/today.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).
   TODAY = d;   // 메뉴 숫자(경보 수)도 경보 칩과 함께 뺌 (12-15)
   if (d && !document.getElementById('pane-today').hidden) renderToday();
 }).catch(() => {});
+// 업종·테마 TOP 5 (12-16) — data/today.json sector = {industries|themes: {changeRate|tradingVolume|tradingValue: {daily|weekly|monthly: [...]}}}
+// 네이버가 거래량·거래대금은 일간만 줘서(주·월은 400) 그 둘을 고르면 기간 버튼은 일간으로 고정
+const SEC = {s: 'changeRate', p: 'daily'};
+const SEC_S = [['changeRate', '상승률'], ['tradingVolume', '거래량'], ['tradingValue', '거래대금']], SEC_P = [['daily', '일간'], ['weekly', '주간'], ['monthly', '월간']];
+function secDraw() {
+  const el = document.getElementById('tdSec'), D = TODAY?.sector; if (!el || !D) return;
+  if (SEC.s !== 'changeRate') SEC.p = 'daily';
+  const pct = v => v == null ? '-' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`;
+  const jo = v => { if (v == null) return '-'; const e = Math.round(v / 1e8); return e >= 10000 ? `${(e / 10000).toFixed(1)}조` : `${e.toLocaleString('ko-KR')}억`; };
+  const man = v => v == null ? '-' : v >= 1e8 ? `${(v / 1e8).toFixed(1)}억 주` : `${Math.round(v / 1e4).toLocaleString('ko-KR')}만 주`;
+  const val = x => SEC.s === 'tradingVolume' ? man(x.vol) : SEC.s === 'tradingValue' ? jo(x.val) : pct(x.r);
+  const num = x => SEC.s === 'tradingVolume' ? x.vol : SEC.s === 'tradingValue' ? x.val : x.r;
+  const col = (kind, nm) => {
+    const L = D[kind]?.[SEC.s]?.[SEC.p] || [];
+    if (!L.length) return `<div class="sec-col"><h4>${nm}</h4><p class="empty">아직 없어요</p></div>`;
+    const mx = Math.max(...L.map(x => Math.abs(num(x) || 0))) || 1, path = kind === 'industries' ? 'industry' : 'theme';
+    return `<div class="sec-col"><h4>${nm}</h4><div class="sec-bars">${L.map((x, i) => {
+      const v = num(x) || 0, hh = Math.max(4, Math.abs(v) / mx * 100), dir = SEC.s === 'changeRate' ? (v >= 0 ? 'u' : 'd') : 'n';
+      const tip = `${x.n} · 오른 종목 ${x.up ?? '-'} / 내린 종목 ${x.dn ?? '-'}` + (x.top?.length ? ' · 많이 오른 종목: ' + x.top.map(t => `${t.n} ${pct(t.r)}`).join(', ') : '');
+      return `<a class="sec-b${i ? '' : ' top'}" href="https://stock.naver.com/market/stock/kr/${path}/${x.k}?no=${encodeURIComponent(x.c)}" target="_blank" rel="noopener" title="${esc(tip)} — 누르면 네이버 상세">
+        <span class="sec-bw"><i class="${dir}" style="height:${hh.toFixed(0)}%"></i></span>
+        <span class="sec-k">${x.k}위</span><span class="sec-n">${esc(x.n)}</span>
+        <span class="sec-v ${SEC.s === 'changeRate' ? (v > 0 ? 'td-up' : v < 0 ? 'td-dn' : '') : ''}">${val(x)}</span>
+        ${SEC.s !== 'changeRate' ? `<span class="sec-r ${x.r > 0 ? 'td-up' : x.r < 0 ? 'td-dn' : ''}">${pct(x.r)}</span>` : ''}</a>`; }).join('')}</div></div>`;
+  };
+  const only = SEC.s !== 'changeRate';
+  el.innerHTML = `<h3 class="td-h">업종·테마 TOP 5 <small>네이버 증권 · 이름 누르면 네이버 상세</small></h3>
+    <div class="sec-ctl"><div class="sec-seg" role="group" aria-label="기준">${SEC_S.map(([k, t]) => `<button type="button" data-ss="${k}" aria-pressed="${SEC.s === k}">${t}</button>`).join('')}</div>
+      <div class="sec-seg sec-per" role="group" aria-label="기간">${SEC_P.map(([k, t]) => `<button type="button" data-sp="${k}" aria-pressed="${SEC.p === k}"${only && k !== 'daily' ? ' disabled title="거래량·거래대금은 네이버가 일간만 줘요"' : ''}>${t}</button>`).join('')}</div></div>
+    <div class="sec-wrap">${col('industries', '업종')}${col('themes', '테마')}</div>
+    ${only ? '<p class="td-ftn">거래량·거래대금은 오늘(일간)만 · 아래 % = 오늘 등락</p>' : ''}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#tdSec button[data-ss], #tdSec button[data-sp]'); if (!b || b.disabled) return;
+  if (b.dataset.ss) SEC.s = b.dataset.ss; else SEC.p = b.dataset.sp;
+  secDraw();
+});
 function renderToday() {
   if (!TODAY || todayDrawn) return; todayDrawn = true;
   const I = TODAY.index || {}, IX = I.mk || {}, B = TODAY.breadth || {}, M = ['KOSPI', 'KOSDAQ'], KO = {KOSPI: '코스피', KOSDAQ: '코스닥'};
@@ -2283,6 +2320,8 @@ function renderToday() {
         </tbody></table><p class="td-ftn">수급·프로그램 단위 억 원 · 괄호 = 상한가·하한가 종목 수</p></div>`; }).join('')}</div>`
     : `<p class="empty">지수는 평일 장마감 뒤(15:40~) 채워져요</p>`;
   h += `</section>`;
+  // ②-1 업종·테마 TOP 5 (사용자 요청 12-16) — 네이버 증권 국내 홈과 같은 순위. 버튼으로 기준·기간 바꿈, 이름 누르면 네이버 상세로
+  if (TODAY.sector) h += `<section class="td-part" id="tdSec"></section>`;
 
   // ③ 속 — Breadth
   // 게이지 (12-15 사용자: 더 눈에 들어오게) — 굵은 4구간 막대(오늘 구간만 진하게) · 오늘 = 바늘 + 말풍선 · 10일 평균 = 아래 ○, 평균→오늘 화살표
@@ -2341,12 +2380,13 @@ function renderToday() {
   h += `<p class="rk-note">지수·수급·상승/하락·순위 = 네이버 증권 (${ymd(I.d) || '-'} ${I.t || ''}) · 1주·1개월·올해 = 네이버 일별 종가로 계산<br>
     신고가·신저가 = 네이버 일봉 전 종목 자체 계산(보통주만, 52주 = 오늘 뺀 364일)${B.locked === false ? ' · ⚠️ 16시 이후 수집이라 시간외 단일가 가격이 섞였을 수 있어요' : ''} · 평일 15:45(신고가·신저가 잠금 직후)와 company-log 정규 실행 때 갱신</p>`;
   document.getElementById('tdBody').innerHTML = h;
+  secDraw();
 
   // 추세 차트 — 신고가 위(빨강) · 신저가 아래(파랑) 막대, 한 축
   if (B.mk && window.LightweightCharts) {
     const cv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
     M.forEach(m => { const el = document.getElementById('tdCh' + m); if (!el) return;
-      const ch = LightweightCharts.createChart(el, {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif'},
+      const ch = LightweightCharts.createChart(el, {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif', attributionLogo: false},
         grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, rightPriceScale: {borderVisible: false},
         handleScroll: {vertTouchDrag: false}, crosshair: {mode: 0}, localization: {timeFormatter: t => typeof t === 'string' ? t.replace(/-/g, '.') : t}});
       rkZoom(ch);
@@ -2394,7 +2434,7 @@ function renderCredit() {
   ].join('');
   document.getElementById('crPrev').textContent = `▲▼ 는 직전 영업일 ${dl(D.d[P])} 대비 · 기준일 ${dl(D.d[L])}`;
 
-  const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif'},
+  const opt = {autoSize: true, layout: {background: {color: 'transparent'}, textColor: cv('--muted'), fontFamily: 'Pretendard Variable, sans-serif', attributionLogo: false},
     grid: {vertLines: {visible: false}, horzLines: {color: cv('--line')}}, timeScale: {borderVisible: false}, handleScroll: {vertTouchDrag: false}, handleScale: true,
     leftPriceScale: {borderVisible: false}, rightPriceScale: {borderVisible: false}, crosshair: {mode: 0},
     localization: {timeFormatter: t => typeof t === 'string' ? t.replace(/-/g, '.') : t}};
@@ -4346,5 +4386,6 @@ function dayBoxes(ol) {
 })();
 </script>
 <script src="assets/cycpage.js?v=20261215c"></script>
+<p class="tv-credit">차트 그리기: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts</a></p>
 </body>
 </html>

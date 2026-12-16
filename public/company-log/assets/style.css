@@ -2908,3 +2908,30 @@ body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "�
 #pane-today .td-pg th, #pane-today .td-pg td { border-top: 1px solid var(--line); }
 #pane-today .td-pgs { font-size: 12.5px; color: var(--muted); text-align: right; }
 @media (max-width: 600px) { #pane-today .td-sg { grid-template-columns: repeat(3, minmax(0, 1fr)); } #pane-today .td-52l span:nth-child(2) { display: none; } }
+
+/* 차트 로고 숨김 대신 출처 표기 (12-16, Lightweight Charts 라이선스) */
+.tv-credit { margin: 32px auto 20px; text-align: center; font-size: 11px; color: var(--muted); }
+.tv-credit a { color: inherit; }
+
+/* 오늘의 시장 — 업종·테마 TOP 5 (12-16): 기준·기간 버튼 + 세로 막대 5개 × 2칸, 누르면 네이버 상세 */
+#pane-today .sec-ctl { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+#pane-today .sec-seg { display: inline-flex; gap: 6px; }
+#pane-today .sec-seg button { border: 1px solid var(--line); background: transparent; color: var(--text-2); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+#pane-today .sec-seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+#pane-today .sec-seg button:disabled { opacity: .35; cursor: not-allowed; }
+#pane-today .sec-per button { border-radius: 6px; padding: 4px 10px; }
+#pane-today .sec-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+#pane-today .sec-col h4 { margin: 0 0 8px; text-align: center; font-size: 14px; }
+#pane-today .sec-bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+#pane-today .sec-b { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; color: inherit; text-decoration: none; border-radius: 8px; padding: 4px 2px; }
+#pane-today .sec-b:hover { background: var(--hover, rgba(127,127,127,.08)); }
+#pane-today .sec-bw { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 120px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+#pane-today .sec-bw i { display: block; width: 60%; max-width: 44px; border-radius: 3px 3px 0 0; background: var(--muted); opacity: .55; }
+#pane-today .sec-bw i.u { background: var(--up); opacity: .55; } #pane-today .sec-bw i.d { background: var(--down); opacity: .55; }
+#pane-today .sec-b.top .sec-bw i { opacity: 1; }
+#pane-today .sec-k { font-size: 12px; font-weight: 600; }
+#pane-today .sec-n { font-size: 13px; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pane-today .sec-v { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#pane-today .sec-r { font-size: 11.5px; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { #pane-today .sec-wrap { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { #pane-today .sec-wrap { padding: 12px 8px; } #pane-today .sec-bars { gap: 2px; } #pane-today .sec-bw { height: 90px; } #pane-today .sec-n, #pane-today .sec-v { font-size: 11.5px; } }

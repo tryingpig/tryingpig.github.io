@@ -93,6 +93,7 @@ export const TOPIC_ICONS: [RegExp, string][] = [
   [/하나마이크론|067310/i, 'tsopchip'],
   [/클래시스|classys|볼뉴머|슈링크/i, 'hifuconsole'],
   [/미중한증시상관|미중한|증시상관/i, 'threeflags'],
+  [/CJ대한통운|대한통운|택배/i, 'deliverytruck'],
 ];
 
 /* 매칭되는 주제가 없을 때 — 파일명 해시로 색과 무늬가 정해지는 픽셀 타일.

@@ -65,12 +65,13 @@
   ].join("\n");
 
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function tname(el) { if (!el) return ""; var c = el.cloneNode(true); c.querySelectorAll(".il-pill,button").forEach(function (n) { n.remove(); }); return txt(c); }  // 12-12: 읽음 표시는 그림에 안 넣음
   function txt(el) { return el ? el.textContent.replace(/\s+/g, " ").trim() : ""; }
   // 카드 글 → 공유용 글: 근거 접기·링크는 빼고, 굵은 글씨는 형광펜으로
   function rich(el, drop) {
     if (!el) return "";
     var c = el.cloneNode(true);
-    c.querySelectorAll("details,.tag,script" + (drop ? "," + drop : "")).forEach(function (n) { n.remove(); });
+    c.querySelectorAll("details,.tag,script,.il-pill,.calbtn,button" + (drop ? "," + drop : "")).forEach(function (n) { n.remove(); });
     c.querySelectorAll("a").forEach(function (a) { a.replaceWith(document.createTextNode(a.textContent)); });
     // 굵은 글씨 → 형광펜. 줄이 바뀌는 형광펜은 이미지 도구가 잘못 그려서 낱말마다 따로 칠한다
     c.querySelectorAll("b,strong").forEach(function (b) {
@@ -110,7 +111,7 @@
     };
     var d = {
       ind: txt(document.querySelector(".pick>summary .cur")) || txt(document.querySelector("header h1")),
-      emo: txt(q("summary .cemo")), title: txt(q("summary .tname")), badge: plus ? "보강" : "",
+      emo: txt(q("summary .cemo")), title: tname(q("summary .tname")), badge: plus ? "보강" : "",
       meta: txt(q("summary .upd")), one: rich(q("summary .one")), blocks: [], terms: [], brokers: []
     };
     var figs = [];
@@ -126,6 +127,7 @@
         var f = k.querySelector(":scope>figure"); if (f) fig(f);
       } else if (k.matches("ul.uitems")) {
         k.querySelectorAll(":scope>li").forEach(function (li) {
+          if (li.classList.contains("uth")) { d.blocks.push({ html: "<div class='ils-blk'><h4>" + esc(txt(li)) + "</h4></div>" }); return; }
           d.blocks.push({ html: "<div class='ils-blk'><p><span class='ils-tag'>" + esc(txt(li.querySelector(".tag"))) + "</span>" + rich(li) + "</p></div>" });
         });
       }

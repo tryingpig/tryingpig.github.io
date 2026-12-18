@@ -267,12 +267,26 @@
       stage.remove();
       sub.textContent = files.length + "장 · " + d.title;
       var btns = u.querySelector(".btns"), text = d.title + " · " + d.ind + " · Industry Log";
-      if (navigator.canShare && navigator.canShare({ files: files })) {
-        btn(btns, "텔레그램 등으로 보내기", "main", function () {
-          navigator.share({ files: files, title: d.title, text: text }).catch(function (e) { if (e && e.name !== "AbortError") msg.textContent = "보내지 못했어요: " + e.message; });
+      // 12-18: 폰 크롬은 한 번에 10장·50MB까지만 보낸다(넘으면 "Permission denied"). 넘으면 10장씩 나눠 버튼을 따로 만든다
+      var packs = [], cur = [], sz = 0;
+      files.forEach(function (f) {
+        if (cur.length && (cur.length >= 10 || sz + f.size > 45e6)) { packs.push(cur); cur = []; sz = 0; }
+        cur.push(f); sz += f.size;
+      });
+      if (cur.length) packs.push(cur);
+      var canSend = navigator.canShare && packs.every(function (p) { return navigator.canShare({ files: p }); });
+      if (canSend) {
+        var from = 1;
+        packs.forEach(function (p, k) {
+          var lab = packs.length > 1 ? "보내기 " + from + "~" + (from + p.length - 1) + "장" : "텔레그램 등으로 보내기";
+          from += p.length;
+          btn(btns, lab, k === 0 ? "main" : "", function () {
+            navigator.share({ files: p, title: d.title, text: text }).catch(function (e) { if (e && e.name !== "AbortError") msg.textContent = "보내지 못했어요: " + e.message; });
+          });
         });
+        if (packs.length > 1) msg.textContent = "한 번에 10장까지만 보낼 수 있어서 " + packs.length + "번에 나눠 보내요.";
       }
-      btn(btns, "모두 저장", navigator.canShare && navigator.canShare({ files: files }) ? "" : "main", function () {
+      btn(btns, "모두 저장", canSend ? "" : "main", function () {
         files.forEach(function (f, i) {
           setTimeout(function () { var a = document.createElement("a"); a.href = urls[i]; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }, i * 350);
         });

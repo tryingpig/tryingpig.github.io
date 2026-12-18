@@ -33,6 +33,7 @@
     ".ils-tag{display:inline-block;font-size:24px;font-weight:700;background:#0b0b0c;color:#fff;border-radius:8px;padding:2px 12px;margin-right:14px;vertical-align:4px}",
     ".ils-fig{background:#f7f7f1;border:2px solid #e4e4da;border-radius:22px;padding:22px}",
     ".ils-fig .im{display:block;margin:0 auto;background:#fff;border-radius:10px}",
+    ".ils-fig .why{font-size:30px;line-height:1.6;color:#22252a;margin-top:20px}",
     ".ils-fig .cap{font-size:24px;color:#667085;margin-top:14px}",
     ".ils-blk h4{font-size:30px;color:#667085;font-weight:600;margin-bottom:24px}",
     ".ils-kns{display:flex;flex-wrap:wrap;gap:20px}",
@@ -117,7 +118,7 @@
     var figs = [];
     function fig(f) {
       var img = f.querySelector("img"); if (!img) return;
-      var b = { fig: img, cap: txt(f.querySelector(".who")) }; d.blocks.push(b); figs.push(img);
+      var b = { fig: img, cap: txt(f.querySelector(".who")), why: rich(f.querySelector("figcaption"), ".who") }; d.blocks.push(b); figs.push(img);   // why = 카드에 붙은 그림 설명(12-18)
     }
     kids.forEach(function (k) {
       if (k.matches("section.para")) {
@@ -173,7 +174,7 @@
     d.blocks.forEach(function (b) {
       if (b.html) { src.insertAdjacentHTML("beforeend", b.html); return; }
       var box = document.createElement("div"); box.className = "ils-blk";
-      box.innerHTML = "<div class='ils-fig'><img class='im' alt=''><div class='cap'>" + esc(b.cap) + "</div></div>";
+      box.innerHTML = "<div class='ils-fig'><img class='im' alt=''>" + (b.why && b.why.trim() ? "<p class='why'>" + b.why + "</p>" : "") + "<div class='cap'>" + esc(b.cap) + "</div></div>";
       var im = box.querySelector("img"); im.src = b.fig.currentSrc || b.fig.src; im.setAttribute("data-r", "1");
       src.appendChild(box);
     });

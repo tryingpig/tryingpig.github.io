@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261219gr1">
+<link rel="stylesheet" href="assets/style.css?v=20261219gr2">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -1181,7 +1181,10 @@ async function wSave(k, mutate, msg) {
     const H = {'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
     const g = await fetch(url, {headers: H, cache: 'no-store'});
     let doc = {items: []}, sha;
-    if (g.ok) { const j = await g.json(); doc = JSON.parse(unb64(j.content)); sha = j.sha; }
+    if (g.ok) { const j = await g.json();
+      // 12-19 GitHub 이 내용 없이 답할 때가 있어(저장 직후 연달아 누를 때 「reading 'replace'」 오류) — 잠깐 쉬고 다시 읽는다
+      if (typeof j?.content !== 'string') { console.warn('wSave: 내용 없는 응답', k, j && Object.keys(j)); if (t < 3) { await new Promise(r => setTimeout(r, 700)); continue; } throw new Error('저장할 파일을 읽지 못했어요 — 잠시 뒤 다시 눌러 주세요'); }
+      doc = JSON.parse(unb64(j.content)); sha = j.sha; }
     else if (g.status === 401) { wForget(); if (!await askToken('토큰이 만료됐거나 잘못됐어요.')) throw new Error('토큰이 거절돼 저장하지 못했어요'); continue; }
     else if (g.status !== 404) throw new Error(`목록 읽기 실패 (${g.status})`);
     if (WL[k]) doc.items ||= [];
@@ -1575,7 +1578,7 @@ function gmPlayerDetail(id) {
         Object.keys(d.picks).sort().slice(0, -8).forEach(k => { delete d.picks[k]; }); },
         `수익률 게임 ${st.target} 주 종목 (페이지 · {who})`);
       GM.mine = doc; GM.dirty = false; gmRender(); msg(`저장됨 — ${gmMD(st.target)}(월) 09:00에 잠기고 모두에게 공개돼요`);
-    } catch (er) { sv.disabled = false; msg(er.message, true); }
+    } catch (er) { console.error('수익률 게임 저장', er); sv.disabled = false; msg(er.message, true); }
   });
 })();
 

@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261219hv2">
+<link rel="stylesheet" href="assets/style.css?v=20261219gr1">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -1410,7 +1410,7 @@ function gmMineHtml() {
   return `<section class="gm-box"><h3 class="gm-h">${gmWk(st.target)} 내 종목 <small class="gm-open">입력 중 · ${gmMD(st.target)}(월) 09:00 마감</small></h3>
     ${src ? `<p class="gm-note">${src}</p>` : '<p class="gm-note">LONG 3종목, SHORT 1종목을 골라 저장해요. SHORT는 주가가 내리면 점수가 올라요. LONG 3·SHORT는 미국 종목도 돼요(달러 기준, 미국 월 시가 → 금 종가).</p>'}
     <div class="gm-slots">${GM_LAB.map((lab, i) => `<div class="gm-slot${i === 3 ? ' s' : ''}"><span class="gm-lab">${lab}</span><div class="gm-in"><input type="search" data-i="${i}" value="${esc(GM.sel[i]?.name || '')}" placeholder="${GM_US(i) ? '국내·미국 종목 이름·티커' : '국내 종목 이름·코드'}" autocomplete="off" spellcheck="false" aria-label="${lab} 종목"><ul class="w-sug gm-sug" role="listbox" hidden></ul></div><input type="text" class="gm-wy" data-i="${i}" value="${esc(GM.sel[i]?.why || '')}" maxlength="200" placeholder="선택 이유 (필수)" aria-label="${lab} 선택 이유"></div>`).join('')}</div>
-    <div class="gm-act"><button type="button" class="gm-save">저장</button><span class="gm-msg" role="status"></span></div></section>`;
+    <div class="gm-act"><button type="button" class="gm-reset" title="네 칸을 모두 비워요 (저장을 눌러야 바뀌어요)">초기화</button><span class="gm-msg" role="status"></span><button type="button" class="gm-save">저장</button></div></section>`;
 }
 function gmRender() {
   const body = document.getElementById('gmBody'); if (!body) return;
@@ -1552,6 +1552,11 @@ function gmPlayerDetail(id) {
     if (pn) { GM_HL = pn.closest('tr').dataset.id; const f = body.querySelector('.gm-ch'); if (f) f.outerHTML = gmChartHtml(); const tr = pn.closest('tr'), nx = tr.nextElementSibling, open = nx?.classList.contains('gm-dr');
       if (open) nx.remove(); else tr.insertAdjacentHTML('afterend', `<tr class="gm-dr"><td colspan="9">${gmPlayerDetail(tr.dataset.id)}</td></tr>`);
       pn.setAttribute('aria-expanded', String(!open)); return; }
+    if (e.target.closest('.gm-reset')) {   // 12-19 사용자: 다시 입력할 때 네 칸을 한 번에 비우기 — 화면만 비우고 저장된 것은 「저장」을 눌러야 바뀐다
+      GM.sel = [null, null, null, null]; GM.WHY = ['', '', '', '']; GM.hits = [[], [], [], []]; GM.dirty = true;
+      body.querySelectorAll('.gm-slots input').forEach(x => { x.value = ''; });
+      body.querySelectorAll('.gm-sug').forEach(x => { x.hidden = true; });
+      body.querySelector('.gm-in input[data-i="0"]')?.focus(); msg('네 칸을 비웠어요 — 새로 고르고 저장을 눌러 주세요'); return; }
     const sv = e.target.closest('.gm-save'); if (!sv) return;
     const st = gmState();
     if (!st.open) { GM.dirty = false; gmRender(); msg('입력 시간이 지났어요 — 월요일 09:00 마감', true); return; }

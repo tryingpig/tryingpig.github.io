@@ -2317,6 +2317,10 @@ a.cyp-ix:hover .cyp-go { color: var(--text); }
 #pane-game .gm-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 #pane-game .gm-save { padding: 9px 22px; font: inherit; font-size: 14.5px; font-weight: 700; border: 0; border-radius: 8px; background: var(--text); color: var(--bg); cursor: pointer; }
 #pane-game .gm-save:disabled { opacity: .5; cursor: default; }
+/* 초기화(12-19): 맨 왼쪽 흰 버튼, 저장은 맨 오른쪽 */
+#pane-game .gm-reset { padding: 9px 18px; font: inherit; font-size: 14.5px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); cursor: pointer; }
+#pane-game .gm-reset:hover { border-color: var(--text-2); }
+#pane-game .gm-act .gm-save { margin-left: auto; }
 #pane-game .gm-msg { font-size: 13px; color: var(--text-2); }
 #pane-game .gm-msg.bad { color: var(--text); font-weight: 600; }
 #pane-game .gm-wk { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 10px; font-size: 13.5px; }

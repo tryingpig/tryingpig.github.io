@@ -86,6 +86,45 @@
       for (let j = 0; j < N; j++) { const c = h.charCodeAt(j) - 48; if (c >= 1 && c <= 6) out[j][c - 1]++; } });
     return out;
   }
+  // 마우스를 따라가는 세로선 + 그날 숫자 상자 (사용자 요청 12-19) — 막대·지수 칸 어디서든, 손가락은 누르거나 끌면
+  const HV = {}; let hvN = 0;
+  const WK = '일월화수목금토';
+  function hvTip(H, i) {
+    const d = H.ds[i], n = H.ns[i], t = tot(n);
+    const row = k => `<span class="cyp-tr"><i style="background:var(--cy${k})"></i>${MK(k)}. ${C.NAME[k]}<b>${n[k - 1].toLocaleString('ko-KR')}</b></span>`;
+    const ix = H.ps.map(x => x.v[i] == null ? '' : `<span class="cyp-tx">${x.nm} <b>${x.v[i].toLocaleString('ko-KR', {maximumFractionDigits: 2})}</b>${x.p[i] != null ? ` <em class="${x.p[i] >= 0 ? 'pos' : 'neg'}">${sg1(x.p[i])}</em>` : ''}</span>`).join('');
+    return `<div class="cyp-th"><b>${md(d)} (${WK[new Date(d + 'T00:00:00').getDay()]})</b><span>${t.toLocaleString('ko-KR')}종목</span></div>
+      <div class="cyp-tu">상승 국면 <b>${H.up[i].toFixed(0)}%</b> <span class="mut">· 하락 국면 ${(100 - H.up[i]).toFixed(0)}%</span></div>
+      <div class="cyp-tg"><span class="cyp-tl">상승 쪽</span>${[5, 6, 1].map(row).join('')}<span class="cyp-tl">하락 쪽</span>${[2, 3, 4].map(row).join('')}</div>
+      ${ix ? `<div class="cyp-ti">${ix}<span class="mut cyp-tn">(6개월 첫날 대비)</span></div>` : ''}`;
+  }
+  function hvMove(e) {
+    const w = e.currentTarget, H = HV[w.dataset.k], sv = w.querySelector('.cyp-dsv'); if (!H || !sv) return;
+    const r = sv.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width;
+    if (fx < 0 || fx > 1) return hvOut(e);
+    const N = H.ds.length, i = Math.min(N - 1, Math.max(0, Math.floor(fx * N))), px = (i + 0.5) / N * 100;
+    w.querySelectorAll('.cyp-vl').forEach(l => { l.style.left = px + '%'; l.hidden = false; });
+    const tp = w.querySelector('.cyp-tip');
+    if (tp.dataset.i !== String(i)) { tp.innerHTML = hvTip(H, i); tp.dataset.i = i; }
+    tp.hidden = false;
+    const wr = w.getBoundingClientRect(), right = px > 55;
+    tp.style.left = right ? '' : `calc(${px}% + 12px)`;
+    tp.style.right = right ? `calc(${100 - px}% + 12px)` : '';
+    tp.style.top = Math.max(0, Math.min(wr.height - tp.offsetHeight, e.clientY - wr.top - tp.offsetHeight / 2)) + 'px';
+  }
+  function hvOut(e) {
+    const w = e.currentTarget;
+    w.querySelectorAll('.cyp-vl').forEach(l => { l.hidden = true; });
+    const tp = w.querySelector('.cyp-tip'); if (tp) tp.hidden = true;
+  }
+  function hvBind(root) {
+    root.querySelectorAll('.cyp-hv:not([data-b])').forEach(w => {
+      w.dataset.b = 1;
+      w.addEventListener('pointermove', hvMove);
+      w.addEventListener('pointerdown', hvMove);
+      w.addEventListener('pointerleave', hvOut);
+    });
+  }
   // 막대 + 흰 선 + 지수 칸 + 날짜 축 → [html, up]
   function distBlock(ns, series, H = 120) {
     const ds = D.dist.d, W = 640, bw = W / ds.length, ORD = [4, 3, 2, 1, 6, 5];   // 위 → 아래
@@ -95,8 +134,7 @@
     ds.forEach((d, i) => {
       const n = ns[i], t = tot(n);
       let y = 0;
-      const tip = `${d} · 상승 국면(5·6·1단계) ${up[i].toFixed(0)}% · ` + [5, 6, 1, 2, 3, 4].map(k => `${MK(k)}. ${n[k - 1]}`).join(' ') + series.map(x => x.v[i] != null ? ` · ${x.nm} ${nf(x.v[i])}` : '').join('');
-      s += `<g><title>${tip}</title>`;
+      s += `<g>`;
       ORD.forEach(k => { const h = n[k - 1] / t * H; if (h > 0) s += `<rect x="${(i * bw).toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(0.6, bw - 0.6).toFixed(2)}" height="${h.toFixed(2)}" fill="var(--cy${k})"/>`; y += h; });
       s += `</g>`;
     });
@@ -109,16 +147,17 @@
       const pl = x => `<polyline points="${x.p.map((v, i) => v == null ? null : `${(i * bw + bw / 2).toFixed(1)},${Y(v)}`).filter(Boolean).join(' ')}" class="${x.dash ? 'cyp-iq' : 'cyp-ik'}"/>`;
       ix = `<div class="cyp-ixh2"><b>지수</b> <span class="mut">6개월 수익률</span> ${ps.map(x => { const l = x.p.filter(v => v != null).at(-1);
           return `<span class="cyp-lk">${ps.length > 1 ? `<i class="${x.dash ? 'q' : ''}"></i>` : ''}${x.nm} <b class="${l >= 0 ? 'pos' : 'neg'}">${sg1(l)}</b></span>`; }).join(' ')}</div>
-        <svg viewBox="0 0 ${W} ${H2}" preserveAspectRatio="none" class="cyp-isv"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" class="cyp-i0"/>${ps.map(pl).join('')}</svg>`;
+        <div class="cyp-hz"><svg viewBox="0 0 ${W} ${H2}" preserveAspectRatio="none" class="cyp-isv"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" class="cyp-i0"/>${ps.map(pl).join('')}</svg><i class="cyp-vl" hidden></i></div>`;
     }
-    return [`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="cyp-dsv">${s}<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="cyp-mid"/><polyline points="${upLine}" class="cyp-upl"/></svg>
-      ${ix}<div class="cyp-dax"><span>${md(ds[0])}</span><span>아래 5·6·1단계 = 상승 국면(흰 선) · 위 2·3·4단계 = 하락 국면 · 상승 국면 비중 지금 <b>${up.at(-1).toFixed(0)}%</b> · 점선 50%</span><span>${md(ds[ds.length - 1])}</span></div>`, up];
+    const k = 'h' + (++hvN); HV[k] = {ds, ns, up, ps};
+    return [`<div class="cyp-hv" data-k="${k}"><div class="cyp-hz"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="cyp-dsv">${s}<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="cyp-mid"/><polyline points="${upLine}" class="cyp-upl"/></svg><i class="cyp-vl" hidden></i></div>
+      ${ix}<div class="cyp-tip" hidden></div></div><div class="cyp-dax"><span>${md(ds[0])}</span><span>아래 5·6·1단계 = 상승 국면(흰 선) · 위 2·3·4단계 = 하락 국면 · 상승 국면 비중 지금 <b>${up.at(-1).toFixed(0)}%</b> · 점선 50%</span><span>${md(ds[ds.length - 1])}</span></div>`, up];
   }
   function drawDist() {
     withIx(() => {
       const sr = [{nm: '코스피', v: ixOf('KOSPI')}, {nm: '코스닥', v: ixOf('KOSDAQ'), dash: 1}];
       const [h, up] = distBlock(D.dist.n, sr);
-      $('cypDist').innerHTML = h + readDist(up, sr, '코스피·코스닥 평균');
+      $('cypDist').innerHTML = h + readDist(up, sr, '코스피·코스닥 평균'); hvBind($('cypDist'));
     });
   }
   // [스테이지 분포·해석] 탭 — 시장마다 자기 종목 + 자기 지수 + 자기 읽기
@@ -131,6 +170,7 @@
         return `<section class="cyp-am"><h3 class="cyp-amh">${KO[m]} 종목 <span class="mut">${n.toLocaleString('ko-KR')}종목 · ${KO[m]} 지수와 비교</span></h3>${h}${readDist(up, sr, `${KO[m]} 지수`, true)}</section>`;
       }).join('')}</div>
       <p class="mut cyp-an">시장별로 그 시장 종목만 다시 센 분포예요(같은 대순환 데이터) · 해석은 매일 숫자로 자동 계산(AI 아님) — 상승 국면 비중이 5%p 이상 바뀌면 늘어남·줄어듦(15%p 이상은 「크게」), 지수 ±3% 이상이면 상승·하락, 그 안은 보합</p>`;
+      hvBind(el);
     });
   }
 

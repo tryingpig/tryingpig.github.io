@@ -2980,3 +2980,23 @@ body.t3 #pane-signals .sig-opt .chip[aria-pressed="true"]::before { content: "�
 #pane-today .mc-co li { padding: 10px 0; border-top: 1px dashed var(--line); }
 #pane-today .mc-co .mc-cn { margin: 0 0 4px; font-size: 14.5px; color: var(--text); }
 #pane-today .mc-co .mc-cn span { font-size: 13px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+
+/* 스테이지 분포: 마우스 따라가는 세로선 + 그날 숫자 상자 (12-19 사용자 요청) */
+.cyp-hv { position: relative; }
+.cyp-hz { position: relative; }
+.cyp-hv .cyp-dsv, .cyp-hv .cyp-isv { touch-action: pan-y; cursor: crosshair; }
+.cyp-vl { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.55); pointer-events: none; transform: translateX(-1px); }
+.cyp-tip { position: absolute; z-index: 5; pointer-events: none; min-width: 210px; max-width: 260px; padding: 10px 12px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.16); font-size: 12px; line-height: 1.5; }
+.cyp-th { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 2px; }
+.cyp-th b { font-size: 13px; }
+.cyp-th span { color: var(--muted); font-size: 11px; }
+.cyp-tu { margin-bottom: 6px; }
+.cyp-tu b { font-size: 14px; }
+.cyp-tg { display: grid; grid-template-columns: 1fr; gap: 1px; }
+.cyp-tl { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+.cyp-tr { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.cyp-tr i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.cyp-tr b { margin-left: auto; font-weight: 700; }
+.cyp-ti { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 1px; font-variant-numeric: tabular-nums; }
+.cyp-tx em { font-style: normal; font-weight: 700; margin-left: 2px; }
+.cyp-tn { font-size: 10.5px; }

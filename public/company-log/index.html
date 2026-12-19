@@ -25,7 +25,7 @@
   // 다크/라이트: 리포트 페이지와 같은 저장값(localStorage 'theme') — 그리기 전에 적용해 깜빡임 없게 (사용자 요청 11-26)
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261219gr2">
+<link rel="stylesheet" href="assets/style.css?v=20261219gr3">
 <script src="assets/valcmp.js?v=20261201c"></script>
 <script src="assets/cycle.js?v=20261202c"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -1174,6 +1174,14 @@ async function wUnlock() {
 }
 function wForget() { ls.del('cl_write_pat'); }
 // 목록 파일 하나를 읽어 고치고(mutate 가 false 면 안 고침) 저장. 그 사이 봇이 고쳐 sha 가 어긋나면 다시 읽어서
+// git 이 파일에 붙이는 sha (blob <길이>\0<내용> 의 SHA-1) — 저장할 때 '이 판을 고친다'는 표시로 보낸다
+async function gitSha(buf) {
+  const head = new TextEncoder().encode(`blob ${buf.length}\0`), all = new Uint8Array(head.length + buf.length);
+  all.set(head); all.set(buf, head.length);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1', all))].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+// 우리가 만든 안내가 아닌 오류(코드 오류)는 어디서 났는지 같이 보여 준다 — 화면만 보고도 원인을 찾게 (12-19)
+const errSay = e => { console.error(e); const at = e instanceof TypeError || e instanceof SyntaxError ? ((e.stack || '').split('\n')[1] || '').trim().replace(/^at /, '').replace(/\(?https?:\/\/[^ )]*\//, '(').slice(0, 60) : ''; return e.message + (at ? ` [${at}]` : ''); };
 async function wSave(k, mutate, msg) {
   const url = `https://api.github.com/repos/tryingpig/company-log/contents/${WL[k]?.path || k}`;   // k = 'watch'·'interest' 또는 파일 경로
   for (let t = 0; t < 4; t++) {
@@ -1182,9 +1190,15 @@ async function wSave(k, mutate, msg) {
     const g = await fetch(url, {headers: H, cache: 'no-store'});
     let doc = {items: []}, sha;
     if (g.ok) { const j = await g.json();
-      // 12-19 GitHub 이 내용 없이 답할 때가 있어(저장 직후 연달아 누를 때 「reading 'replace'」 오류) — 잠깐 쉬고 다시 읽는다
-      if (typeof j?.content !== 'string') { console.warn('wSave: 내용 없는 응답', k, j && Object.keys(j)); if (t < 3) { await new Promise(r => setTimeout(r, 700)); continue; } throw new Error('저장할 파일을 읽지 못했어요 — 잠시 뒤 다시 눌러 주세요'); }
-      doc = JSON.parse(unb64(j.content)); sha = j.sha; }
+      // 12-19 응답에 파일 내용(content)이 없을 때가 있다(사용자 화면에서 「reading 'replace'」) — 그때는 원문을 따로 읽고 sha 를 직접 계산한다
+      if (typeof j?.content !== 'string') {
+        console.warn('wSave: 내용 없는 응답', k, g.status, j && Object.keys(j).slice(0, 8));
+        const rw = await fetch(url, {headers: {...H, 'Accept': 'application/vnd.github.raw'}, cache: 'no-store'});
+        if (!rw.ok) throw new Error(`저장할 파일을 읽지 못했어요 (${rw.status}) — 잠시 뒤 다시 눌러 주세요`);
+        const buf = new Uint8Array(await rw.arrayBuffer());
+        doc = JSON.parse(new TextDecoder().decode(buf)); sha = await gitSha(buf);
+      } else {
+      doc = JSON.parse(unb64(j.content)); sha = j.sha; } }
     else if (g.status === 401) { wForget(); if (!await askToken('토큰이 만료됐거나 잘못됐어요.')) throw new Error('토큰이 거절돼 저장하지 못했어요'); continue; }
     else if (g.status !== 404) throw new Error(`목록 읽기 실패 (${g.status})`);
     if (WL[k]) doc.items ||= [];
@@ -1259,7 +1273,7 @@ document.querySelectorAll('.w-add').forEach(bar => {
     busy = true; btn.disabled = true; say(`${r[1]} 저장 중…`); sug.hidden = true;
     const mm = memo.value.trim();
     try { await wAdd(k, {code: r[0], name: r[1], market: r[2] === 'P' ? 'KOSPI' : r[2] === 'Q' ? 'KOSDAQ' : null, ...(mm ? {memos: [{d: wToday(), t: mm.slice(0, 300)}]} : {})}); inp.value = ''; memo.value = ''; hits = []; picked = null; say(`${WL[k].nm}에 ${r[1]} 추가됨`); }
-    catch (e) { say(e.message, true); }
+    catch (e) { say(errSay(e), true); }
     busy = false; btn.disabled = false;
   }
   sug.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); pick(hits[+li.dataset.i]); } });
@@ -1578,7 +1592,7 @@ function gmPlayerDetail(id) {
         Object.keys(d.picks).sort().slice(0, -8).forEach(k => { delete d.picks[k]; }); },
         `수익률 게임 ${st.target} 주 종목 (페이지 · {who})`);
       GM.mine = doc; GM.dirty = false; gmRender(); msg(`저장됨 — ${gmMD(st.target)}(월) 09:00에 잠기고 모두에게 공개돼요`);
-    } catch (er) { console.error('수익률 게임 저장', er); sv.disabled = false; msg(er.message, true); }
+    } catch (er) { sv.disabled = false; msg(errSay(er), true); }
   });
 })();
 

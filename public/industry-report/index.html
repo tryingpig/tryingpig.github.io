@@ -731,8 +731,8 @@
     $("app").querySelectorAll(".calbtn").forEach(function (b) {
       var it = calFind(b);
       b.classList.toggle("on", !!it);
-      b.textContent = !it ? "👀 모니터링" : it.st === "verify" ? (it.q ? "👀 다시 해석 중" : "👀 모니터링 요청 · 분류 중") : it.st === "ask" ? "❓ 확인 필요 · 일정표에서 날짜·단서를 알려 주세요"
-        : it.st === "q" ? "👀 모니터링 중" : "📅 일정표 · " + dday(it);   // 12-20 사용자 A안: 일정 등록 → 모니터링
+      b.textContent = !it ? "👀 모니터링" : it.st === "verify" ? (it.q ? "👀 다시 해석 중" : "👀 모니터링 요청 · 분류 중") : it.st === "ask" ? "❓ 확인 필요 · 모니터링에서 날짜·단서를 알려 주세요"
+        : it.st === "q" ? "👀 모니터링 중" : "👀 모니터링 중 · " + dday(it);   // 12-20 사용자: 모니터링이 본집   // 12-20 사용자 A안: 일정 등록 → 모니터링
       var li = b.closest("li"), old = li && li.querySelector(":scope>.cal-ai");
       if (old) old.remove();
       var ai = it ? aiBlock(it) : "";
@@ -770,7 +770,7 @@
       return "<div class='cal-ai'><div class='ai-h'>↳ AI 해석 · " + (it.kind === "숫자" ? "📊 숫자 발표일" : "📅 사건") + "</div><dl class='ai-dl'>" +
         "<dt>언제</dt><dd><span class='w'>" + esc(plabel(it)) + "</span> <span class='wh'>" + esc(dday(it)) + (it.conf ? " · " + esc(it.conf) : "") + "</span></dd>" +
         (it.target ? "<dt>확인할 숫자</dt><dd>" + esc(it.target) + "</dd>" : "") +
-        (fd.why ? "<dt>근거</dt><dd>" + esc(fd.why) + "</dd>" : "") + "</dl></div>";
+        (fd.why ? "<dt>근거</dt><dd>" + esc(fd.why) + "</dd>" : "") + "</dl><a class='ai-more' href='watch.html#cal-" + it.no + "'>모니터링에서 보기 →</a></div>";
     }
     return "";
   }
@@ -921,7 +921,7 @@
       body += "<div class='wk-d" + (+d === +t0 ? " now" : "") + "'><h4>" + lab(d) + (+d === +t0 ? " · 오늘" : "") + "</h4>" +
         mine.map(function (it) {
           return "<div class='mk-row mine'><span class='mk-k'>내 일정</span><div class='mk-b'><div class='mk-t'><b>" + esc(it.text) + "</b></div>" +
-            "<div class='mk-m'>" + esc((icons[it.ind] || "") + " " + it.ind) + " · <button type='button' class='lnk' data-cal='go' data-no='" + it.no + "'>자세히</button></div></div></div>"; }).join("") +
+            "<div class='mk-m'>" + esc((icons[it.ind] || "") + " " + it.ind) + " · <a class='lnk' href='watch.html#cal-" + it.no + "'>모니터링에서 보기 →</a></div></div></div>"; }).join("") +
         ms.map(function (m) { return mkRow(m, icons); }).join("") + "</div>";
     }
     return "<div class='cal-day cal-wk'><h3>이번 주 · " + lab(ws) + "~" + lab(we) + (n ? " · " + n + "개" : "") + "</h3>" +
@@ -952,8 +952,8 @@
     var chip = function (it) { return "<span class='cal-chip" + (dueOf(it) < t0 ? " past" : "") + "' title='" + esc(it.text) + "'><span class='ci'>" + esc(icons[it.ind] || "📌") + "</span><span class='ct'>" + esc(it.text) + "</span></span>"; };
     var mchip = function (m) { return "<span class='mk-chip k-" + (MK[m.kind] || "ev") + "' title='" + esc(m.title) + "'><span class='ct'>" + (m.star ? "★" : "") + esc(m.title) + "</span></span>"; };
     // 12-09 사용자: 달력을 맨 위에, 일정이 그 안에 박혀 보이게(폰은 칸에 산업 아이콘·종류 색 점만). 칸을 누르면 달력 아래에 그날 일정.
-    var vfh = vf.length ? "<section class='cal-sec cal-vf'><h3>🔍 해석 중 " + vf.length + " · 08:00·13:00·20:00 에 날짜가 있는 일은 일정표에, 계속 지켜볼 일은 '모니터링'으로 넣어요</h3>" +
-      vf.map(function (it) { return calItem(it, icons); }).join("") + "</section>" : "";
+    // 12-20 사용자: 등록한 것의 본집은 모니터링. 일정표는 날짜가 잡힌 것만 짧게 보여 주고, 누르면 모니터링 그 항목으로 간다.
+    var wait = vf.length + ask.length;
     var h = ctl + "<div class='cal-box'>";
     if (mkOn) h += "<div class='mk-legend'>" + Object.keys(MK).map(function (k) { return "<span class='k-" + MK[k] + "'>" + k + "</span>"; }).join("") + "<span class='src'>시장 일정: 소수몽키 달력</span></div>";
     h += "<div class='cal-grid'>" + ["월", "화", "수", "목", "금", "토", "일"].map(function (w) { return "<div class='wd'>" + w + "</div>"; }).join("");
@@ -974,23 +974,21 @@
     h += "<div class='cal-day'><h3>" + (cd.getMonth() + 1) + "/" + cd.getDate() + "(" + "일월화수목금토".charAt(cd.getDay()) + ") " + (dn === 0 ? "· 오늘" : dn > 0 ? "· D-" + dn : "· D+" + (-dn)) + "</h3>" +
       (dItems.length || dMk.length ? dItems.map(function (it) {
         return "<div class='mk-row mine'><span class='mk-k'>내 일정</span><div class='mk-b'><div class='mk-t'><b>" + esc(it.text) + "</b></div>" +
-          "<div class='mk-m'>" + esc((icons[it.ind] || "") + " " + it.ind) + " · <button type='button' class='lnk' data-cal='go' data-no='" + it.no + "'>자세히</button></div></div></div>"; }).join("") +
-        dMk.map(function (m) { return mkRow(m, icons); }).join("") : "<div class='cal-empty'>이날 일정이 없어요.</div>") + "</div>" + calWeek(all, mk, icons, t0) + "</div>" + vfh;
+          "<div class='mk-m'>" + esc((icons[it.ind] || "") + " " + it.ind) + " · <a class='lnk' href='watch.html#cal-" + it.no + "'>모니터링에서 보기 →</a></div></div></div>"; }).join("") +
+        dMk.map(function (m) { return mkRow(m, icons); }).join("") : "<div class='cal-empty'>이날 일정이 없어요.</div>") + "</div>" + calWeek(all, mk, icons, t0) + "</div>";
     var up = all.filter(function (it) { return dueOf(it) >= t0; }).sort(function (a, b) { return dueOf(a) - dueOf(b); });
-    var past = all.filter(function (it) { return dueOf(it) < t0; }).sort(function (a, b) { return dueOf(b) - dueOf(a); });
-    h += "<section class='cal-sec'><h3>내 일정 · 다가오는 " + up.length + "</h3>" + (up.length ? up.map(function (it) { return calItem(it, icons); }).join("") :
-      "<div class='cal-empty'>" + (all0.length ? "다가오는 일정이 없어요." : "아직 등록한 일정이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>👀 모니터링</b>을 눌러 보세요. 날짜가 있는 것은 여기로 와요.") + "</div>") + "</section>";
-    if (qq.length || per.length) h += "<p class='sd-legend'>👀 " + (per.length ? "기간만 정해진 것 " + per.length + "개" + (qq.length ? "와 " : "") : "") + (qq.length ? "날짜 하나로 끝나지 않는 '볼 것' " + qq.length + "개" : "") + "는 <a href='watch.html'>모니터링</a>에 모여 있어요.</p>";
-    if (past.length) h += "<section class='cal-sec'><h3>지난 일정 " + past.length + " · 날짜 뒤 일주일 동안 리포트·검색으로 결과를 확인해요</h3>" + past.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
-    if (ask.length) h += "<section class='cal-sec cal-ask'><h3>❓ 확인이 필요해요 " + ask.length + " · 날짜를 알면 넣고, 모르면 단서만 적어 보내 주세요. 다음 정기 확인(08:00·13:00·20:00)에 반영해요</h3>" +
-      ask.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
+    h += "<section class='cal-sec'><h3>내 일정 · 다가오는 " + up.length + "</h3>" + (up.length ? "<div class='mn-up'>" + up.map(function (it) {
+      return "<a class='mn-u' href='watch.html#cal-" + it.no + "'><span class='dd'>" + esc(dday(it)) + "</span><span class='dt'>" + esc(md(it.date)) + "</span><span class='ic'>" + esc(icons[it.ind] || "📌") + "</span><span class='tx'>" + esc(it.text) + "</span><span class='go'>›</span></a>"; }).join("") + "</div>" :
+      "<div class='cal-empty'>" + (all0.length ? "다가오는 일정이 없어요." : "아직 등록한 일정이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>👀 모니터링</b>을 눌러 보세요. 날짜가 잡히면 여기 달력에도 떠요.") + "</div>") + "</section>";
+    h += "<p class='sd-legend'>👀 등록한 것의 자세한 내용(날짜 근거·지난 일정 판정·신호 기록)과 기간만 정해진 것 " + per.length + "개, '볼 것' " + qq.length + "개는 <a href='watch.html'>모니터링</a>에 있어요." +
+      (wait ? " 해석 중·확인 필요 " + wait + "개도 거기서 봐요." : "") + "</p>";
     box.innerHTML = h;
   }
   // 12-10 사용자: 지켜보는 질문은 산업 일정 아래 따로 쪽(watch.html)에 모아 본다. 산업 고르기는 달력과 같은 칸을 쓴다.
   var qJump = "";
   // 12-15 사용자: 질문 목록은 Q(질문)·A(지금 답)를 세로로 붙이고, 그 밑에 확인 단계·남은 열쇠·신호 흐름·최근을 한 줄로. 누르면 지금 카드가 펼쳐짐.
   var qOpen = {}, QSTEP = ["전망", "발표·계약", "숫자 확인"];
-  function qRow(it, icons) {
+  function qRow(it, icons, kids) {
     var q = it.q || {}, log = q.log || [], st = it.st === "verify" ? "" : (q.state || "");
     var last = log.reduce(function (m, l) { return l.d > m ? l.d : m; }, "");
     var stage = +q.stage || 0, open = !!qOpen[it.no];
@@ -1004,37 +1002,70 @@
       "<span class='qr-t a'>A</span><span class='qr-a'>" + esc(ans) + " " + (it.st === "verify" ? "<span class='rb wait'>🔍 다시 해석 중</span>" : qState(q)) + "</span></div>" +
       "<div class='qr-m'>" + steps + (q.key ? "<span class='qr-k'><span class='lb'>남은 열쇠</span><b>" + esc(q.key) + "</b></span>" : "") +
       strip + (last ? "<span class='qr-d'>최근 " + esc(md(last)) + "</span>" : "") + "<span class='qr-c' aria-hidden='true'>" + (open ? "접기 ▴" : "자세히 ▾") + "</span></div></div>" +
+      ((kids || []).length ? "<div class='qr-kids mn-l'>" + kids.map(function (x) { return mnRow(x, icons); }).join("") + "</div>" : "") +
       (open ? "<div class='qr-b'>" + qItem(it, icons).replace("id='q-" + it.no + "'", "") + "<button type='button' class='qr-fold' data-cal='qopen' data-no='" + it.no + "'>접기 ▴</button></div>" : "") + "</div>";
   }
+  // 12-20 사용자: 모니터링이 본집 — 👀로 등록한 것은 날짜가 있든(하루·기간) 없든(질문) 여기 산업별 한 묶음에서 본다.
+  // 질문에 딸린 날짜 일정은 그 질문 안에 한 줄로, 따로인 것은 산업 묶음 안에 한 줄로(누르면 날짜 근거·판정 펼침). 일정표에서 누르면 #cal-번호로 온다.
+  var mnOpen = {};                    // 일정표에서 눌러 온 것은 다시 그려도 펼친 채로
+  function mnRow(it, icons) {
+    var past = dueOf(it) < today0(), rr = it.result || null, rb = rr && RB[rr.s];
+    return "<details class='mn-r' id='cal-" + it.no + "'" + (mnOpen[it.no] ? " open" : "") + "><summary><span class='dd" + (past ? " past" : "") + "'>" + esc(dday(it)) + "</span><b class='pl'>" + esc(plabel(it)) + "</b>" +
+      "<span class='tx'>" + esc(it.text) + "</span>" + (rb ? "<span class='rb " + rb[0] + "'>" + rb[1] + "</span>" : "") + "</summary>" +
+      calItem(it, icons).replace("id='cal-" + it.no + "'", "") + "</details>";
+  }
   function qRender(box, inds, icons) {
-    var qq = calCache().filter(function (x) { return (x.st === "q" || (x.st === "verify" && x.q)) && (!calInd || x.ind === calInd); });
-    var all = calCache().filter(function (x) { return x.st === "q" || (x.st === "verify" && x.q); });
-    // 12-20 사용자: 기간만 정해진 일정('4분기 중'·'연말')은 여기 맨 위에. 매주 날짜 찾기·기한 뒤 판정은 그대로, 날짜가 나오면 일정표로 옮겨 간다.
-    var perA = calCache().filter(function (x) { return x.date && x.prec && x.prec !== "d" && x.st !== "verify" && x.st !== "ask" && x.st !== "q"; }),
-        per = perA.filter(function (x) { return !calInd || x.ind === calInd; }), t0 = today0();
-    per.sort(function (a, b) { var pa = dueOf(a) < t0, pb = dueOf(b) < t0; return pa !== pb ? (pa ? 1 : -1) : pa ? dueOf(b) - dueOf(a) : dueOf(a) - dueOf(b); });
+    var A = calCache(), t0 = today0(), sel = function (x) { return !calInd || x.ind === calInd; };
+    var isQ = function (x) { return x.st === "q" || (x.st === "verify" && x.q); },
+        isAsk = function (x) { return x.st === "ask"; },
+        isVf = function (x) { return (x.st === "verify" && !x.q) || (!x.date && x.st !== "ask" && x.st !== "q" && x.st !== "verify"); },
+        isDt = function (x) { return x.date && x.st !== "verify" && x.st !== "ask" && x.st !== "q"; };
+    var qq = A.filter(function (x) { return isQ(x) && sel(x); }), dt = A.filter(function (x) { return isDt(x) && sel(x); }),
+        ask = A.filter(function (x) { return isAsk(x) && sel(x); }), vf = A.filter(function (x) { return isVf(x) && sel(x); });
+    var near = function (x) { return dueOf(x) - t0 <= 45 * 864e5; };
+    dt.sort(function (a, b) { var pa = dueOf(a) < t0, pb = dueOf(b) < t0; return pa !== pb ? (pa ? 1 : -1) : pa ? dueOf(b) - dueOf(a) : dueOf(a) - dueOf(b); });
     var lastOf = function (x) { return ((x.q || {}).log || []).reduce(function (m, l) { return l.d > m ? l.d : m; }, ""); };
     qq.sort(function (a, b) { return lastOf(b).localeCompare(lastOf(a)); });
-    var cnt = {}; all.concat(perA).forEach(function (x) { cnt[x.ind] = (cnt[x.ind] || 0) + 1; });
+    var qnos = {}; qq.forEach(function (x) { qnos[x.no] = 1; });
+    var cnt = {}; A.forEach(function (x) { cnt[x.ind] = (cnt[x.ind] || 0) + 1; });
     var sn = [0, 0, 0, 0]; qq.forEach(function (x) { sn[+(x.q || {}).stage || 0]++; });
-    var m = /^#(q-\d+)$/.exec(location.hash);
+    var m = /^#(q-\d+)$/.exec(location.hash), mc = /^#(cal-\d+)$/.exec(location.hash);
     if (m && qJump !== m[1]) qOpen[+m[1].slice(2)] = true;
-    var h = "<div class='cal-ctl'><select data-cal='ind'><option value=''>전체 산업 · " + (all.length + perA.length) + "</option>" +
+    var soon = dt.filter(function (x) { var n = (dueOf(x) - t0) / 864e5; return n >= 0 && n <= 14; }),
+        judge = dt.filter(function (x) { return dueOf(x) < t0 && !(x.result && x.result.why); });
+    var chipB = function (x) { return "<button type='button' data-cal='go' data-no='" + x.no + "'><b>" + esc(dday(x)) + "</b> " + esc(icons[x.ind] || "") + " " + esc(x.text) + "</button>"; };
+    var h = "<div class='cal-ctl'><select data-cal='ind'><option value=''>전체 산업 · " + A.length + "</option>" +
       inds.filter(function (i) { return cnt[i]; }).map(function (i) { return "<option value='" + esc(i) + "'" + (i === calInd ? " selected" : "") + ">" + esc((icons[i] || "") + " " + i + " · " + cnt[i]) + "</option>"; }).join("") +
-      "</select><span class='cnt'>" + qq.length + "개 중 전망뿐 <b>" + sn[1] + "</b> · 발표·계약까지 <b>" + sn[2] + "</b> · 숫자로 확인 <b>" + sn[3] + "</b></span></div>" +
-      "<p class='sd-legend'>막대 = 신호가 들어온 순서(왼쪽이 오래된 것) · <span class='qr-lg up'></span>좋아지는 쪽 <span class='qr-lg down'></span>나빠지는 쪽 <span class='qr-lg flat'></span>중립</p>" +
+      "</select><span class='cnt'>질문 " + qq.length + "개(전망뿐 <b>" + sn[1] + "</b> · 발표·계약까지 <b>" + sn[2] + "</b> · 숫자로 확인 <b>" + sn[3] + "</b>) · 날짜·기한 " + dt.length + "개</span></div>" +
+      "<p class='sd-legend'>막대 = 신호가 들어온 순서(왼쪽이 오래된 것) · <span class='qr-lg up'></span>좋아지는 쪽 <span class='qr-lg down'></span>나빠지는 쪽 <span class='qr-lg flat'></span>중립 · ⏳ D-day = 날짜·기한이 있는 것(정확한 날짜가 잡히면 일정표 달력에도 떠요)</p>" +
       (calLive === false ? "<p class='sd-legend'>지금 목록은 마지막 발행 때 기준이에요.</p>" : "");
-    if (per.length) h += "<section class='cal-sec cal-per'><h3>⏳ 기한 안에 지켜볼 것 " + per.length + " · 정확한 날짜가 나오면 일정표 달력으로 옮겨 가요</h3>" +
-      per.filter(function (it) { return dueOf(it) - t0 <= 45 * 864e5; }).map(function (it) { return calItem(it, icons); }).join("") +
-      (function (far) { return far.length ? "<details class='cal-far'><summary>기한이 더 먼 것 " + far.length + "개 보기</summary>" + far.map(function (it) { return calItem(it, icons); }).join("") + "</details>" : ""; })(per.filter(function (it) { return dueOf(it) - t0 > 45 * 864e5; })) + "</section>";   // 가까운 것(45일 안·지난 것)만 펼침
-    var groups = inds.filter(function (i) { return qq.some(function (x) { return x.ind === i; }); });
-    qq.forEach(function (x) { if (groups.indexOf(x.ind) < 0) groups.push(x.ind); });
-    h += qq.length ? groups.map(function (g) {
-      var rs = qq.filter(function (x) { return x.ind === g; });
-      return "<section class='qr-g'><h3>" + esc((icons[g] || "📁") + " " + g) + " · " + rs.length + "</h3><div class='qr-l'>" + rs.map(function (it) { return qRow(it, icons); }).join("") + "</div></section>";
-    }).join("") : per.length ? "" : "<section class='cal-sec'><div class='cal-empty'>아직 모니터링하는 것이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>👀 모니터링</b>을 누르면, 날짜 하나로 끝나지 않는 것은 여기로 모여요.</div></section>";
+    if (soon.length || judge.length) h += "<div class='mn-soon'>" + (soon.length ? "<div><span class='l'>⏳ 2주 안 " + soon.length + "</span>" + soon.map(chipB).join("") + "</div>" : "") +
+      (judge.length ? "<div><span class='l'>🔎 결과 확인 중 " + judge.length + "</span>" + judge.map(chipB).join("") + "</div>" : "") + "</div>";
+    if (ask.length) h += "<section class='cal-sec cal-ask'><h3>❓ 확인이 필요해요 " + ask.length + " · 날짜를 알면 넣고, 모르면 단서만 적어 보내 주세요. 다음 정기 확인(08:00·13:00·20:00)에 반영해요</h3>" +
+      ask.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
+    if (vf.length) h += "<section class='cal-sec cal-vf'><h3>🔍 해석 중 " + vf.length + " · 08:00·13:00·20:00 에 날짜·기한을 찾고, 없으면 계속 지켜볼 질문으로 만들어요</h3>" +
+      vf.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
+    var both = qq.concat(dt), groups = inds.filter(function (i) { return both.some(function (x) { return x.ind === i; }); });
+    both.forEach(function (x) { if (groups.indexOf(x.ind) < 0) groups.push(x.ind); });
+    h += groups.map(function (g) {
+      var rs = qq.filter(function (x) { return x.ind === g; }), gd = dt.filter(function (x) { return x.ind === g; });
+      var solo = gd.filter(function (x) { return !(x.parent && qnos[x.parent]); }), s0 = solo.filter(near), sfar = solo.filter(function (x) { return !near(x); });
+      var kidsOf = function (q) { return gd.filter(function (x) { return x.parent === q.no; }); };
+      return "<section class='qr-g'><h3>" + esc((icons[g] || "📁") + " " + g) + " · " + (rs.length + gd.length) + "</h3>" +
+        (s0.length ? "<div class='mn-l'>" + s0.map(function (x) { return mnRow(x, icons); }).join("") + "</div>" : "") +
+        (rs.length ? "<div class='qr-l'>" + rs.map(function (it) { return qRow(it, icons, kidsOf(it)); }).join("") + "</div>" : "") +
+        (sfar.length ? "<details class='cal-far mn-far'><summary>⏳ 기한이 더 먼 것 " + sfar.length + "개 보기</summary><div class='mn-l'>" + sfar.map(function (x) { return mnRow(x, icons); }).join("") + "</div></details>" : "") + "</section>";
+    }).join("");
+    if (!groups.length && !ask.length && !vf.length) h += "<section class='cal-sec'><div class='cal-empty'>아직 모니터링하는 것이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>👀 모니터링</b>을 누르면 여기로 모여요.</div></section>";
     box.innerHTML = h;
     if (m && qJump !== m[1]) { var tq = document.getElementById(m[1]); if (tq) { qJump = m[1]; tq.scrollIntoView({ block: "start" }); tq.classList.add("flash"); setTimeout(function () { tq.classList.remove("flash"); }, 1600); } }
+    if (mc && qJump !== mc[1]) { qJump = mc[1]; mnGo(mc[1]); }
+  }
+  function mnGo(id) {                 // 접힌 곳 안에 있어도 열고 그 자리로
+    mnOpen[+id.slice(4)] = true;
+    var t = document.getElementById(id); if (!t) return;
+    for (var e = t; e; e = e.parentElement) if (e.tagName === "DETAILS") e.open = true;
+    t.scrollIntoView({ block: "start", behavior: "smooth" }); t.classList.add("flash"); setTimeout(function () { t.classList.remove("flash"); }, 1600);
   }
   function calRefresh() {
     if (calBusy || !getPat()) return;
@@ -1083,7 +1114,7 @@
         });
       }).catch(function (er) { c.disabled = false; qm.className = "msg err"; qm.textContent = er.message; });
     }
-    else if (a === "go") { var t = $("app").querySelector("#cal-" + c.getAttribute("data-no")); if (t) { t.scrollIntoView({ block: "start", behavior: "smooth" }); t.classList.add("flash"); setTimeout(function () { t.classList.remove("flash"); }, 1600); } }
+    else if (a === "go") mnGo("cal-" + c.getAttribute("data-no"));
     else if (a === "memo") {          // 메모 붙이기: 이슈 본문을 새로 읽어(PC 가 고쳤을 수 있음) memo 만 바꿔 쓴다
       var mno = +c.getAttribute("data-no"), mit = calCache().filter(function (x) { return x.no === mno; })[0];
       var mv = window.prompt("메모 (비우면 지워요)", (mit && mit.memo) || ""); if (mv === null || !needKey("메모를 저장하려면")) return;

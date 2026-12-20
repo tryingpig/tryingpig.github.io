@@ -731,8 +731,8 @@
     $("app").querySelectorAll(".calbtn").forEach(function (b) {
       var it = calFind(b);
       b.classList.toggle("on", !!it);
-      b.textContent = !it ? "📅 일정 등록" : it.st === "verify" ? (it.q ? "📌 다시 해석 중" : "📅 등록 요청 완료 · 해석 중") : it.st === "ask" ? "❓ 확인 필요 · 산업 일정에서 날짜·단서를 알려 주세요"
-        : it.st === "q" ? "📌 지켜보는 질문" : "📅 등록됨 · " + dday(it);
+      b.textContent = !it ? "👀 모니터링" : it.st === "verify" ? (it.q ? "👀 다시 해석 중" : "👀 모니터링 요청 · 분류 중") : it.st === "ask" ? "❓ 확인 필요 · 일정표에서 날짜·단서를 알려 주세요"
+        : it.st === "q" ? "👀 모니터링 중" : "📅 일정표 · " + dday(it);   // 12-20 사용자 A안: 일정 등록 → 모니터링
       var li = b.closest("li"), old = li && li.querySelector(":scope>.cal-ai");
       if (old) old.remove();
       var ai = it ? aiBlock(it) : "";
@@ -763,7 +763,7 @@
         "<dt>볼 신호</dt><dd>" + sigChips(q) + "</dd>" +
         ((q.kids || []).length ? "<dt>일정</dt><dd>" + q.kids.map(kidLine).join("") + "</dd>" : "") + "</dl>" +
         (q.now ? "<div class='ai-now'>" + esc(q.now) + "</div>" : "") +
-        "<a class='ai-more' href='watch.html#q-" + it.no + "'>지켜보는 질문에서 신호 기록 " + (q.log || []).length + "개 보기 →</a></div>";
+        "<a class='ai-more' href='watch.html#q-" + it.no + "'>모니터링에서 신호 기록 " + (q.log || []).length + "개 보기 →</a></div>";
     }
     if (it.st === "set" && it.date) {
       var fd = it.found || {};
@@ -811,13 +811,13 @@
       f.innerHTML = "<div>" + (it.st === "verify" ? "🔍 <b>일정 검증 중</b> · 08:00·13:00·20:00 에 리포트·웹 검색으로 날짜를 찾아 넣어요"
         : it.st === "ask" ? "❓ <b>확인이 필요해요</b> · " + esc((it.ask && it.ask.why) || "날짜를 정하지 못했어요.")
         : "📅 <b>" + esc(plabel(it)) + "</b> · " + esc(dday(it)) + (it.conf ? " · " + esc(it.conf) : "")) + "</div>" +
-        "<div class='btns'><a href='schedule.html'>산업 일정에서 보기</a></div>";
+        "<div class='btns'><a href='schedule.html'>일정표에서 보기</a></div>";
       li.appendChild(f); return;
     }
     if (itok()) { calSave(b, null); return; }
     f = document.createElement("div"); f.className = "calform";
     f.innerHTML = "<p class='sd-legend'>처음 한 번만 넣으면 돼요.</p><input type='password' name='tok' autocomplete='off' spellcheck='false' placeholder='" + KEYTXT + "'>" +
-      "<div class='btns'><button type='button' class='go' data-calf='save'>등록 요청</button><button type='button' class='stop' data-calf='x'>그만두기</button></div><div class='msg'></div>";
+      "<div class='btns'><button type='button' class='go' data-calf='save'>모니터링 요청</button><button type='button' class='stop' data-calf='x'>그만두기</button></div><div class='msg'></div>";
     li.appendChild(f);
   }
   function calSave(b, f) {
@@ -846,7 +846,7 @@
   }
   function calItem(it, icons) {
     var wh = "<span class='wh'>" + esc(icons[it.ind] || "") + " " + esc(it.ind) + (it.frame ? " › " + esc(it.frame) : "") + "</span>" +
-      (it.parent ? " <a class='lnk' href='watch.html#q-" + it.parent + "'>📌 질문에서</a>" : "");
+      (it.parent ? " <a class='lnk' href='watch.html#q-" + it.parent + "'>👀 모니터링에서</a>" : "");
     var acts = "<div class='acts'>" +
       (it.no && !it.pending ? "<button type='button' data-cal='memo' data-no='" + it.no + "'>메모</button><button type='button' data-cal='del' data-no='" + it.no + "'>삭제</button>" : "") + "</div>";
     var memo = it.memo ? "<div class='memo'>" + esc(it.memo) + "</div>" : "";
@@ -914,7 +914,7 @@
     var mchip = function (m) { return "<span class='mk-chip k-" + (MK[m.kind] || "ev") + "' title='" + esc(m.title) + "'><span class='ct'>" + (m.star ? "★" : "") + esc(m.title) + "</span></span>"; };
     var band = all.filter(function (it) { return it.prec !== "d" && startOf(it) <= last && dueOf(it) >= first; });
     // 12-09 사용자: 달력을 맨 위에, 일정이 그 안에 박혀 보이게(폰은 칸에 산업 아이콘·종류 색 점만). 칸을 누르면 달력 아래에 그날 일정.
-    var vfh = vf.length ? "<section class='cal-sec cal-vf'><h3>🔍 해석 중 " + vf.length + " · 08:00·13:00·20:00 에 날짜가 있는 일은 달력에, 관점·흐름은 '지켜보는 질문'으로 넣어요</h3>" +
+    var vfh = vf.length ? "<section class='cal-sec cal-vf'><h3>🔍 해석 중 " + vf.length + " · 08:00·13:00·20:00 에 날짜가 있는 일은 일정표에, 계속 지켜볼 일은 '모니터링'으로 넣어요</h3>" +
       vf.map(function (it) { return calItem(it, icons); }).join("") + "</section>" : "";
     var h = ctl + "<div class='cal-box'>" + (band.length ? "<div class='cal-band'><span class='l'>이달 중 · 기간</span>" + band.map(chip).join("") + "</div>" : "");
     if (mkOn) h += "<div class='mk-legend'>" + Object.keys(MK).map(function (k) { return "<span class='k-" + MK[k] + "'>" + k + "</span>"; }).join("") + "<span class='src'>시장 일정: 소수몽키 달력</span></div>";
@@ -941,8 +941,8 @@
     var up = all.filter(function (it) { return dueOf(it) >= t0; }).sort(function (a, b) { return dueOf(a) - dueOf(b); });
     var past = all.filter(function (it) { return dueOf(it) < t0; }).sort(function (a, b) { return dueOf(b) - dueOf(a); });
     h += "<section class='cal-sec'><h3>내 일정 · 다가오는 " + up.length + "</h3>" + (up.length ? up.map(function (it) { return calItem(it, icons); }).join("") :
-      "<div class='cal-empty'>" + (all0.length ? "다가오는 일정이 없어요." : "아직 등록한 일정이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>📅 일정 등록</b>을 눌러 보세요.") + "</div>") + "</section>";
-    if (qq.length) h += "<p class='sd-legend'>📌 날짜 하나로 끝나지 않는 '볼 것' " + qq.length + "개는 <a href='watch.html'>지켜보는 질문</a>에 따로 모여 있어요.</p>";
+      "<div class='cal-empty'>" + (all0.length ? "다가오는 일정이 없어요." : "아직 등록한 일정이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>👀 모니터링</b>을 눌러 보세요. 날짜가 있는 것은 여기로 와요.") + "</div>") + "</section>";
+    if (qq.length) h += "<p class='sd-legend'>📌 날짜 하나로 끝나지 않는 '볼 것' " + qq.length + "개는 <a href='watch.html'>모니터링</a>에 따로 모여 있어요.</p>";
     if (past.length) h += "<section class='cal-sec'><h3>지난 일정 " + past.length + " · 날짜 뒤 일주일 동안 리포트·검색으로 결과를 확인해요</h3>" + past.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
     if (ask.length) h += "<section class='cal-sec cal-ask'><h3>❓ 확인이 필요해요 " + ask.length + " · 날짜를 알면 넣고, 모르면 단서만 적어 보내 주세요. 다음 정기 확인(08:00·13:00·20:00)에 반영해요</h3>" +
       ask.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
@@ -987,7 +987,7 @@
     h += qq.length ? groups.map(function (g) {
       var rs = qq.filter(function (x) { return x.ind === g; });
       return "<section class='qr-g'><h3>" + esc((icons[g] || "📁") + " " + g) + " · " + rs.length + "</h3><div class='qr-l'>" + rs.map(function (it) { return qRow(it, icons); }).join("") + "</div></section>";
-    }).join("") : "<section class='cal-sec'><div class='cal-empty'>아직 지켜보는 질문이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>📅 일정 등록</b>을 누르면, 날짜 하나로 끝나지 않는 것은 여기로 모여요.</div></section>";
+    }).join("") : "<section class='cal-sec'><div class='cal-empty'>아직 모니터링하는 것이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>👀 모니터링</b>을 누르면, 날짜 하나로 끝나지 않는 것은 여기로 모여요.</div></section>";
     box.innerHTML = h;
     if (m && qJump !== m[1]) { var tq = document.getElementById(m[1]); if (tq) { qJump = m[1]; tq.scrollIntoView({ block: "start" }); tq.classList.add("flash"); setTimeout(function () { tq.classList.remove("flash"); }, 1600); } }
   }

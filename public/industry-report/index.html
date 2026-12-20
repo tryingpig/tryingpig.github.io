@@ -1033,18 +1033,17 @@
     if (m && qJump !== m[1]) qOpen[+m[1].slice(2)] = true;
     var soon = dt.filter(function (x) { var n = (dueOf(x) - t0) / 864e5; return n >= 0 && n <= 14; }),
         judge = dt.filter(function (x) { return dueOf(x) < t0 && !(x.result && x.result.why); });
-    var chipB = function (x) { return "<button type='button' data-cal='go' data-no='" + x.no + "'><b>" + esc(dday(x)) + "</b> " + esc(icons[x.ind] || "") + " " + esc(x.text) + "</button>"; };
+    var rowB = function (x) { return "<button type='button' class='mn-u' data-cal='go' data-no='" + x.no + "'><span class='dd" + (dueOf(x) < t0 ? " past" : "") + "'>" + esc(dday(x)) + "</span><span class='dt'>" + esc(plabel(x).replace(/^\d+년 /, "")) + "</span><span class='ic'>" + esc(icons[x.ind] || "📌") + "</span><span class='tx'>" + esc(x.text) + "</span><span class='go'>›</span></button>"; };
+    var t14 = new Date(t0); t14.setDate(t0.getDate() + 14);
     var h = "<div class='cal-ctl'><select data-cal='ind'><option value=''>전체 산업 · " + A.length + "</option>" +
       inds.filter(function (i) { return cnt[i]; }).map(function (i) { return "<option value='" + esc(i) + "'" + (i === calInd ? " selected" : "") + ">" + esc((icons[i] || "") + " " + i + " · " + cnt[i]) + "</option>"; }).join("") +
       "</select><span class='cnt'>질문 " + qq.length + "개(전망뿐 <b>" + sn[1] + "</b> · 발표·계약까지 <b>" + sn[2] + "</b> · 숫자로 확인 <b>" + sn[3] + "</b>) · 날짜·기한 " + dt.length + "개</span></div>" +
       "<p class='sd-legend'>막대 = 신호가 들어온 순서(왼쪽이 오래된 것) · <span class='qr-lg up'></span>좋아지는 쪽 <span class='qr-lg down'></span>나빠지는 쪽 <span class='qr-lg flat'></span>중립 · ⏳ D-day = 날짜·기한이 있는 것(정확한 날짜가 잡히면 일정표 달력에도 떠요)</p>" +
       (calLive === false ? "<p class='sd-legend'>지금 목록은 마지막 발행 때 기준이에요.</p>" : "");
-    if (soon.length || judge.length) h += "<div class='mn-soon'>" + (soon.length ? "<div><span class='l'>⏳ 2주 안 " + soon.length + "</span>" + soon.map(chipB).join("") + "</div>" : "") +
-      (judge.length ? "<div><span class='l'>🔎 결과 확인 중 " + judge.length + "</span>" + judge.map(chipB).join("") + "</div>" : "") + "</div>";
+    if (soon.length) h += "<section class='cal-sec'><h3>📅 곧 있을 일 · 오늘부터 " + (t14.getMonth() + 1) + "/" + t14.getDate() + "까지 " + soon.length + "개</h3><div class='mn-up'>" + soon.map(rowB).join("") + "</div></section>";
+    if (judge.length) h += "<section class='cal-sec'><h3>🔎 날짜가 지난 일 · 어떻게 됐는지 확인 중 " + judge.length + "개</h3><div class='mn-up'>" + judge.map(rowB).join("") + "</div></section>";
     if (ask.length) h += "<section class='cal-sec cal-ask'><h3>❓ 확인이 필요해요 " + ask.length + " · 날짜를 알면 넣고, 모르면 단서만 적어 보내 주세요. 다음 정기 확인(08:00·13:00·20:00)에 반영해요</h3>" +
       ask.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
-    if (vf.length) h += "<section class='cal-sec cal-vf'><h3>🔍 해석 중 " + vf.length + " · 08:00·13:00·20:00 에 날짜·기한을 찾고, 없으면 계속 지켜볼 질문으로 만들어요</h3>" +
-      vf.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
     var both = qq.concat(dt), groups = inds.filter(function (i) { return both.some(function (x) { return x.ind === i; }); });
     both.forEach(function (x) { if (groups.indexOf(x.ind) < 0) groups.push(x.ind); });
     h += groups.map(function (g) {
@@ -1056,6 +1055,8 @@
         (rs.length ? "<div class='qr-l'>" + rs.map(function (it) { return qRow(it, icons, kidsOf(it)); }).join("") + "</div>" : "") +
         (sfar.length ? "<details class='cal-far mn-far'><summary>⏳ 기한이 더 먼 것 " + sfar.length + "개 보기</summary><div class='mn-l'>" + sfar.map(function (x) { return mnRow(x, icons); }).join("") + "</div></details>" : "") + "</section>";
     }).join("");
+    if (vf.length) h += "<section class='cal-sec cal-vf'><h3>🔍 아직 정리 중 " + vf.length + "개 · 하루 세 번(8시·13시·20시) 날짜를 찾아 위 산업으로 옮겨요</h3>" +
+      vf.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
     if (!groups.length && !ask.length && !vf.length) h += "<section class='cal-sec'><div class='cal-empty'>아직 모니터링하는 것이 없어요.<br>산업 카드의 '앞으로 확인할 것'에서 <b>👀 모니터링</b>을 누르면 여기로 모여요.</div></section>";
     box.innerHTML = h;
     if (m && qJump !== m[1]) { var tq = document.getElementById(m[1]); if (tq) { qJump = m[1]; tq.scrollIntoView({ block: "start" }); tq.classList.add("flash"); setTimeout(function () { tq.classList.remove("flash"); }, 1600); } }

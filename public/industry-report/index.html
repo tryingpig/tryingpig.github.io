@@ -787,6 +787,7 @@
       (l.u && /^https:\/\//.test(l.u) ? "<a href='" + esc(l.u) + "' target='_blank' rel='noopener'>" + esc(by) + "</a>" : "<span class='by'>" + esc(by) + "</span>") + "</span></div>";
   }
   function qItem(it, icons) {
+    var qk = ((it.q || {}).kids || []).filter(function (k) { var c = calByNo(k.no); return !(c && c.st === "set" && c.date); });   // 12-20: 날짜 잡힌 일정은 위 목록에 있으니 빼기
     var q = it.q || {}, log = (q.log || []).slice().reverse(), u = it.user || null;
     var wh = "<span class='wh'>" + esc(icons[it.ind] || "") + " " + esc(it.ind) + (it.frame ? " › " + esc(it.frame) : "") + "</span>";
     return "<div class='cal-it q-it' id='q-" + it.no + "'><div class='l1'>" + (it.st === "verify" ? "<span class='rb wait'>🔍 다시 해석 중</span>" : qState(q)) + wh + "</div>" +
@@ -796,7 +797,7 @@
       (q.signals || []).map(function (s) { return s.look ? "<span class='lk'>" + esc(s.name) + ": " + esc(s.look) + "</span>" : ""; }).join("") + "</dd>" +
       (q.good ? "<dt>좋아지면</dt><dd class='g'>" + esc(q.good) + "</dd>" : "") + (q.bad ? "<dt>나빠지면</dt><dd class='b'>" + esc(q.bad) + "</dd>" : "") +
       ((q.corps || []).length ? "<dt>관련 회사</dt><dd>" + esc(q.corps.map(function (c) { return c.name; }).join(" · ")) + " <span class='wh'>(수주 공시 확인)</span></dd>" : "") +
-      ((q.kids || []).length ? "<dt>일정</dt><dd>" + q.kids.map(kidLine).join("") + "</dd>" : "") + "</dl>" +
+      (qk.length ? "<dt>일정</dt><dd>" + qk.map(kidLine).join("") + "</dd>" : "") + "</dl>" +
       (q.now ? "<div class='ai-now'><b>지금까지</b> · " + esc(q.now) + "</div>" : "") +
       "<div class='q-h'>신호 기록 " + log.length + "</div><div class='q-log'>" +
       (log.length ? log.slice(0, 5).map(logRow).join("") + (log.length > 5 ? "<details><summary>지난 신호 " + (log.length - 5) + "개 더 보기</summary>" + log.slice(5).map(logRow).join("") + "</details>" : "")
@@ -998,6 +999,9 @@
     var q = it.q || {}, log = q.log || [], st = it.st === "verify" ? "" : (q.state || "");
     var last = log.reduce(function (m, l) { return l.d > m ? l.d : m; }, "");
     var stage = +q.stage || 0, open = !!qOpen[it.no];
+    kids = kids || [];
+    var kn = kids.filter(function (x) { return dueOf(x) >= today0(); })[0];
+    var kch = kids.length ? "<span class='qr-sc'>📅 일정 " + kids.length + (kn ? " · " + esc(dday(kn)) : "") + "</span>" : "";
     var ans = q.ans || q.now || (it.st === "verify" ? "다시 해석 중이에요" : "오늘 밤부터 신호를 모아요");
     var steps = stage ? "<span class='qr-steps' title='" + QSTEP[stage - 1] + "까지 확인'>" + [1, 2, 3].map(function (k) { return "<i class='" + (k <= stage ? "on" + stage : "") + "'></i>"; }).join("") +
       "<span>" + QSTEP[stage - 1] + "까지</span></span>" : "";
@@ -1007,9 +1011,8 @@
       "<div class='qr-qa'><span class='qr-t q'>Q</span><span class='qr-q'>" + esc(q.q || it.text) + "</span>" +
       "<span class='qr-t a'>A</span><span class='qr-a'>" + esc(ans) + " " + (it.st === "verify" ? "<span class='rb wait'>🔍 다시 해석 중</span>" : qState(q)) + "</span></div>" +
       "<div class='qr-m'>" + steps + (q.key ? "<span class='qr-k'><span class='lb'>남은 열쇠</span><b>" + esc(q.key) + "</b></span>" : "") +
-      strip + (last ? "<span class='qr-d'>최근 " + esc(md(last)) + "</span>" : "") + "<span class='qr-c' aria-hidden='true'>" + (open ? "접기 ▴" : "자세히 ▾") + "</span></div></div>" +
-      ((kids || []).length ? "<div class='qr-kids mn-l'>" + kids.map(function (x) { return mnRow(x, icons); }).join("") + "</div>" : "") +
-      (open ? "<div class='qr-b'>" + qItem(it, icons).replace("id='q-" + it.no + "'", "") + "<button type='button' class='qr-fold' data-cal='qopen' data-no='" + it.no + "'>접기 ▴</button></div>" : "") + "</div>";
+      strip + (last ? "<span class='qr-d'>최근 " + esc(md(last)) + "</span>" : "") + kch + "<span class='qr-c' aria-hidden='true'>" + (open ? "접기 ▴" : "자세히 ▾") + "</span></div></div>" +
+      (open ? "<div class='qr-b'>" + (kids.length ? "<div class='qr-kids mn-l'>" + kids.map(function (x) { return mnRow(x, icons); }).join("") + "</div>" : "") + qItem(it, icons).replace("id='q-" + it.no + "'", "") + "<button type='button' class='qr-fold' data-cal='qopen' data-no='" + it.no + "'>접기 ▴</button></div>" : "") + "</div>";
   }
   // 12-20 사용자: 모니터링이 본집 — 👀로 등록한 것은 날짜가 있든(하루·기간) 없든(질문) 여기 산업별 한 묶음에서 본다.
   // 질문에 딸린 날짜 일정은 그 질문 안에 한 줄로, 따로인 것은 산업 묶음 안에 한 줄로(누르면 날짜 근거·판정 펼침). 일정표에서 누르면 #cal-번호로 온다.
@@ -1018,7 +1021,7 @@
     var past = dueOf(it) < today0(), rr = it.result || null, rb = rr && RB[rr.s];
     return "<details class='mn-r' id='cal-" + it.no + "'" + (mnOpen[it.no] ? " open" : "") + "><summary><span class='dd" + (past ? " past" : "") + "'>" + esc(dday(it)) + "</span><b class='pl'>" + esc(plabel(it)) + "</b>" +
       "<span class='tx'>" + esc(it.text) + "</span>" + (rb ? "<span class='rb " + rb[0] + "'>" + rb[1] + "</span>" : "") + "</summary>" +
-      calItem(it, icons).replace("id='cal-" + it.no + "'", "") + "</details>";
+      calItem(it, icons).replace("id='cal-" + it.no + "'", "").replace(/ <a class='lnk' href='watch\.html#q-\d+'>👀 모니터링에서<\/a>/, "") + "</details>";
   }
   function qRender(box, inds, icons) {
     var A = calCache(), t0 = today0(), sel = function (x) { return !calInd || x.ind === calInd; };
@@ -1069,8 +1072,10 @@
     if (mc && qJump !== mc[1]) { qJump = mc[1]; mnGo(mc[1]); }
   }
   function mnGo(id) {                 // 접힌 곳 안에 있어도 열고 그 자리로
-    mnOpen[+id.slice(4)] = true;
-    var t = document.getElementById(id); if (!t) return;
+    var no = +id.slice(4); mnOpen[no] = true;
+    var t = document.getElementById(id), k = calByNo(no);
+    if (!t && k && k.parent) { Object.keys(qOpen).forEach(function (x) { qOpen[x] = false; }); qOpen[k.parent] = true; calRender(); t = document.getElementById(id); }
+    if (!t) return;
     for (var e = t; e; e = e.parentElement) if (e.tagName === "DETAILS") e.open = true;
     t.scrollIntoView({ block: "start", behavior: "smooth" }); t.classList.add("flash"); setTimeout(function () { t.classList.remove("flash"); }, 1600);
     mnPoint(t.querySelector("summary") || t);

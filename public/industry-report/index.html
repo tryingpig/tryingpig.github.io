@@ -844,6 +844,19 @@
     return src && src.length ? "<ul>" + src.map(function (s) {
       return "<li>" + (s.u && /^https:\/\//.test(s.u) ? "<a href='" + esc(s.u) + "' target='_blank' rel='noopener'>" + esc(s.t || s.u) + "</a>" : esc(s.t || "")) + "</li>"; }).join("") + "</ul>" : "";
   }
+  // 12-20 사용자: '12-19 다시 봄'이 앞으로 볼 날로 읽힌다 → 언제 찾았고·다시 찾아봤는데 어땠고·다음은 언제인지.
+  // 다시 찾아보기는 밤 정기 실행(02:30)에서, 기한 30일 안이면 3일마다·그 밖은 7일마다(schedule.py to_watch).
+  function monLine(it, fd) {
+    var md2 = function (s) { return s ? +s.slice(5, 7) + "/" + +s.slice(8, 10) : ""; }, t0 = today0(), due = dueOf(it);
+    var t = md2(fd.at) + " 날짜 찾음";
+    if (it.mon && it.mon !== fd.at) t += " · " + md2(it.mon) + " 다시 찾아봄(바뀐 것 없음)";
+    if (due >= t0 && (it.mon || fd.at)) {
+      var a = (it.mon || fd.at).split("-"), nx = new Date(+a[0], +a[1] - 1, +a[2]);
+      nx.setDate(nx.getDate() + ((due - t0) / 864e5 <= 30 ? 3 : 7));
+      t += " · 다음 확인 " + (nx <= t0 ? "오늘 밤" : (nx.getMonth() + 1) + "/" + nx.getDate() + " 새벽");
+    }
+    return esc(t);
+  }
   function calItem(it, icons) {
     var wh = "<span class='wh'>" + esc(icons[it.ind] || "") + " " + esc(it.ind) + (it.frame ? " › " + esc(it.frame) : "") + "</span>" +
       (it.parent ? " <a class='lnk' href='watch.html#q-" + it.parent + "'>👀 모니터링에서</a>" : "");
@@ -871,7 +884,7 @@
       wh + (rb ? "<span class='rb " + rb[0] + "'>" + rb[1] + "</span>" : "") + "</div>" +
       "<div class='tx'>" + esc(it.text) + "</div>" + (it.target ? "<div class='cal-tg'>확인할 숫자: <b>" + esc(it.target) + "</b></div>" : "") + memo +
       (hs.length ? "<div class='cal-hist'>" + hs.map(function (h) { return "<div>📅 " + esc(h.at) + " · " + esc(h.from) + " → <b>" + esc(h.to) + "</b>" + (h.why ? " — " + esc(h.why) : "") + "</div>"; }).join("") + "</div>" : "") +
-      (fd && fd.why && !(r && r.why) ? "<details class='cal-fd'><summary>날짜 근거</summary><div class='cal-res'>" + esc(fd.why) + srcList(fd.src) + "<div class='wh'>" + esc(fd.at || "") + " 확인" + (it.mon && it.mon !== fd.at ? " · " + esc(it.mon) + " 다시 봄" : "") + "</div></div></details>" : "") +
+      (fd && fd.why && !(r && r.why) ? "<details class='cal-fd'><summary>날짜 근거</summary><div class='cal-res'>" + esc(fd.why) + srcList(fd.src) + "<div class='wh'>" + monLine(it, fd) + "</div></div></details>" : "") +
       (r && r.why ? "<div class='cal-res'>" + esc(r.why) + srcList(r.src) + (r.at ? "<div class='wh'>" + esc(r.at) + " 확인</div>" : "") + "</div>" : "") +
       acts + "</div>";
   }

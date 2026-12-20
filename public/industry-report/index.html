@@ -1040,7 +1040,7 @@
       "</select><span class='cnt'>질문 " + qq.length + "개(전망뿐 <b>" + sn[1] + "</b> · 발표·계약까지 <b>" + sn[2] + "</b> · 숫자로 확인 <b>" + sn[3] + "</b>) · 날짜·기한 " + dt.length + "개</span></div>" +
       "<p class='sd-legend'>막대 = 신호가 들어온 순서(왼쪽이 오래된 것) · <span class='qr-lg up'></span>좋아지는 쪽 <span class='qr-lg down'></span>나빠지는 쪽 <span class='qr-lg flat'></span>중립 · ⏳ D-day = 날짜·기한이 있는 것(정확한 날짜가 잡히면 일정표 달력에도 떠요)</p>" +
       (calLive === false ? "<p class='sd-legend'>지금 목록은 마지막 발행 때 기준이에요.</p>" : "");
-    if (soon.length) h += "<section class='cal-sec'><h3>📅 곧 있을 일 · 오늘부터 " + (t14.getMonth() + 1) + "/" + t14.getDate() + "까지 " + soon.length + "개</h3><div class='mn-up'>" + soon.map(rowB).join("") + "</div></section>";
+    if (soon.length) h += "<section class='cal-sec'><h3>📅 다가오는 일정 · 오늘부터 " + (t14.getMonth() + 1) + "/" + t14.getDate() + "까지 " + soon.length + "개</h3><div class='mn-up'>" + soon.map(rowB).join("") + "</div></section>";
     if (judge.length) h += "<section class='cal-sec'><h3>🔎 날짜가 지난 일 · 어떻게 됐는지 확인 중 " + judge.length + "개</h3><div class='mn-up'>" + judge.map(rowB).join("") + "</div></section>";
     if (ask.length) h += "<section class='cal-sec cal-ask'><h3>❓ 확인이 필요해요 " + ask.length + " · 날짜를 알면 넣고, 모르면 단서만 적어 보내 주세요. 다음 정기 확인(08:00·13:00·20:00)에 반영해요</h3>" +
       ask.map(function (it) { return calItem(it, icons); }).join("") + "</section>";
@@ -1067,6 +1067,17 @@
     var t = document.getElementById(id); if (!t) return;
     for (var e = t; e; e = e.parentElement) if (e.tagName === "DETAILS") e.open = true;
     t.scrollIntoView({ block: "start", behavior: "smooth" }); t.classList.add("flash"); setTimeout(function () { t.classList.remove("flash"); }, 1600);
+    mnPoint(t.querySelector("summary") || t);
+  }
+  function mnPoint(el) {              // 도착한 줄 왼쪽에 큰 화살표 → 잠깐 흔들다 사라짐
+    var old = document.querySelector(".mn-arrow"); if (old) old.remove();
+    var b = el.getBoundingClientRect(), a = document.createElement("div");
+    a.className = "mn-arrow"; a.setAttribute("aria-hidden", "true");
+    a.innerHTML = "<svg viewBox='0 0 24 24'><path d='M3 9h10V4l9 8-9 8v-5H3z'/></svg>";
+    a.style.top = (b.top + window.scrollY + Math.max(0, (Math.min(b.height, 44) - 34) / 2)) + "px";
+    a.style.left = Math.max(2, b.left + window.scrollX - 40) + "px";
+    document.body.appendChild(a);
+    setTimeout(function () { a.remove(); }, 2600);
   }
   function calRefresh() {
     if (calBusy || !getPat()) return;
@@ -1101,7 +1112,7 @@
       var qe = document.getElementById("q-" + on);
       if (qe) { if (c.classList.contains("qr-fold")) { if (qe.getBoundingClientRect().top < 0) qe.scrollIntoView({ block: "start" }); } else window.scrollBy(0, qe.getBoundingClientRect().top - y0); }
     }
-    else if (a === "goq") { var tq = $("app").querySelector("#q-" + c.getAttribute("data-no")); if (tq) { tq.scrollIntoView({ block: "start", behavior: "smooth" }); tq.classList.add("flash"); setTimeout(function () { tq.classList.remove("flash"); }, 1600); } }
+    else if (a === "goq") { var tq = $("app").querySelector("#q-" + c.getAttribute("data-no")); if (tq) { tq.scrollIntoView({ block: "start", behavior: "smooth" }); tq.classList.add("flash"); setTimeout(function () { tq.classList.remove("flash"); }, 1600); mnPoint(tq.querySelector(".qr-h") || tq); } }
     else if (a === "qsend") {         // 12-10 질문 해석 고치기 → 다음 정기 실행(08·13·20시)에 다시 해석(기록·자식 일정은 그대로)
       var qno = +c.getAttribute("data-no"), qbox = c.closest(".cal-it"), qm = qbox.querySelector(".msg"), qn = (qbox.querySelector("textarea[name=un]").value || "").trim().slice(0, 300);
       if (!qn) { qm.className = "msg err"; qm.textContent = "어떻게 고칠지 적어 주세요."; return; }

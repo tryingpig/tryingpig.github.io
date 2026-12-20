@@ -891,6 +891,29 @@
       (m.hs ? " · <a href='" + esc(m.hs.url) + "' target='_blank' rel='noopener'>이효석 " + esc(md(m.hs.posted)) + "</a>" : "") + "</div>" +
       (m.hs && m.hs.watch ? "<div class='mk-w'>볼 것 · " + esc(m.hs.watch) + "</div>" : "") + "</div></div>";
   }
+  // 12-20 사용자: 오늘 밑에 이번 주 일정을 늘 둔다. 금요일 장이 끝나면 토·일 소식은 월요일 장에 반영되니 한 주는 토요일~금요일.
+  // 달력을 다른 날로 눌러도 이 칸은 오늘이 든 주 그대로. 오늘 것은 위 칸과 겹치니 옅게.
+  function calWeek(all, mk, icons, t0) {
+    var ws = new Date(t0); ws.setDate(t0.getDate() - (t0.getDay() + 1) % 7);
+    var we = new Date(ws); we.setDate(ws.getDate() + 6);
+    var W = "일월화수목금토", lab = function (d) { return (d.getMonth() + 1) + "/" + d.getDate() + "(" + W.charAt(d.getDay()) + ")"; };
+    var s0 = ymd(ws), s6 = ymd(we), body = "", n = 0;
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(ws); d.setDate(ws.getDate() + i);
+      var dd = ymd(d), mine = all.filter(function (it) { return it.prec === "d" && it.date === dd; }),
+          ms = mk.filter(function (m) { return m.date === dd || (i === 0 && m.end && m.date < s0 && m.end >= s0); });
+      if (!mine.length && !ms.length) continue;
+      ms.sort(function (a, b) { return b.star - a.star; });
+      n += mine.length + ms.length;
+      body += "<div class='wk-d" + (+d === +t0 ? " now" : "") + "'><h4>" + lab(d) + (+d === +t0 ? " · 오늘" : "") + "</h4>" +
+        mine.map(function (it) {
+          return "<div class='mk-row mine'><span class='mk-k'>내 일정</span><div class='mk-b'><div class='mk-t'><b>" + esc(it.text) + "</b></div>" +
+            "<div class='mk-m'>" + esc((icons[it.ind] || "") + " " + it.ind) + " · <button type='button' class='lnk' data-cal='go' data-no='" + it.no + "'>자세히</button></div></div></div>"; }).join("") +
+        ms.map(function (m) { return mkRow(m, icons); }).join("") + "</div>";
+    }
+    return "<div class='cal-day cal-wk'><h3>이번 주 · " + lab(ws) + "~" + lab(we) + (n ? " · " + n + "개" : "") + "</h3>" +
+      (body || "<div class='cal-empty'>이번 주 일정이 없어요.</div>") + "</div>";
+  }
   function calRender() {
     var box = $("app").querySelector("#ilcal"); if (!box) return;
     var inds = [], icons = {};
@@ -916,7 +939,9 @@
     // 12-09 사용자: 달력을 맨 위에, 일정이 그 안에 박혀 보이게(폰은 칸에 산업 아이콘·종류 색 점만). 칸을 누르면 달력 아래에 그날 일정.
     var vfh = vf.length ? "<section class='cal-sec cal-vf'><h3>🔍 해석 중 " + vf.length + " · 08:00·13:00·20:00 에 날짜가 있는 일은 일정표에, 계속 지켜볼 일은 '모니터링'으로 넣어요</h3>" +
       vf.map(function (it) { return calItem(it, icons); }).join("") + "</section>" : "";
-    var h = ctl + "<div class='cal-box'>" + (band.length ? "<div class='cal-band'><span class='l'>이달 중 · 기간</span>" + band.map(chip).join("") + "</div>" : "");
+    // 12-20 사용자: 달력이 늘 맨 위 → '이달 중·기간' 띠는 이번 주 칸 아래로
+    var bandh = band.length ? "<div class='cal-band'><span class='l'>이달 중 · 기간</span>" + band.map(chip).join("") + "</div>" : "";
+    var h = ctl + "<div class='cal-box'>";
     if (mkOn) h += "<div class='mk-legend'>" + Object.keys(MK).map(function (k) { return "<span class='k-" + MK[k] + "'>" + k + "</span>"; }).join("") + "<span class='src'>시장 일정: 소수몽키 달력</span></div>";
     h += "<div class='cal-grid'>" + ["월", "화", "수", "목", "금", "토", "일"].map(function (w) { return "<div class='wd'>" + w + "</div>"; }).join("");
     var s = new Date(first); s.setDate(1 - ((first.getDay() + 6) % 7));
@@ -937,7 +962,7 @@
       (dItems.length || dMk.length ? dItems.map(function (it) {
         return "<div class='mk-row mine'><span class='mk-k'>내 일정</span><div class='mk-b'><div class='mk-t'><b>" + esc(it.text) + "</b></div>" +
           "<div class='mk-m'>" + esc((icons[it.ind] || "") + " " + it.ind) + " · <button type='button' class='lnk' data-cal='go' data-no='" + it.no + "'>자세히</button></div></div></div>"; }).join("") +
-        dMk.map(function (m) { return mkRow(m, icons); }).join("") : "<div class='cal-empty'>이날 일정이 없어요.</div>") + "</div></div>" + vfh;
+        dMk.map(function (m) { return mkRow(m, icons); }).join("") : "<div class='cal-empty'>이날 일정이 없어요.</div>") + "</div>" + calWeek(all, mk, icons, t0) + bandh + "</div>" + vfh;
     var up = all.filter(function (it) { return dueOf(it) >= t0; }).sort(function (a, b) { return dueOf(a) - dueOf(b); });
     var past = all.filter(function (it) { return dueOf(it) < t0; }).sort(function (a, b) { return dueOf(b) - dueOf(a); });
     h += "<section class='cal-sec'><h3>내 일정 · 다가오는 " + up.length + "</h3>" + (up.length ? up.map(function (it) { return calItem(it, icons); }).join("") :

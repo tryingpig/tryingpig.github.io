@@ -283,8 +283,12 @@
       var k = rdKey(d), r = !k || rdRead(k), hd = d.querySelector(":scope > summary .tname"), pl = hd && hd.querySelector(":scope > .il-pill");
       d.classList.toggle("il-unread", !r); if (!r) un++;
       if (!k || !hd) return;
+      var nw = !pl;
       if (!pl) { pl = document.createElement("button"); pl.type = "button"; pl.className = "il-pill"; hd.appendChild(pl); }
-      if (pl.textContent !== (r ? "읽음" : "안 읽음")) { pl.textContent = r ? "읽음" : "안 읽음"; pl.classList.toggle("rd", r); pl.title = r ? "누르면 안 읽음으로" : "누르면 읽음으로"; }
+      if (pl.textContent !== (r ? "읽음" : "안 읽음")) {
+        pl.textContent = r ? "읽음" : "안 읽음"; pl.classList.toggle("rd", r); pl.title = r ? "누르면 안 읽음으로" : "누르면 읽음으로";
+        if (!nw && pl.animate) pl.animate([{ opacity: 0, transform: "scale(.85)" }, { opacity: r ? .75 : 1, transform: "none" }], { duration: 900, easing: "ease-out" });   // 12-20 사용자: 스르륵 바뀌게
+      }
     });
     if (!w) return;
     if (!line) { line = document.createElement("p"); line.className = "il-rd"; w.appendChild(line); }
@@ -447,8 +451,10 @@
 
   // 카드 하나를 펼치면 다른 카드는 접는다. 위쪽 카드가 접혀 화면이 밀리지 않게 펼친 카드 자리를 유지한다.
   $("app").addEventListener("toggle", function (e) {
-    var t = e.target; if (!t.matches || !t.matches("details.topic") || !t.open) return;
-    rdMark([t], true);                     // 12-11: 펼치면 읽음
+    var t = e.target; if (!t.matches || !t.matches("details.topic")) return;
+    clearTimeout(t._rdT);
+    if (!t.open) return;
+    t._rdT = setTimeout(function () { if (t.open) rdMark([t], true); }, 5000);   // 12-11 펼치면 읽음 → 12-20 사용자: 5초 펼쳐 두면 읽음(그 전에 접으면 안 읽음 그대로)
     var y = t.getBoundingClientRect().top, n = 0;
     $("app").querySelectorAll("details.topic[open]").forEach(function (o) { if (o !== t && !o.contains(t) && !t.contains(o)) { o.open = false; n++; } });
     if (n) window.scrollBy(0, t.getBoundingClientRect().top - y);
@@ -1077,7 +1083,7 @@
     a.style.top = (b.top + window.scrollY + Math.max(0, (Math.min(b.height, 44) - 34) / 2)) + "px";
     a.style.left = Math.max(2, b.left + window.scrollX - 40) + "px";
     document.body.appendChild(a);
-    setTimeout(function () { a.remove(); }, 2600);
+    setTimeout(function () { a.remove(); }, 5000);
   }
   function calRefresh() {
     if (calBusy || !getPat()) return;

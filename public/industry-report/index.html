@@ -1037,10 +1037,10 @@
     var sn = [0, 0, 0, 0]; qq.forEach(function (x) { sn[+(x.q || {}).stage || 0]++; });
     var m = /^#(q-\d+)$/.exec(location.hash), mc = /^#(cal-\d+)$/.exec(location.hash);
     if (m && qJump !== m[1]) qOpen[+m[1].slice(2)] = true;
-    var soon = dt.filter(function (x) { var n = (dueOf(x) - t0) / 864e5; return n >= 0 && n <= 14; }),
+    var t14 = new Date(t0); t14.setMonth(t0.getMonth() + 1);   // 12-20 사용자: 다가오는 일정은 딱 한 달치(2주 → 한 달)
+    var soon = dt.filter(function (x) { return dueOf(x) >= t0 && dueOf(x) <= t14; }),
         judge = dt.filter(function (x) { return dueOf(x) < t0 && !(x.result && x.result.why); });
     var rowB = function (x) { return "<button type='button' class='mn-u' data-cal='go' data-no='" + x.no + "'><span class='dd" + (dueOf(x) < t0 ? " past" : "") + "'>" + esc(dday(x)) + "</span><span class='dt'>" + esc(plabel(x).replace(/^\d+년 /, "")) + "</span><span class='ic'>" + esc(icons[x.ind] || "📌") + "</span><span class='tx'>" + esc(x.text) + "</span><span class='go'>›</span></button>"; };
-    var t14 = new Date(t0); t14.setDate(t0.getDate() + 14);
     var h = "<div class='cal-ctl'><select data-cal='ind'><option value=''>전체 산업 · " + A.length + "</option>" +
       inds.filter(function (i) { return cnt[i]; }).map(function (i) { return "<option value='" + esc(i) + "'" + (i === calInd ? " selected" : "") + ">" + esc((icons[i] || "") + " " + i + " · " + cnt[i]) + "</option>"; }).join("") +
       "</select><span class='cnt'>질문 " + qq.length + "개(전망뿐 <b>" + sn[1] + "</b> · 발표·계약까지 <b>" + sn[2] + "</b> · 숫자로 확인 <b>" + sn[3] + "</b>) · 날짜·기한 " + dt.length + "개</span></div>" +

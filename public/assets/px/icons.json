@@ -2734,6 +2734,36 @@
         "................",
         "................"
       ]
+    },
+    "tgvsubstrate": {
+      "bg": [
+        "#0f2a33",
+        "#1a1f3a"
+      ],
+      "palette": {
+        "a": "#9fdcec",
+        "b": "#e6f9ff",
+        "c": "#4a9fb8",
+        "d": "#c47a3a"
+      },
+      "grid": [
+        "................",
+        "................",
+        "..bbbbbbbbbbbb..",
+        "..baaaaaaaaaac..",
+        "..baddaddaddac..",
+        "..baddaddaddac..",
+        "..baaaaaaaaaac..",
+        "..baddaddaddac..",
+        "..baddaddaddac..",
+        "..baaaaaaaaaac..",
+        "..baddaddaddac..",
+        "..baddaddaddac..",
+        "..baaaaaaaaaac..",
+        "..cccccccccccc..",
+        "................",
+        "................"
+      ]
     }
   }
 }

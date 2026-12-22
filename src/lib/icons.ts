@@ -95,6 +95,7 @@ export const TOPIC_ICONS: [RegExp, string][] = [
   [/미중한증시상관|미중한|증시상관/i, 'threeflags'],
   [/CJ대한통운|대한통운|택배/i, 'deliverytruck'],
   [/제이앤티씨|JNTC|204270/i, 'tgvsubstrate'],
+  [/세아제강|세아윈드|강관/i, 'steelpipes'],
 ];
 
 /* 매칭되는 주제가 없을 때 — 파일명 해시로 색과 무늬가 정해지는 픽셀 타일.

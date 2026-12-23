@@ -194,7 +194,8 @@ td .fd.bk{color:var(--text-2)}
 tr.go-row{cursor:pointer}
 
 /* 에이전트 카드 */
-.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.agrid{grid-template-columns:1fr}}
 .acard{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--text);text-decoration:none}
 .acard:hover{border-color:var(--text)}
 .acard:focus-visible{outline:2px solid var(--text);outline-offset:2px}

@@ -92,6 +92,13 @@
       b = document.createElement("a"); b.className = "nt-bell"; b.href = "notice.html"; b.title = "공지사항"; b.setAttribute("aria-label", "공지사항");
       b.innerHTML = "<svg viewBox='0 0 24 24' aria-hidden='true'>" + BELL + "</svg><i hidden></i>"; bar.appendChild(b);
     }
+    // 계정: Company Log 와 같은 아이디(로그인도 같이 쓴다). 폰은 자리가 없어 첫 글자만
+    if (me && !bar.querySelector(".nt-who")) {
+      var w = document.createElement("button"); w.type = "button"; w.className = "nt-who"; w.title = "로그아웃"; w.setAttribute("aria-label", me + ", 로그아웃");
+      w.innerHTML = "<b class='nt-id'>" + esc(me) + "</b><b class='nt-in'>" + esc(me.charAt(0).toUpperCase()) + "</b><span>로그아웃</span>";
+      w.onclick = function () { if (window.clLogout && confirm(me + " 에서 로그아웃할까요? Company Log 도 같이 로그아웃돼요.")) window.clLogout(); };
+      bar.appendChild(w);
+    }
     if (H.page() === "notice.html") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     if (me) load().then(function (A) { var n = unread(A).length; b.querySelector("i").hidden = !n; b.setAttribute("aria-label", n ? "공지사항, 새 공지 " + n + "개" : "공지사항"); }).catch(function () {});
   }

@@ -159,7 +159,8 @@
     if (c) { c = c.cloneNode(true); c.querySelectorAll(".emo").forEach(function (x) { x.remove(); }); sub = c.textContent.trim(); }
     if (sub === nm) sub = "";
     p.type = "button"; p.className = "nt-pick"; p.setAttribute("aria-expanded", "false"); p.setAttribute("aria-label", "메뉴 열기, 지금은 " + (sub || nm));
-    p.innerHTML = (g ? g.querySelector(".gn-b svg").outerHTML : "<svg viewBox='0 0 24 24' aria-hidden='true'>" + BELL + "</svg>") +
+    var ic = g && g.querySelector(".gn-b svg, .gn-b .gemo");      // 12-24 큰 메뉴 아이콘이 그림 글자(.gemo)로 바뀜
+    p.innerHTML = (ic ? ic.outerHTML : "<svg viewBox='0 0 24 24' aria-hidden='true'>" + BELL + "</svg>") +
       "<span>" + (sub ? esc(nm) + " › <b>" + esc(sub) + "</b>" : "<b>" + esc(nm) + "</b>") + "</span><i aria-hidden='true'>▼</i>";
     n.parentNode.insertBefore(p, n);
   }

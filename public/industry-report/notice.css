@@ -23,6 +23,9 @@
 #app .gn>.sheet a[aria-current]:hover{background:var(--ssurface)}
 #app .gn>.sheet a[aria-current] .nm{font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
 #app .gn>.sheet a[aria-current] .emo{display:inline-block;text-decoration:none}
+/* 펼친 메뉴 글씨·아이콘 크기는 밸류체인 메뉴로 통일(12-24 사용자 결정, 폰은 원래 모두 같음). 아이콘 칸 폭을 같게 해 이름 첫 글자를 맞춘다 */
+@media (min-width:901px){#app .gn>.sheet a:not(.home){font-size:.92rem;padding:7px 10px}#app .gn>.sheet .ld-logo{width:20px;height:20px}}
+#app .gn>.sheet .emo{display:inline-block;width:1.4em;margin-right:.35em;text-align:center}
 #app .sheet .nt-sh{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:10px 12px 4px;padding-bottom:7px;border-bottom:1px solid var(--sline);font-size:12px;color:var(--smuted)}
 #app .nt-sh b{margin-right:auto;font-weight:600}
 #app .nt-sh span{display:inline-flex;align-items:center;gap:4px}
@@ -30,8 +33,7 @@
 @media (max-width:389px){#app .sheet .nt-sh{column-gap:6px;font-size:11px}#app .nt-sh span{gap:3px}}
 @media (min-width:901px){
 #app .gn.open>.sheet.nt-2{display:grid}
-#app .gn>.sheet.nt-2{grid-template-columns:1fr 1fr;column-gap:16px;width:36rem;padding:8px}
-#app .gn>.sheet.nt-2 a{padding-top:8px;padding-bottom:8px}
+#app .gn>.sheet.nt-2{grid-template-columns:1fr 1fr;column-gap:16px;width:34rem;padding:8px}
 #app .nt-2 .dayrow,#app .nt-2 .home,#app .nt-2 .home~a,#app .nt-2 .nt-sh{grid-column:1/-1}
 }
 @media (min-width:901px) and (hover:hover){#app .gn:hover>.sheet.nt-2{display:grid}}

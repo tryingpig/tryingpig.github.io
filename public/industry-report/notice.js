@@ -103,6 +103,18 @@
     if (me) load().then(function (A) { var n = unread(A).length; b.querySelector("i").hidden = !n; b.setAttribute("aria-label", n ? "공지사항, 새 공지 " + n + "개" : "공지사항"); }).catch(function () {});
   }
 
+  // ── 산업 목록 메뉴(12-24): 제목 줄에 숫자 색의 뜻을 적고, 항목이 많으면 PC에서 두 줄로 ──
+  function sheets() {
+    var n = nav(); if (!n) return;
+    n.querySelectorAll(".sheet:not(.sheet-ch)").forEach(function (s) {
+      if (s.querySelectorAll("a").length > 12) s.classList.add("nt-2");
+      if (!s.querySelector(".dots") || s.querySelector(".nt-sh")) return;
+      var h = document.createElement("div"), d = s.querySelector(".dayrow"); h.className = "nt-sh";
+      h.innerHTML = "<b>산업</b><span>최근 7일</span><span><i class='dot'></i>새 카드</span><span><i class='dot ed'></i>정리판</span><span><i class='dot plus'></i>보강</span><span><i class='dot cand'></i>후보</span>";
+      s.insertBefore(h, d ? d.nextSibling : s.firstChild);
+    });
+  }
+
   // ── 폰·태블릿 메뉴(12-23, Company Log 처럼): 지금 메뉴 이름 버튼 하나 → 누르면 전체 메뉴 ──
   var small = window.matchMedia("(max-width:900px)"), dim = document.createElement("div");
   dim.className = "nt-dim"; document.body.appendChild(dim);
@@ -162,7 +174,7 @@
   }
 
   window.ILNotice = {
-    after: function (h) { H = h; if (H.page() === "notice.html") list(); bell(); pick(); },       // 쪽을 그린 뒤마다
+    after: function (h) { H = h; if (H.page() === "notice.html") list(); bell(); sheets(); pick(); },       // 쪽을 그린 뒤마다
     user: function (id) {                                                                   // 사용자를 확인한 뒤 한 번
       me = id; bell(); if (asked) return; asked = true;
       if (H.page() === "notice.html") { load().then(mark).catch(function () {}); return; }

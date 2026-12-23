@@ -12,19 +12,44 @@
 /* 계정(12-23) — Company Log 의 .who 와 같은 모양 */
 #app .nt-who{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font:inherit;font-size:13px;line-height:1.5;border:1px solid var(--sline);border-radius:99px;background:var(--sbg);color:var(--smuted);cursor:pointer;white-space:nowrap}
 #app .nt-who b{color:var(--sfg);font-weight:700}
-#app .nt-who .nt-in{display:none}
 #app .nt-who:hover{border-color:var(--smuted)}
 #app .nt-who:focus-visible{outline:2px solid var(--sfg);outline-offset:2px}
 /* 위 메뉴 줄: 종·계정이 들어가게 Company Log 와 같은 폭(1280)으로 */
 #app .barin{max-width:1280px}
 #app .nt-bell{margin-left:auto}
-/* 태블릿 폭에서는 메뉴 아이콘·이름·「로그아웃」 글자를 접고, 폰에서는 옆 여백을 줄이고 계정은 첫 글자만 */
-@media (min-width:561px) and (max-width:1120px){#app .brand .bt,#app .gn>.gn-b svg,#app .nt-who span{display:none}#app .brand{margin-right:0}#app .gn>.gn-b{padding-left:8px;padding-right:8px}}
-@media (min-width:561px) and (max-width:700px){#app .barin{gap:2px;padding-left:10px;padding-right:10px}#app .gn>.gn-b{padding-left:5px;padding-right:5px}#app .nt-bell{width:34px}#app .nt-who{max-width:76px;padding:6px 10px}#app .nt-id{overflow:hidden;text-overflow:ellipsis}}
-@media (max-width:560px){#app .barin{padding-left:6px;padding-right:6px;gap:2px}#app .nt-bell{width:28px}#app .nt-bell i{right:2px}
-#app .nt-who{width:26px;height:26px;padding:0;justify-content:center;font-size:12px}#app .nt-who span,#app .nt-who .nt-id{display:none}#app .nt-who .nt-in{display:inline}}
-@media (max-width:384px){#app .barin{gap:0;padding-left:4px;padding-right:4px}#app .gn>.gn-b{font-size:.7rem;padding-left:1.5px;padding-right:1.5px}#app .nt-bell{width:26px}#app .nt-who{width:24px;height:24px}}
-@media print{.nt-bell,.nt-who{display:none!important}}
+/* 좁은 PC 창: 메뉴 아이콘·이름·「로그아웃」 글자를 접는다 */
+#app .nt-pick,.nt-dim{display:none}
+#app .gn>.sheet a[aria-current],#app .gn>.sheet a[aria-current] .n{color:var(--sfg)}   /* 다크에서 지금 메뉴 글씨가 안 보여서 */
+@media (min-width:901px) and (max-width:1120px){#app .brand .bt,#app .gn>.gn-b svg,#app .nt-who span{display:none}#app .brand{margin-right:0}#app .gn>.gn-b{padding-left:8px;padding-right:8px}}
+/* 폰·태블릿(900 이하): Company Log 처럼 버튼 하나. 누르면 원래 메뉴(.gnav)가 아래로 펼쳐지고, 큰 메뉴를 누르면 그 자리에서 열린다 */
+@media (max-width:900px){
+#app .barin{height:52px;gap:8px;padding:0 12px}
+#app .brand{margin:0}#app .brand .bt,#app .nt-who span{display:none}
+#app .nt-who{padding:6px 11px;max-width:92px}#app .nt-id{overflow:hidden;text-overflow:ellipsis}
+#app .nt-bell{width:32px}#app .nt-bell i{right:4px}
+#app .nt-pick{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:7px;height:38px;padding:0 12px;border:1px solid var(--sline);border-radius:99px;background:var(--ssurface);color:var(--sfg);font:inherit;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nt-pick svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.nt-pick span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--smuted)}
+.nt-pick span b{color:var(--sfg);font-weight:700}
+.nt-pick i{flex:none;margin-left:4px;font-style:normal;font-size:10px;color:var(--smuted)}
+.nt-pick[aria-expanded=true] i{transform:rotate(180deg)}
+#app .nt-pick:focus-visible{outline:2px solid var(--sfg);outline-offset:2px}
+.nt-dim.on{display:block;position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.35)}
+#app .gnav{display:none}
+#app .gnav.on{display:block;position:fixed;top:54px;left:12px;width:min(22rem,calc(100vw - 24px));max-height:calc(100dvh - 66px);box-sizing:border-box;padding:6px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--sline);border-radius:12px;background:var(--sbg);box-shadow:0 12px 32px rgba(0,0,0,.2)}
+#app .gn{display:block}
+#app .gn>.gn-b{display:flex;width:100%;box-sizing:border-box;gap:12px;min-height:48px;padding:0 12px;border:0;border-radius:9px;font-size:15px;font-weight:600;color:var(--sfg)}
+#app .gn>.gn-b svg{display:block;width:20px;height:20px}
+#app .gn>.gn-b .car{display:inline;font-size:11px;margin-left:auto;color:var(--smuted)}
+#app .gn.cur>.gn-b{font-weight:800;background:var(--ssurface)}
+#app .gn{position:static}
+#app .gn.on>.gn-b{position:sticky;top:-6px;z-index:1;background:var(--sbg)}
+#app .gn.on>.gn-b .car{transform:rotate(180deg)}
+#app .gn>.sheet,#app .gn.open>.sheet,#app .gn:hover>.sheet{display:none}
+#app .gn.on>.sheet{display:block;position:static;width:auto;max-height:none;margin:0 0 6px 20px;padding:0 0 0 8px;border:0;border-left:1px solid var(--sline);border-radius:0;box-shadow:none;overflow:visible}
+#app .gn>.sheet a{min-height:44px;box-sizing:border-box;padding:8px 10px;font-size:14.5px}
+}
+@media print{.nt-bell,.nt-who,.nt-pick,.nt-dim{display:none!important}}
 
 .nt-dlg{width:min(400px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);box-sizing:border-box;padding:0;border:1px solid var(--sline);border-radius:14px;background:var(--sbg);color:var(--sfg);font-family:inherit;word-break:keep-all;overflow:hidden}
 .nt-dlg[open]{display:flex;flex-direction:column}

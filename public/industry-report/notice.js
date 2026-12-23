@@ -92,16 +92,49 @@
       b = document.createElement("a"); b.className = "nt-bell"; b.href = "notice.html"; b.title = "공지사항"; b.setAttribute("aria-label", "공지사항");
       b.innerHTML = "<svg viewBox='0 0 24 24' aria-hidden='true'>" + BELL + "</svg><i hidden></i>"; bar.appendChild(b);
     }
-    // 계정: Company Log 와 같은 아이디(로그인도 같이 쓴다). 폰은 자리가 없어 첫 글자만
+    // 계정: Company Log 와 같은 아이디(로그인도 같이 쓴다)
     if (me && !bar.querySelector(".nt-who")) {
       var w = document.createElement("button"); w.type = "button"; w.className = "nt-who"; w.title = "로그아웃"; w.setAttribute("aria-label", me + ", 로그아웃");
-      w.innerHTML = "<b class='nt-id'>" + esc(me) + "</b><b class='nt-in'>" + esc(me.charAt(0).toUpperCase()) + "</b><span>로그아웃</span>";
+      w.innerHTML = "<b class='nt-id'>" + esc(me) + "</b><span>로그아웃</span>";
       w.onclick = function () { if (window.clLogout && confirm(me + " 에서 로그아웃할까요? Company Log 도 같이 로그아웃돼요.")) window.clLogout(); };
       bar.appendChild(w);
     }
     if (H.page() === "notice.html") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     if (me) load().then(function (A) { var n = unread(A).length; b.querySelector("i").hidden = !n; b.setAttribute("aria-label", n ? "공지사항, 새 공지 " + n + "개" : "공지사항"); }).catch(function () {});
   }
+
+  // ── 폰·태블릿 메뉴(12-23, Company Log 처럼): 지금 메뉴 이름 버튼 하나 → 누르면 전체 메뉴 ──
+  var small = window.matchMedia("(max-width:900px)"), dim = document.createElement("div");
+  dim.className = "nt-dim"; document.body.appendChild(dim);
+  function nav() { return $("app").querySelector(".gnav"); }
+  function fold(g) {                                                                          // 큰 메뉴는 하나만 펼친다
+    nav().querySelectorAll(".gn").forEach(function (x) { x.classList.toggle("on", x === g); x.querySelector(".gn-b").setAttribute("aria-expanded", x === g); });
+  }
+  function menu(on) {
+    var n = nav(), p = $("app").querySelector(".nt-pick"); dim.classList.toggle("on", on); if (!n || !p) return;
+    fold(null);                                                                               // 산업이 많아 접힌 채로 열어 큰 메뉴가 한눈에
+    n.classList.toggle("on", on); p.setAttribute("aria-expanded", on);
+  }
+  function pick() {
+    var n = nav(); menu(false); if (!n || $("app").querySelector(".nt-pick")) return;
+    var g = n.querySelector(".gn.cur"), c = g && g.querySelector(".sheet [aria-current] .nm"), nm = "공지사항", sub = "", p = document.createElement("button");
+    if (g) nm = g.querySelector(".gn-b > span").textContent;
+    if (c) { c = c.cloneNode(true); c.querySelectorAll(".emo").forEach(function (x) { x.remove(); }); sub = c.textContent.trim(); }
+    if (sub === nm) sub = "";
+    p.type = "button"; p.className = "nt-pick"; p.setAttribute("aria-expanded", "false"); p.setAttribute("aria-label", "메뉴 열기, 지금은 " + (sub || nm));
+    p.innerHTML = (g ? g.querySelector(".gn-b svg").outerHTML : "<svg viewBox='0 0 24 24' aria-hidden='true'>" + BELL + "</svg>") +
+      "<span>" + (sub ? esc(nm) + " › <b>" + esc(sub) + "</b>" : "<b>" + esc(nm) + "</b>") + "</span><i aria-hidden='true'>▼</i>";
+    n.parentNode.insertBefore(p, n);
+  }
+  document.addEventListener("click", function (e) {
+    if (!small.matches || !e.target.closest) return;
+    if (e.target.closest(".nt-pick")) { e.stopPropagation(); menu(!nav().classList.contains("on")); return; }
+    var b = e.target.closest("#app .gnav .gn-b");
+    if (b) { e.preventDefault(); e.stopPropagation(); var g = b.parentNode; fold(g.classList.contains("on") ? null : g); if (g.classList.contains("on")) nav().scrollTop = g.offsetTop; return; }
+    if (dim.classList.contains("on") && (e.target.closest("#app .gnav a") || !e.target.closest("#app .gnav"))) menu(false);
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && dim.classList.contains("on")) { menu(false); $("app").querySelector(".nt-pick").focus(); } });
+  small.addEventListener("change", function () { menu(false); });
 
   // ── 「공지사항」 쪽: 첫 화면의 위 메뉴만 두고 본문을 공지로 바꾼다 ──
   function rows(A) {
@@ -129,7 +162,7 @@
   }
 
   window.ILNotice = {
-    after: function (h) { H = h; if (H.page() === "notice.html") list(); bell(); },       // 쪽을 그린 뒤마다
+    after: function (h) { H = h; if (H.page() === "notice.html") list(); bell(); pick(); },       // 쪽을 그린 뒤마다
     user: function (id) {                                                                   // 사용자를 확인한 뒤 한 번
       me = id; bell(); if (asked) return; asked = true;
       if (H.page() === "notice.html") { load().then(mark).catch(function () {}); return; }

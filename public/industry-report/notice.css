@@ -26,6 +26,9 @@
 /* 펼친 메뉴 글씨·아이콘 크기는 밸류체인 메뉴로 통일(12-24 사용자 결정, 폰은 원래 모두 같음). 아이콘 칸 폭을 같게 해 이름 첫 글자를 맞춘다 */
 @media (min-width:901px){#app .gn>.sheet a:not(.home){font-size:.92rem;padding:7px 10px}#app .gn>.sheet .ld-logo{width:20px;height:20px}}
 #app .gn>.sheet .emo{display:inline-block;width:1.4em;margin-right:.35em;text-align:center}
+/* 숫자 배지·줄 높이를 정수로: 소수면 배율 100% 화면에서 숫자만 위로 뜬다(12-24) */
+#app .gn>.sheet a:not(.home) .nm{line-height:26px}
+#app .gn>.sheet .dots .dot{box-sizing:border-box;height:22px;line-height:20px;padding-top:0;padding-bottom:0}
 #app .sheet .nt-sh{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:10px 12px 4px;padding-bottom:7px;border-bottom:1px solid var(--sline);font-size:12px;color:var(--smuted)}
 #app .nt-sh b{margin-right:auto;font-weight:600}
 #app .nt-sh span{display:inline-flex;align-items:center;gap:4px}

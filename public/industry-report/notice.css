@@ -28,7 +28,10 @@
 #app .gn>.sheet .emo{display:inline-block;width:1.4em;margin-right:.35em;text-align:center}
 /* 숫자 배지·줄 높이를 정수로: 소수면 배율 100% 화면에서 숫자만 위로 뜬다(12-24) */
 #app .gn>.sheet a:not(.home) .nm{line-height:26px}
-#app .gn>.sheet .dots .dot{box-sizing:border-box;height:22px;line-height:20px;padding-top:0;padding-bottom:0}
+#app .gn>.sheet .dots .dot{box-sizing:border-box;height:20px;min-width:20px;font-size:11px;line-height:17px;padding-top:1px;padding-bottom:0}   /* Company Log 배지와 같은 20px(12-24 사용자 결정) */
+/* 위 큰 메뉴용 굵은 밑줄(nav a:hover)이 펼친 목록 칸에도 나오던 것 끄기. 키보드 이동은 테두리로 */
+#app .gn>.sheet a:not(.home):not(.dayrow):is(:hover,:focus-visible){border-bottom-color:transparent}
+#app .gn>.sheet a:focus-visible{outline:2px solid var(--sfg);outline-offset:-2px}
 #app .sheet .nt-sh{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:10px 12px 4px;padding-bottom:7px;border-bottom:1px solid var(--sline);font-size:12px;color:var(--smuted)}
 #app .nt-sh b{margin-right:auto;font-weight:600}
 #app .nt-sh span{display:inline-flex;align-items:center;gap:4px}

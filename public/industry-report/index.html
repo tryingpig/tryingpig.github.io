@@ -8,6 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="icons/app-icon.svg?v=2">
 <link rel="apple-touch-icon" href="icons/app-icon-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="notice.css?v=20261223a">
 <!--
   Industry Log 뷰어 (껍데기).
   내용은 비공개 저장소 tryingpig/industry-report 의 site/index.html 과 site/f/*.jpg 에 있고,
@@ -92,7 +93,15 @@
 <div id="app" hidden></div>
 <div id="shellbar" hidden><span id="updated"></span><button id="reset" type="button">토큰 바꾸기</button></div>
 
+<dialog class="nt-dlg" id="ntDlg" aria-labelledby="ntT">
+  <button type="button" class="nt-x" id="ntX" aria-label="닫기">✕</button>
+  <div class="nt-pic" id="ntPic"></div>
+  <div class="nt-b" id="ntB"></div>
+  <div class="nt-ft"><a id="ntGo" href="#">보러 가기</a><div class="nt-dots" id="ntDots"></div><button type="button" class="nt-n" id="ntNext">다음</button></div>
+</dialog>
+
 <script src="share.js?v=20261218c"></script>
+<script src="notice.js?v=20261223a"></script>
 <script>
 (function () {
   var OWNER = "tryingpig", REPO = "industry-report", API = "https://api.github.com", PAT_KEY = "rv_pat";
@@ -159,6 +168,7 @@
       if (imgWatch) imgWatch.observe(img); else loadImage(img);
     });
     $("status").hidden = true; $("gate").hidden = true; app.hidden = false; $("shellbar").hidden = false;
+    if (window.ILNotice) ILNotice.after({ gh: gh, page: curPage, go: goPage });      // 공지사항(notice.js): 메뉴 끝 종 + ?p=notice.html
     if (window.IL_afterRender) window.IL_afterRender();
     sdTerms();
     studyPdfBtn();
@@ -218,7 +228,7 @@
           });
         }).then(function (u) {
           if (!u) return;
-          RD.me = u;
+          RD.me = u; if (window.ILNotice) ILNotice.user(u.id);
           RD.doc = rdLs("il_rd_doc:" + u.id) || {};      // 지난번 받아 둔 것부터 바로 그린다
           RD.pend = rdLs("il_rd_pend:" + u.id) || {};
           RD.ready = true;
@@ -512,6 +522,12 @@
     else if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) { if (t.tagName === "DETAILS") t.open = true; t.scrollIntoView({ block: "start" }); } }
   }
 
+  function goPage(p) {                                     // 공지의 「보러 가기」
+    if (!PAGE_RE.test(p)) return;
+    history.pushState(null, "", p === "index.html" ? location.pathname : location.pathname + "?p=" + p);
+    start(true);
+  }
+
   function start(toTop) {
     if (!getPat()) { showGate(); return; }
     // 토큰은 영문·숫자·기호뿐이어야 한다. 한글이나 보이지 않는 문자가 섞여 있으면 요청 자체가 만들어지지 않는다.
@@ -519,6 +535,7 @@
       showGate("이 기기에 저장된 토큰에 한글이나 공백 같은 글자가 섞여 있어 쓸 수 없습니다. 토큰을 다시 넣어 주세요.", true); return;
     }
     var page = curPage(), seq = ++startSeq, shown = null;
+    if (page === "notice.html") page = "index.html";         // 공지사항은 첫 화면의 위 메뉴를 빌려 쓴다(본문은 notice.js)
     $("app").hidden = true; $("shellbar").hidden = true;
     $("status").hidden = false; $("status").textContent = "불러오는 중…"; $("gate").hidden = true;
     cacheGet(page).then(function (h) {

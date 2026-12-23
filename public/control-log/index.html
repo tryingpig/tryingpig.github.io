@@ -15,7 +15,7 @@
   // 다크/라이트: company-log·Book Log 와 같은 저장값(localStorage 'theme')
   (function () { try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261216c">
+<link rel="stylesheet" href="assets/style.css?v=20261223a">
 </head>
 <body>
 <!-- 상단 바 — company-log 와 같은 글자 탭. 폰은 '현재 메뉴 ▾' + 펼침 목록 (12-10 사용자 요청) -->
@@ -27,6 +27,9 @@
       <button type="button" role="tab" id="tab-list" aria-controls="pane-list" aria-selected="false" data-tab="list">에이전트 <span class="tn warn" id="tnList" title="확인 필요"></span></button>
       <button type="button" role="tab" id="tab-cleanup" aria-controls="pane-cleanup" aria-selected="false" data-tab="cleanup">정리 후보 <span class="tn" id="tnClean" title="정리 후보 수"></span></button>
       <button type="button" role="tab" id="tab-watch" aria-controls="pane-watch" aria-selected="false" data-tab="watch">감시망 <span class="tn warn" id="tnWatch" title="확인 필요"></span></button>
+      <button type="button" role="tab" id="tab-hist" aria-controls="pane-hist" aria-selected="false" data-tab="hist">장애 이력 <span class="tn warn" id="tnHist" title="아직 복구 알림이 없는 장애"></span></button>
+      <button type="button" role="tab" id="tab-exp" aria-controls="pane-exp" aria-selected="false" data-tab="exp">만료 <span class="tn warn" id="tnExp" title="7일 안에 끝나거나 지난 것"></span></button>
+      <button type="button" role="tab" id="tab-use" aria-controls="pane-use" aria-selected="false" data-tab="use">사용량</button>
     </nav>
     <button type="button" class="pick" id="pick" aria-haspopup="true" aria-expanded="false" aria-controls="sheet"></button>
     <button type="button" class="theme-toggle" id="themeBtn" aria-label="다크/라이트 전환" title="다크/라이트 전환">
@@ -96,9 +99,28 @@
       <div class="watch" id="watchEl"></div>
     </section>
 
+    <!-- 12-23: 장애 이력 · 만료 · 사용량 -->
+    <section role="tabpanel" id="pane-hist" aria-labelledby="tab-hist" hidden>
+      <div class="pane-hd"><h1>장애 이력</h1><span class="meta" id="histMeta"></span></div>
+      <p class="lead">이슬이와 소곤소곤 방에 온 ⚠️·❌ 알림을 장애 한 건으로 묶고, ✅ 알림이 올 때까지를 복구 시간으로 셉니다. 최근 30일입니다.</p>
+      <div id="histEl"></div>
+    </section>
+
+    <section role="tabpanel" id="pane-exp" aria-labelledby="tab-exp" hidden>
+      <div class="pane-hd"><h1>만료</h1></div>
+      <p class="lead">구독·로그인처럼 날짜가 지나면 끊기는 것들입니다. 7일 전, 1일 전, 지난 날에 소곤소곤 방으로 알립니다. 날짜를 모르는 것은 알려 주시면 적어 둡니다.</p>
+      <div id="expEl"></div>
+    </section>
+
+    <section role="tabpanel" id="pane-use" aria-labelledby="tab-use" hidden>
+      <div class="pane-hd"><h1>사용량</h1></div>
+      <p class="lead">Claude 를 얼마나 쓰는지와 오케스트레이터 작업이 얼마나 걸리는지 봅니다.</p>
+      <div id="useEl"></div>
+    </section>
+
     <footer id="foot"></footer>
   </div>
 </main>
-<script src="assets/app.js?v=20261216c"></script>
+<script src="assets/app.js?v=20261223a"></script>
 </body>
 </html>

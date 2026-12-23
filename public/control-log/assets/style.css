@@ -272,3 +272,29 @@ table.spec td{vertical-align:top}
 .outsub{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px}
 table.spec td:first-child{min-width:140px}
 @media (max-width:720px){table.spec thead{display:none}table.spec,table.spec tbody,table.spec tr,table.spec td{display:block;width:auto}table.spec tr{padding:8px 0;border-top:1px solid var(--line)}table.spec td{padding:1px 0;border:0;min-width:0}table.spec td+td{color:var(--text-2);font-size:12.5px}}
+
+/* 12-23: 방치 기간 · 장애 이력 · 만료 · 사용량 */
+.age{font-size:12px;font-weight:600;color:var(--muted);margin-left:4px;white-space:nowrap}
+.age.old{color:var(--warn)}
+table.slim{min-width:640px}
+th.num,td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td .sub{display:block;color:var(--muted);font-size:12px;font-weight:400;max-width:70ch}
+.sub0{color:var(--muted);font-size:12px;font-weight:400}
+.sec .sub0{margin-left:6px}
+.hbar{display:inline-block;height:8px;border-radius:0 4px 4px 0;background:var(--text-2);margin-right:8px;vertical-align:middle;opacity:.55}
+.lk{font:inherit;font-weight:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--chip-line);text-underline-offset:3px}
+.lk:hover{text-decoration-color:var(--text)}
+.fine{color:var(--muted);font-size:12.5px;margin:10px 2px 0;max-width:84ch}
+.ubox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:26px 16px 10px;margin-bottom:12px}
+.ubars{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.ub{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;outline:0}
+.ub i{display:block;width:min(62%,34px);background:var(--text-2);border-radius:4px 4px 0 0}
+.ub:hover i,.ub:focus-visible i{background:var(--text)}
+.ub .uv{font-size:11.5px;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:3px}
+.ub .ud{position:absolute;top:100%;margin-top:5px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ub .ud b{color:var(--warn);font-weight:700;margin-left:1px}
+.ub .tip{display:none;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);z-index:5;background:var(--bg);border:1px solid var(--chip-line);border-radius:8px;
+  padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap;color:var(--text-2);box-shadow:0 4px 14px rgba(0,0,0,.12);pointer-events:none;text-align:left}
+.ub .tip b{display:block;color:var(--text)}
+.ub:hover .tip,.ub:focus-visible .tip{display:block}
+.ub:nth-child(-n+2) .tip{left:0;transform:none} .ub:nth-last-child(-n+2) .tip{left:auto;right:0;transform:none}

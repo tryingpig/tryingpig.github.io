@@ -16,7 +16,10 @@
     {id: 'flow', name: '흐름도', desc: '실행 주체 → 에이전트 → 결과 방'},
     {id: 'list', name: '에이전트', desc: '전체 목록 · 상태 · 마지막 실행'},
     {id: 'cleanup', name: '정리 후보', desc: '은퇴 잔존 · 꺼진 작업 · 고아 폴더'},
-    {id: 'watch', name: '감시망', desc: '감시 장치가 제때 도는지'}
+    {id: 'watch', name: '감시망', desc: '감시 장치가 제때 도는지'},
+    {id: 'hist', name: '장애 이력', desc: '알림으로 본 장애 횟수 · 복구 시간'},
+    {id: 'exp', name: '만료', desc: '구독 · 로그인이 끝나는 날'},
+    {id: 'use', name: '사용량', desc: 'Claude 사용량 · 작업 실행 시간'}
   ];
   var D, ROOMS = {}, filt = 'all', cur = 'home', pushedDetail = false;
 
@@ -31,6 +34,17 @@
     var h = Math.round(m / 60); if (h < 48) return h + '시간 전';
     return Math.round(h / 24) + '일 전';
   }
+  // 방치 기간(12-23): 처음 뜬 때부터 며칠째인지. 7일 넘으면 색으로
+  function days(iso) { return iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : 0; }
+  function age(iso) { var d = days(iso); return d >= 1 ? ' <span class="age' + (d >= 7 ? ' old' : '') + '">' + d + '일째</span>' : ''; }
+  function dur(min) {
+    if (min == null) return '—';
+    if (min < 60) return min + '분';
+    if (min < 2880) return (Math.round(min / 6) / 10) + '시간';
+    return (Math.round(min / 144) / 10) + '일';
+  }
+  function sec(s) { return s == null ? '—' : s < 90 ? s + '초' : s < 5400 ? Math.round(s / 60) + '분' : (Math.round(s / 360) / 10) + '시간'; }
+  function tok(n) { return n >= 1e8 ? (Math.round(n / 1e7) / 10) + '억' : n >= 1e4 ? Math.round(n / 1e4).toLocaleString() + '만' : String(n); }
   function fmt(iso) {
     if (!iso) return '';
     var d = new Date(iso), p = function (n) { return String(n).padStart(2, '0'); };
@@ -144,10 +158,13 @@
     });
 
     var todo = chk.map(function (a) {
-      return {n: a.name, w: a.problems.concat(a.notes).join(' · ') || '확인 필요', tag: RUNNERS[a.runner].short, tab: 'a/' + a.id};
-    }).concat(wchk.map(function (w) { return {n: w.name, w: w.note || w.desc, tag: '감시망', tab: 'watch'}; }));
+      return {n: a.name, w: a.problems.concat(a.notes).join(' · ') || '확인 필요', tag: RUNNERS[a.runner].short, tab: 'a/' + a.id, since: a.since};
+    }).concat(wchk.map(function (w) { return {n: w.name, w: w.note || w.desc, tag: '감시망', tab: 'watch', since: w.since}; }))
+      .concat((D.dups || []).map(function (d) { return {n: d.name, w: '같은 프로그램이 ' + d.n + '개 떠 있습니다 · ' + d.what, tag: '중복', tab: 'cleanup', since: d.since}; }))
+      .concat((D.expiry || []).filter(function (e) { return e.left != null && e.left <= 7; }).map(function (e) {
+        return {n: e.name, w: (e.left < 0 ? -e.left + '일 지났습니다' : e.left === 0 ? '오늘까지입니다' : e.left + '일 남았습니다') + (e.how ? ' · ' + e.how : ''), tag: '만료', tab: 'exp'}; }));
     $('#todo').innerHTML = todo.length ? todo.map(function (t) {
-      return '<li><span class="pill check">' + esc(t.tag) + '</span><b>' + esc(t.n) + '</b>' +
+      return '<li><span class="pill check">' + esc(t.tag) + '</span><b>' + esc(t.n) + age(t.since) + '</b>' +
         '<button type="button" class="go" data-tab="' + esc(t.tab) + '">보기</button>' +
         '<span class="why">' + esc(t.w) + '</span></li>';
     }).join('') : '<li><b>모두 정상입니다.</b></li>';
@@ -160,7 +177,9 @@
         (a.drift.files.length + a.drift.more > 3 ? ' 외 ' + (a.drift.files.length + a.drift.more - 3) + '개' : '') + '</span></li>';
     }).join('');
 
-    renderFilters(); renderFlow(); renderTable(); renderCands(); renderWatch();
+    renderFilters(); renderFlow(); renderTable(); renderCands(); renderWatch(); renderHist(); renderExp(); renderUse();
+    $('#tnHist').textContent = ((D.incidents || {}).list || []).filter(function (i) { return i.open; }).length || '';
+    $('#tnExp').textContent = (D.expiry || []).filter(function (e) { return e.left != null && e.left <= 7; }).length || '';
     var s = D.sources;
     $('#foot').innerHTML = '출처: 작업 스케줄러 ' + s.tasks + '개 · 오케스트레이터 등록부 ' + s.registry + '개 · 출석부 ' + s.sent +
       '개 · 폴더 ' + s.folders + '개 · catalog/agents.json. PC 가 2시간마다 갱신합니다(설명 확인 비교는 주 1회' + (D.drift_checked ? ', 마지막 ' + fmtD(D.drift_checked) : '') + '). 비밀값과 chat_id 는 싣지 않습니다. ' +
@@ -391,6 +410,7 @@
     var live = a.runner === 'bot' ? (a.running ? '실행 중' + (a.alive_by ? ' · ' + a.alive_by : '') : '꺼져 있음') : '';
     cards.push(card('지금 상태',
       '<p class="big"><span class="pill ' + s + '">' + STATUS[s] + '</span>' + (live ? ' <span class="sub">' + esc(live) + '</span>' : '') + '</p>' +
+      (s === 'check' && days(a.since) >= 1 ? '<p class="sub">' + fmtD(a.since) + '부터 ' + days(a.since) + '일째 확인 필요로 남아 있습니다.</p>' : '') +
       (msgs.length ? '<ul class="msgs">' + msgs.join('') + '</ul>' : muted('걸린 문제가 없습니다.')) +
       (a.drift ? '<div class="drift"><b>설명 확인 필요</b> — ' + fmtD(a.drift.since) + '에 설명을 맞춘 뒤 코드가 바뀌었습니다. 이 정의서가 지금과 다를 수 있어요.' +
         '<ul class="plain mono">' + a.drift.files.map(li).join('') + (a.drift.more ? '<li>외 ' + a.drift.more + '개</li>' : '') + '</ul></div>' : '')));
@@ -433,15 +453,96 @@
   function renderCands() {
     $('#cands').innerHTML = D.cleanup.length ? D.cleanup.map(function (c) {
       return '<div class="cand"><h3>' + esc(c.title) + ' <span class="tn">' + c.items.length + '</span></h3><p class="why">' + esc(c.why) + '</p><ul>' +
-        c.items.map(function (it) { return '<li><b>' + esc(it[0]) + '</b><span>' + esc(it[1]) + '</span></li>'; }).join('') + '</ul></div>';
+        c.items.map(function (it) { return '<li><b>' + esc(it[0]) + age(it[2]) + '</b><span>' + esc(it[1]) + '</span></li>'; }).join('') + '</ul></div>';
     }).join('') : '<p class="empty">지금은 정리할 것이 없습니다.</p>';
+  }
+  /* ── 장애 이력 (12-23) ── */
+  function renderHist() {
+    var I = D.incidents || {}, el = $('#histEl');
+    if (!I.ok) { el.innerHTML = '<p class="empty">아직 알림을 받아 오지 못했습니다.</p>'; return; }
+    $('#histMeta').textContent = I.fetched ? '알림 수집 ' + fmt(I.fetched) : '';
+    var max = Math.max.apply(null, I.by.map(function (b) { return b.n30; }).concat([1]));
+    var by = I.by.map(function (b) {
+      var nm = b.agent ? '<button type="button" class="lk" data-tab="a/' + esc(b.agent) + '">' + esc(b.name) + '</button>' : esc(b.name);
+      return '<tr><td><b>' + nm + '</b>' + (b.open ? ' <span class="pill check">진행 중</span>' : '') + '</td>' +
+        '<td class="num"><span class="hbar" style="width:' + Math.max(3, Math.round(b.n30 / max * 70)) + 'px"></span>' + b.n30 + '</td>' +
+        '<td class="num">' + (b.n7 || '—') + '</td><td class="num">' + b.alerts + '</td>' +
+        '<td class="num">' + dur(b.med_min) + '</td><td class="num">' + dur(b.max_min) + '</td><td class="mono">' + fmt(b.last) + '</td></tr>';
+    }).join('');
+    var list = I.list.map(function (i) {
+      var end = i.open ? '<span class="pill check">진행 중</span>' : i.min != null ? dur(i.min) : '<span class="sub0">복구 알림 없음</span>';
+      return '<tr><td class="mono">' + fmt(i.start) + '</td><td><b>' + esc(i.name) + '</b></td>' +
+        '<td>' + esc(i.title) + (i.n > 1 ? ' <span class="sub0">알림 ' + i.n + '번</span>' : '') + (i.why ? '<span class="sub">' + esc(i.why) + '</span>' : '') + '</td>' +
+        '<td class="num">' + end + '</td></tr>';
+    }).join('');
+    el.innerHTML = (I.error ? '<p class="note">최근 알림 수집이 실패했습니다(' + esc(I.error) + '). 아래는 마지막으로 받은 데까지입니다.</p>' : '') +
+      '<h2 class="sec">누가 자주 고장 나나 <span class="sub0">장애 ' + I.total + '건</span></h2>' +
+      (by ? '<div class="tablebox"><table class="slim"><thead><tr><th>이름</th><th class="num">30일 장애</th><th class="num">최근 7일</th><th class="num">알림 수</th><th class="num">보통 복구</th><th class="num">가장 길었던 복구</th><th>마지막 장애</th></tr></thead><tbody>' + by + '</tbody></table></div>'
+        : '<p class="empty">최근 30일 동안 장애 알림이 없습니다.</p>') +
+      (list ? '<h2 class="sec">최근 장애 <span class="sub0">' + I.list.length + '건까지</span></h2><div class="tablebox"><table class="slim"><thead><tr><th>시작</th><th>이름</th><th>내용</th><th class="num">복구까지</th></tr></thead><tbody>' + list + '</tbody></table></div>' : '') +
+      '<p class="fine">보통 복구 = 복구 알림(✅)이 온 장애들의 가운데 값. 하루 넘게 뒤따르는 알림이 없으면 복구 알림 없이 끝난 것으로 봅니다. 알림 첫 줄의 이름으로 에이전트를 찾습니다.</p>';
+  }
+
+  /* ── 만료 (12-23) ── */
+  function renderExp() {
+    var E = D.expiry || [], el = $('#expEl');
+    if (!E.length) { el.innerHTML = '<p class="empty">적어 둔 만료 항목이 없습니다.</p>'; return; }
+    el.innerHTML = '<div class="tablebox"><table class="slim"><thead><tr><th>무엇</th><th>끝나는 날</th><th>남은 날</th><th>끊기면</th><th>갱신 방법</th></tr></thead><tbody>' +
+      E.map(function (e) {
+        var left = e.left == null ? '<span class="pill off">날짜 모름</span>'
+          : e.left < 0 ? '<span class="pill check">⚠ ' + (-e.left) + '일 지남</span>'
+          : e.left <= 7 ? '<span class="pill check">⚠ ' + (e.left ? e.left + '일 남음' : '오늘') + '</span>'
+          : '<span class="pill ok">' + e.left + '일 남음</span>';
+        return '<tr><td><b>' + esc(e.name) + '</b>' + (e.auto ? ' <span class="sub0">자동으로 읽음</span>' : '') + (e.note ? '<span class="sub">' + esc(e.note) + '</span>' : '') + '</td>' +
+          '<td class="mono">' + (e.date || '—') + '</td><td>' + left + '</td><td>' + esc(e.effect || '') + '</td><td>' + esc(e.how || '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="fine">목록은 catalog/expiry.json 에 적습니다. "자동으로 읽음"은 수집기가 PC 에서 날짜를 직접 확인한 것이고, 나머지는 적어 둔 날짜 그대로입니다.</p>';
+  }
+
+  /* ── 사용량 (12-23) ── */
+  function renderUse() {
+    var U = D.usage || {}, R = D.durations || [], el = $('#useEl'), h = '';
+    if (U.ok) {
+      var max = Math.max.apply(null, U.days.map(function (d) { return d.tok; }).concat([1]));
+      var top = U.days.reduce(function (a, b) { return b.tok > a.tok ? b : a; });
+      var hits = ((D.incidents || {}).limit_hits || []);
+      h += '<h2 class="sec">Claude 사용량 <span class="sub0">최근 14일 · 하루 토큰</span></h2>' +
+        '<div class="ubox"><div class="ubars" role="img" aria-label="최근 14일 하루 토큰. 가장 많은 날 ' + top.d.slice(5) + ' ' + tok(top.tok) + '">' +
+        U.days.map(function (d) {
+          var lim = hits.indexOf(d.d) >= 0;
+          return '<div class="ub" tabindex="0"><span class="uv">' + (d === top ? tok(d.tok) : '') + '</span>' +
+            '<i style="height:' + Math.max(1, Math.round(d.tok / max * 100)) + '%"></i>' +
+            '<span class="ud">' + d.d.slice(8) + (lim ? '<b title="한도에 걸린 알림이 온 날">⚠</b>' : '') + '</span>' +
+            '<span class="tip"><b>' + d.d.slice(5) + '</b>토큰 ' + tok(d.tok) + '<br>그중 출력 ' + tok(d.out) + '<br>대화 ' + d.sessions + '개' + (lim ? '<br>⚠ 한도에 걸린 알림' : '') + '</span></div>';
+        }).join('') + '</div></div>' +
+        '<div class="tablebox"><table class="slim"><thead><tr><th>어디서</th><th class="num">최근 7일 토큰</th><th class="num">그중 출력</th><th class="num">대화 수</th><th class="num">그 전 7일</th></tr></thead><tbody>' +
+        U.agents.map(function (a) {
+          return '<tr><td><b>' + esc(a.name) + '</b></td><td class="num">' + tok(a.tok7) + '</td><td class="num">' + tok(a.out7) + '</td><td class="num">' + a.s7 + '</td><td class="num">' + tok(a.prev7) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<p class="fine">' + (U.plan ? '요금제 ' + esc(U.plan) + ' · ' : '') + '이 PC 에 남은 Claude Code 대화 기록에서 센 값입니다. 토큰 = 새로 읽은 입력 + 출력(다시 읽은 캐시는 뺌). ' +
+        '기록을 남기지 않는 호출(학습일지 방 PDF 번역 등)과 API 키로 부르는 호출은 빠져 있어 실제보다 적습니다. ' +
+        (hits.length ? '⚠ = 한도에 걸렸다는 알림이 온 날(' + hits.map(function (x) { return x.slice(5); }).join(', ') + ').' : '최근 30일 동안 한도에 걸렸다는 알림은 없었습니다.') + '</p>';
+    } else h += '<p class="empty">Claude 대화 기록을 읽지 못했습니다.</p>';
+    if (R.length) {
+      h += '<h2 class="sec">실행 시간 <span class="sub0">오케스트레이터 작업 · 최근 7일</span></h2>' +
+        '<div class="tablebox"><table class="slim"><thead><tr><th>작업</th><th class="num">실행 수</th><th class="num">보통</th><th class="num">가장 길었던</th><th class="num">그 전 7일 보통</th><th class="num">7일 합계</th><th>문제</th></tr></thead><tbody>' +
+        R.map(function (r) {
+          var slow = r.med_prev && r.med >= r.med_prev * 2 && r.med - r.med_prev >= 60;
+          var bad = (r.timeout ? '타임아웃 ' + r.timeout + '번' : '') + (r.timeout && r.fail ? ' · ' : '') + (r.fail ? '실패 종료 ' + r.fail + '번' : '');
+          return '<tr><td><b>' + (r.agent ? '<button type="button" class="lk" data-tab="a/' + esc(r.agent) + '">' + esc(r.name) + '</button>' : esc(r.name)) + '</b><span class="sub mono">' + esc(r.job) + '</span></td>' +
+            '<td class="num">' + r.n7 + '</td><td class="num">' + sec(r.med) + (slow ? ' <span class="pill check">⚠ 느려짐</span>' : '') + '</td><td class="num">' + sec(r.max) + '</td>' +
+            '<td class="num">' + sec(r.med_prev) + '</td><td class="num">' + sec(r.sum) + '</td><td>' + (bad ? '<span class="note" style="margin:0">' + bad + '</span>' : '—') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<p class="fine">오케스트레이터 로그의 실행 → 완료 간격입니다(30초 단위). 느려짐 = 보통 걸린 시간이 그 전 7일의 두 배 이상. 스케줄러가 직접 돌리는 작업과 상시 봇은 걸린 시간 기록이 없어 빠져 있습니다.</p>';
+    }
+    el.innerHTML = h;
   }
   function renderWatch() {
     $('#watchEl').innerHTML = D.watch.map(function (w) {
       return '<div class="w"><span class="n">' + esc(w.name) + '</span><span class="pill ' + w.status + '">' + STATUS[w.status] + '</span>' +
         '<span class="d">' + esc(w.desc) + '</span>' +
         '<span class="c">' + esc(w.cadence) + (w.at ? ' · 마지막 ' + fmt(w.at) + ' (' + rel(w.at) + ')' : '') + '</span>' +
-        (w.note ? '<span class="note">' + esc(w.note) + '</span>' : '') + '</div>';
+        (w.note ? '<span class="note">' + esc(w.note) + (w.status === 'check' && days(w.since) >= 1 ? ' · ' + days(w.since) + '일째' : '') + '</span>' : '') + '</div>';
     }).join('');
   }
 })();

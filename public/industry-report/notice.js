@@ -1,21 +1,10 @@
 // 공지사항 (사용자 요청 12-23, Company Log 와 같은 방식) — 비공개 저장소의 site/notices.json 하나로
 // 접속 때 팝업(한 장에 하나씩 넘기는 카드)과 「공지사항」 쪽(?p=notice.html, 최신순 10개씩)을 그린다.
-// 바뀐 날 다음 날부터 보인다. 읽음은 기기·사용자별 localStorage 에만(저장소에 쓰지 않음).
+// 12-24 동작은 Company Log 와 같이 쓰는 공통 코드(../shared/notice-core.js)로 옮김. 여기에는 이 사이트 것만: 그림(PIC) · 글 읽는 곳 · 주소 · 종 · 폰 메뉴.
 (function () {
-  var MAX = 5, DAYS = 14, PER = 10, DOW = "일월화수목금토";
   var $ = function (id) { return document.getElementById(id); };
-  var H = null, data = null, me = null, asked = false, page = 0;
+  var H = null, me = null, asked = false;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
-  function kst(off) { return new Date(Date.now() + 9 * 36e5 - (off || 0) * 864e5).toISOString().slice(0, 10); }
-  function day(d) { var t = new Date(d + "T00:00:00Z"); return (t.getUTCMonth() + 1) + "월 " + t.getUTCDate() + "일 (" + DOW[t.getUTCDay()] + ")"; }
-  function load() {
-    if (!data) {
-      data = H.gh("contents/site/notices.json", true).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(function (j) { return j.items.filter(function (x) { return x.d < kst(); }).sort(function (a, b) { return b.d < a.d ? -1 : b.d > a.d ? 1 : 0; }); });
-      data.catch(function () { data = null; });          // 못 받았으면 다음에 다시
-    }
-    return data;
-  }
 
   // ── 카드 그림: 그 화면을 단순하게 그린 것(공개 파일이라 실제 내용은 넣지 않는다). 없으면 종 그림 ──
   function T(x, y, s, c, a) { return "<text x='" + x + "' y='" + y + "' class='" + (c || "") + "' text-anchor='" + (a || "start") + "'>" + s + "</text>"; }
@@ -74,40 +63,14 @@
     var k = x.pic || (x.go || "").replace(/\.html$/, "");
     return PIC[k] ? "<svg viewBox='0 0 340 144' aria-hidden='true'>" + PIC[k] + "</svg>" : "<svg class='nt-ic' viewBox='0 0 24 24' aria-hidden='true'>" + BELL + "</svg>";
   }
-  function body(x, h) {
-    return "<p class='nt-k'><b>" + (x.k === "new" ? "새 기능" : "바뀜") + "</b>" + esc(x.w) + "</p><" + h + " class='nt-t'" + (h === "h3" ? " id='ntT'" : "") + ">" + esc(x.t) + "</" + h + "><p class='nt-s'>" + esc(x.s) + "</p>"
-      + (x.how && x.how.length ? "<ol class='nt-h'>" + each(x.how, function (v) { return "<li><span>" + esc(v) + "</span></li>"; }) + "</ol>" : "");
-  }
-
-  // ── 팝업 ──
-  var L = [], at = 0, dlg = $("ntDlg");
-  function draw() {
-    var x = L[at], n = L.length;
-    $("ntPic").innerHTML = pic(x); $("ntB").innerHTML = body(x, "h3"); $("ntB").scrollTop = 0;
-    $("ntDots").innerHTML = n > 1 ? L.map(function (_, i) { return "<button type='button' data-i='" + i + "' class='" + (i === at ? "on" : "") + "' aria-label='" + n + "개 중 " + (i + 1) + "번째'" + (i === at ? " aria-current='true'" : "") + "></button>"; }).join("") : "";
-    $("ntGo").hidden = !x.go; $("ntGo").href = "?p=" + (x.go || "");
-    $("ntNext").textContent = at === n - 1 ? "확인" : "다음";
-  }
-  function move(i) { if (i >= 0 && i < L.length && i !== at) { at = i; draw(); } }
-  function seen() { try { return localStorage.getItem("il-notice:" + me) || ""; } catch (e) { return null; } }
-  function mark(A) { try { if (me && A.length) localStorage.setItem("il-notice:" + me, A[0].d); } catch (e) {} bell(); }
-  dlg.addEventListener("close", function () { load().then(mark).catch(function () {}); });
-  dlg.addEventListener("click", function (e) {
-    var d = e.target.closest("[data-i]"); if (d) return move(+d.getAttribute("data-i"));
-    if (e.target.closest("#ntGo")) { e.preventDefault(); var go = L[at].go; dlg.close(); H.go(go); return; }
-    if (e.target.closest("#ntNext") && at < L.length - 1) return move(at + 1);
-    if (e.target === dlg || e.target.closest("#ntNext, #ntX")) dlg.close();
-  });
-  dlg.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") move(at + 1); if (e.key === "ArrowLeft") move(at - 1); });
-  var x0 = null, y0 = 0;                                   // 손가락으로 넘기기
-  dlg.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-  dlg.addEventListener("touchend", function (e) {
-    if (x0 == null) return; var t = e.changedTouches[0], dx = t.clientX - x0; x0 = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(t.clientY - y0)) move(at + (dx < 0 ? 1 : -1));
-  }, { passive: true });
-
-  // 안 본 공지(팝업으로 띄우는 것, 2주 안)
-  function unread(A) { var s = seen(); return s === null || !me ? [] : A.filter(function (x) { return x.pop !== false && x.d > s && x.d >= kst(DAYS); }); }
+  var N = window.NoticeCore ? window.NoticeCore({
+    load: function () { return H.gh("contents/site/notices.json", true).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); },
+    key: "il-notice:", pic: pic, popHref: function (x) { return "?p=" + (x.go || ""); }, listHref: function (x) { return x.go; },
+    onGo: function (x) { H.go(x.go); }, tClass: "nt-t", liWrap: true, dayTag: "h2", emptyClass: "nt-s"
+  }) : null;
+  function load() { return N ? N.items() : Promise.reject(new Error("no core")); }     // 공통 코드를 못 받았으면 공지만 쉰다(종·메뉴는 그대로)
+  function unread(A) { return N.unread(A, me); }
+  function mark(A) { N.mark(A, me); bell(); }
 
   // ── 메뉴 오른쪽 끝의 종: 메뉴는 PC가 만든 쪽 안에 있어서 쪽을 그릴 때마다 붙인다. 안 본 공지가 있으면 점 ──
   function bell() {
@@ -175,14 +138,6 @@
   small.addEventListener("change", function () { menu(false); });
 
   // ── 「공지사항」 쪽: 첫 화면의 위 메뉴만 두고 본문을 공지로 바꾼다 ──
-  function rows(A) {
-    var n = Math.ceil(A.length / PER), d = ""; page = Math.min(page, Math.max(n - 1, 0));
-    $("ntList").innerHTML = !A.length ? "<p class='nt-s'>아직 공지가 없어요.</p>" : A.slice(page * PER, page * PER + PER).map(function (x) {
-      var h = x.d !== d ? "<h2 class='nt-d'>" + day(x.d) + "</h2>" : ""; d = x.d;
-      return h + "<article class='nt-r'><div class='nt-pic'>" + pic(x) + "</div><div>" + body(x, "h4") + (x.go ? "<a class='nt-a' href='" + esc(x.go) + "'>보러 가기</a>" : "") + "</div></article>";
-    }).join("") + (n > 1 ? "<nav class='nt-pg' aria-label='공지 쪽 넘기기'>" + Array.apply(null, Array(n)).map(function (_, i) {
-      return "<button type='button' data-p='" + i + "' aria-label='" + (i + 1) + "쪽'" + (i === page ? " aria-current='page'" : "") + ">" + (i + 1) + "</button>"; }).join("") + "</nav>" : "");
-  }
   function list() {
     var app = $("app"), bar = app.querySelector(".bar");
     [].slice.call(app.children).forEach(function (c) { if (c !== bar) c.remove(); });
@@ -191,12 +146,8 @@
     var m = document.createElement("main"); m.className = "wrap nt-main";
     m.innerHTML = "<h1>공지사항</h1><p class='nt-s'>새로 생기거나 바뀐 것을 모아요.</p><div id='ntList'></div>"; app.appendChild(m);
     load().then(function (A) {
-      if (!m.isConnected) return; rows(A); mark(A);
-      $("ntList").onclick = function (e) {
-        var b = e.target.closest("[data-p]"); if (!b || +b.getAttribute("data-p") === page) return;
-        page = +b.getAttribute("data-p"); rows(A); window.scrollTo(0, 0); $("ntList").querySelector(".nt-pg [aria-current]").focus({ preventScroll: true });
-      };
-    }).catch(function () { if (m.isConnected) $("ntList").innerHTML = "<p class='nt-s'>공지를 불러오지 못했어요. 새로고침해 주세요.</p>"; });
+      if (!m.isConnected) return; N.list($("ntList"), A); mark(A);
+    }).catch(function () { if (m.isConnected && N) N.fail($("ntList")); else if (m.isConnected) $("ntList").innerHTML = "<p class='nt-s'>공지를 불러오지 못했어요. 새로고침해 주세요.</p>"; });
   }
 
   window.ILNotice = {
@@ -206,8 +157,8 @@
       if (H.page() === "notice.html") { load().then(mark).catch(function () {}); return; }
       if (self !== top || location.hash) return;                                            // 카드 바로 열기 중엔 다음 접속 때
       load().then(function (A) {
-        L = unread(A).slice(0, MAX); if (!L.length || document.querySelector("dialog[open]")) return;
-        at = 0; draw(); dlg.showModal(); $("ntNext").focus({ preventScroll: true });
+        var un = unread(A); if (!un.length || document.querySelector("dialog[open]")) return;
+        N.popup(un, function () { mark(A); });
       }).catch(function () {});
     }
   };

@@ -4,7 +4,7 @@
 //   사이트마다: 공지 글 읽는 법(load) · 그림(pic) · 「보러 가기」 주소(popHref·listHref·onGo) · 읽음 키(key) · 태그 차이(tClass·liWrap·dayTag·emptyClass)
 // 팝업 틀은 각 사이트 index.html 의 <dialog id="ntDlg"> (ntX · ntPic · ntB · ntGo · ntDots · ntNext), 모양(CSS)은 아직 사이트마다 따로.
 (function () {
-  var MAX = 5, DAYS = 14, PER = 10, DOW = "일월화수목금토";
+  var DOTS = 7, DAYS = 14, PER = 10, DOW = "일월화수목금토";
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function kst(off) { return new Date(Date.now() + 9 * 36e5 - (off || 0) * 864e5).toISOString().slice(0, 10); }
@@ -39,12 +39,12 @@
     function draw() {
       var x = L[at], n = L.length;
       $("ntPic").innerHTML = cfg.pic(x); $("ntB").innerHTML = body(x, "h3"); $("ntB").scrollTop = 0;
-      $("ntDots").innerHTML = n > 1 ? L.map(function (_, i) { return "<button type='button' data-i='" + i + "' class='" + (i === at ? "on" : "") + "' aria-label='" + n + "개 중 " + (i + 1) + "번째'" + (i === at ? " aria-current='true'" : "") + "></button>"; }).join("") : "";
+      $("ntDots").innerHTML = n > DOTS ? "<span style='font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums'>" + (at + 1) + " / " + n + "</span>" : n > 1 ? L.map(function (_, i) { return "<button type='button' data-i='" + i + "' class='" + (i === at ? "on" : "") + "' aria-label='" + n + "개 중 " + (i + 1) + "번째'" + (i === at ? " aria-current='true'" : "") + "></button>"; }).join("") : "";
       $("ntGo").hidden = !hasGo(x); $("ntGo").href = cfg.popHref(x);
       $("ntNext").textContent = at === n - 1 ? "확인" : "다음";
     }
     function move(i) { if (i >= 0 && i < L.length && i !== at) { at = i; draw(); } }
-    function popup(list, end) { L = list.slice(0, MAX); if (!L.length) return; at = 0; onEnd = end || null; draw(); dlg.showModal(); $("ntNext").focus({ preventScroll: true }); }
+    function popup(list, end) { L = list.slice();   /* 12-25 사용자: 다섯 개로 자르지 않고 안 본 공지는 전부 */ if (!L.length) return; at = 0; onEnd = end || null; draw(); dlg.showModal(); $("ntNext").focus({ preventScroll: true }); }
     if (dlg) {
       dlg.addEventListener("close", function () { var f = onEnd; onEnd = null; if (f) f(); });
       dlg.addEventListener("click", function (e) {

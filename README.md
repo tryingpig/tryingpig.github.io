@@ -29,7 +29,6 @@ src/
 public/           ← 이 폴더가 곧 사이트 루트. 빌드하면 그대로 dist/ 로 복사된다
   study/*.html    리포트 원본. Astro 가 건드리지 않고 통과시킨다
   assets/px/      픽셀 아이콘 SVG + icons.json (원본 그리드)
-  report-viewer/  증권사 리포트 뷰어 (독립 정적 앱, 새 주소 report-marker.tryingpig.workers.dev 의 화면 원본)
   posts.json      글 목록 = 날짜 + 파일경로. 제목은 여기 없다 (HTML 에서 직접 읽음)
   projects.json   프로젝트 카드
 ```

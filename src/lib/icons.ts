@@ -92,6 +92,7 @@ export const TOPIC_ICONS: [RegExp, string][] = [
   [/탄소섬유|carbon[_-]?fib(er|re)|카본파이버/i, 'carbonfiberspool'],
   [/미중한증시상관|미중한|증시상관/i, 'threeflags'],
   [/엘니뇨.*에너지|엘니뇨에너지/i, 'gasflame'],
+  [/AI활용레버리지|시프트업|유니티|로블록스/i, 'gamepad'],
 ];
 
 /* 매칭되는 주제가 없을 때 — 파일명 해시로 색과 무늬가 정해지는 픽셀 타일.
